@@ -286,10 +286,11 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
  *   'অতিরিক্ত ইউনিট · 10 × 7.5'
  *
  * The TYPE NAME STAYS FIRST — the display lookup (`adjustmentTypeLabel`)
- * matches the name and leaves the numbers alone. The rate is the one the
- * owner was given (amount ÷ units, rounded to 2dp), so the stored detail
- * always describes the line that was billed and never today's rate
- * (PRODUCTION.md §4.1).
+ * matches the name and leaves the numbers alone. The figure is the EFFECTIVE
+ * unit price of the line that was billed (amount ÷ units, rounded to 2dp),
+ * not the rate the owner was given — so the printed slip always reconciles
+ * exactly ('5 units × 7.6 = ৳38' for 5 units at ৳7.5, whose ৳37.50 rounds to
+ * ৳38). It never shows today's rate (PRODUCTION.md §4.1).
  *
  * Pure — no IO, no React. A non-units adjustment is stored exactly as before.
  */
