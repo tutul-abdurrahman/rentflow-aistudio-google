@@ -48,7 +48,9 @@ import {
   buildMonthBills,
   cycleTotal,
   dashboardSnapshot,
+  monthTenantByRoom,
   shiftReadings,
+  toTenancies,
   type Tenancy,
 } from '../engine'
 import { addMonths, currentMonth } from '../view'
@@ -109,13 +111,22 @@ export function createMemoryRepository(
           a.roomId.localeCompare(b.roomId),
       )
 
-  const loanInstallmentsByRoom = (s: DemoState): Map<string, number> => {
+  const loanInstallmentsByRoom = (
+    s: DemoState,
+    monthTenants: Map<string, Tenancy>,
+  ): Map<string, number> => {
     const map = new Map<string, number>()
     for (const loan of s.loans) {
       if (loan.status !== 'active' || !loan.addToBill) continue
       if (loan.paidInstallments >= loan.installmentCount) continue
       const tenant = s.tenants.find((t) => t.id === loan.tenantId)
-      if (tenant?.roomId) map.set(tenant.roomId, loan.installmentAmount)
+      if (!tenant?.roomId) continue
+      // The installment is the LOAN TENANT's debt: it may only ride on that
+      // tenant's own paper for this month. Without this guard an archived
+      // tenant's installment would land on the next tenant's bill once the
+      // room is re-let.
+      if (monthTenants.get(tenant.roomId)?.id !== tenant.id) continue
+      map.set(tenant.roomId, loan.installmentAmount)
     }
     return map
   }
@@ -159,24 +170,6 @@ export function createMemoryRepository(
     }
     return map
   }
-
-  /** Every tenancy (active + archived) — the engine picks the month's tenant. */
-  const tenancies = (s: DemoState): Tenancy[] =>
-    s.tenants
-      .filter(
-        (tenant): tenant is Tenant & { roomId: RoomId } =>
-          tenant.roomId !== null,
-      )
-      .map((tenant) => {
-        const tenancy: Tenancy = {
-          id: tenant.id,
-          name: tenant.name,
-          roomId: tenant.roomId,
-          moveInDate: tenant.moveInDate,
-        }
-        if (tenant.moveOutDate) tenancy.moveOutDate = tenant.moveOutDate
-        return tenancy
-      })
 
   const ledgerRow = (s: DemoState, bill: Bill): MonthlyLedgerRow => {
     const room = findRoom(s, bill.roomId)
@@ -330,7 +323,10 @@ export function createMemoryRepository(
         const room = findRoom(s, tenant.roomId)
         if (room) room.status = 'vacant'
       }
-      tenant.roomId = null
+      // The room is KEPT on the archived tenant: `moveOutDate` bounds the
+      // tenancy interval, so the engine can still bill the final month
+      // (rent + utilities) of the tenant who moved out. The room itself is
+      // vacant now — occupancy is the interval, never today's room status.
       tenant.status = 'archived'
       tenant.moveOutDate = input.date
       tenant.moveOutResolution = input.resolution
@@ -505,15 +501,22 @@ export function createMemoryRepository(
       const meterEntry = s.meterEntries.get(month)
       if (!meterEntry) throw new Error('NO_METER_ENTRY')
 
+      // Every tenancy (active + archived) — the engine picks the month's
+      // tenant, so a moved-out tenant's final month is billed.
+      const tenancyList = toTenancies(s.tenants)
+
       const built = buildMonthBills({
         month,
         property: s.property,
         rooms: s.rooms,
-        tenancies: tenancies(s),
+        tenancies: tenancyList,
         meterEntry,
         adjustmentsByRoom: new Map(),
         prevDueByRoom: computePrevDue(s, month),
-        loanInstallmentByRoom: loanInstallmentsByRoom(s),
+        loanInstallmentByRoom: loanInstallmentsByRoom(
+          s,
+          monthTenantByRoom(tenancyList, month),
+        ),
         existingRefs: s.bills.map((bill) => bill.paperRef),
       })
 

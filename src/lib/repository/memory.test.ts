@@ -230,7 +230,11 @@ describe('memory repository — demo seed', () => {
 
     const archived = await repo.moveOut('tenant-rahat', { date: '2026-09-30', resolution: 'refund', note: 'জমা ফেরত' });
     expect(archived.status).toBe('archived');
-    expect(archived.roomId).toBeNull();
+    // The room is KEPT on the archived tenant: moveOutDate bounds the
+    // tenancy interval, so the final month stays billable. The room itself
+    // is vacant — occupancy is the interval, never today's room status.
+    expect(archived.roomId).toBe('room-106');
+    expect(archived.moveOutDate).toBe('2026-09-30');
     expect((await repo.listRooms()).find((room) => room.id === 'room-106')?.status).toBe('vacant');
     const after = await repo.getTenantHistory('tenant-rahat');
     expect(after.some((event) => event.label === 'মুভ-আউট')).toBe(true);
@@ -635,6 +639,207 @@ describe('bill cycle acceptance — fresh repository', () => {
     expect((await repo.getPrevDueByRoom('2026-07')).get(r101)).toBe(june101.total);
     const july101 = july.find((bill) => bill.roomId === r101)!;
     expect((await repo.getPrevDueByRoom('2026-08')).get(r101)).toBe(july101.total);
+  });
+});
+
+describe('final month billing — a tenant who moved out', () => {
+  // The brief's known repro: six rooms, one tenant each, a June meter entry.
+  const REPRO_ROOMS = [
+    { number: '102', rent: 9000 },
+    { number: '103', rent: 9500 },
+    { number: '104', rent: 10000 },
+    { number: '105', rent: 8500 },
+    { number: '106', rent: 9300 },
+    { number: '107', rent: 10500 },
+  ];
+
+  /** The §9 demo readings, used for the June cycle. Room 106 has no meter row. */
+  const JUNE_METER: MeterEntry = {
+    month: '2026-06',
+    rooms: [
+      { roomId: 'room-102', roomNumber: '102', previous: 3245, current: 3368 },
+      { roomId: 'room-103', roomNumber: '103', previous: 2890, current: 2970 },
+      { roomId: 'room-104', roomNumber: '104', previous: 2560, current: 2650 },
+      { roomId: 'room-105', roomNumber: '105', previous: 1980, current: 2050 },
+      { roomId: 'room-107', roomNumber: '107', previous: 2800, current: 2910 },
+    ],
+    water: { previous: 4500, current: 5000 },
+  };
+
+  /** Six rooms, one tenant each; room 106's tenant moved in 2026-01-01. */
+  const setup = async (): Promise<{
+    repo: RentFlowRepository;
+    room106TenantId: string;
+  }> => {
+    const repo = createMemoryRepository({ seed: false });
+    await repo.updateProperty({ electricityRate: 7.5, wasteFee: 400 });
+    let room106TenantId = '';
+    for (const room of REPRO_ROOMS) {
+      const created = await repo.addRoom(room);
+      const tenant = await repo.addTenant({
+        name: `ভাড়াটে ${room.number}`,
+        phone: '01710000000',
+        roomId: created.id,
+        moveInDate: room.number === '106' ? '2026-01-01' : '2025-01-01',
+      });
+      if (room.number === '106') room106TenantId = tenant.id;
+    }
+    await repo.saveMeterEntry('2026-06', JUNE_METER);
+    return { repo, room106TenantId };
+  };
+
+  it('bills the final month of a tenant who moved out — the ৳9,791 that used to vanish', async () => {
+    // A · the tenant is still there on 30 June → 6 papers, ৳65,964.
+    const { repo } = await setup();
+    const active = await repo.calculatePapers('2026-06');
+    expect(active).toHaveLength(6);
+    expect(active.reduce((sum, bill) => sum + bill.total, 0)).toBe(65964);
+    expect(active.some((bill) => bill.roomId === 'room-106')).toBe(true);
+
+    // B · the same tenant, moved out on 30 June → the SAME 6 papers.
+    const { repo: repoB, room106TenantId } = await setup();
+    const archived = await repoB.moveOut(room106TenantId, {
+      date: '2026-06-30',
+      resolution: 'hold',
+    });
+    expect(archived.status).toBe('archived');
+    // The room is KEPT on the archived tenant — that is what makes the final
+    // month billable (the interval [moveInDate, moveOutDate] bounds occupancy).
+    expect(archived.roomId).toBe('room-106');
+    expect(archived.moveOutDate).toBe('2026-06-30');
+    // The room is vacant now, but the month it was lived in is still billed.
+    expect((await repoB.listRooms()).find((room) => room.id === 'room-106')?.status).toBe('vacant');
+
+    const movedOut = await repoB.calculatePapers('2026-06');
+    expect(movedOut).toHaveLength(6);
+    expect(movedOut.reduce((sum, bill) => sum + bill.total, 0)).toBe(65964);
+
+    const room106 = movedOut.find((bill) => bill.roomId === 'room-106')!;
+    expect(room106.tenantId).toBe(room106TenantId);
+    expect(room106.paperRef).toBe('RF-202606-106');
+    expect(amountOf(room106, 'rent')).toBe(9300);
+    expect(amountOf(room106, 'water')).toBe(536); // 500 units ÷ 7 × ৳7.5
+    expect(amountOf(room106, 'waste')).toBe(400);
+    expect(room106.total).toBe(10236);
+  });
+
+  it('a room can be re-let after the previous tenant moved out', async () => {
+    const { repo, room106TenantId } = await setup();
+    await repo.moveOut(room106TenantId, { date: '2026-06-30', resolution: 'hold' });
+
+    // The occupancy guard only looks at ACTIVE tenants, so the archived
+    // tenant holding the room does not block re-letting.
+    const newTenant = await repo.addTenant({
+      name: 'জুলাই থেকে',
+      phone: '01710000099',
+      roomId: 'room-106',
+      moveInDate: '2026-07-01',
+    });
+    expect(newTenant.status).toBe('active');
+    expect(newTenant.roomId).toBe('room-106');
+    expect((await repo.listRooms()).find((room) => room.id === 'room-106')?.status).toBe('occupied');
+  });
+
+  it('does not bill the archived tenant for the month the room is re-let', async () => {
+    const { repo, room106TenantId } = await setup();
+    await repo.moveOut(room106TenantId, { date: '2026-06-30', resolution: 'hold' });
+    const newTenant = await repo.addTenant({
+      name: 'জুলাই থেকে',
+      phone: '01710000099',
+      roomId: 'room-106',
+      moveInDate: '2026-07-01',
+    });
+
+    // June → the archived tenant's final month.
+    const june = await repo.calculatePapers('2026-06');
+    expect(june.find((bill) => bill.roomId === 'room-106')?.tenantId).toBe(room106TenantId);
+
+    // July → the new tenant only; the archived tenant is not billed again.
+    await repo.saveMeterEntry('2026-07', {
+      month: '2026-07',
+      rooms: [
+        { roomId: 'room-102', roomNumber: '102', previous: 3368, current: 3408 },
+        { roomId: 'room-103', roomNumber: '103', previous: 2970, current: 3010 },
+        { roomId: 'room-104', roomNumber: '104', previous: 2650, current: 2690 },
+        { roomId: 'room-105', roomNumber: '105', previous: 2050, current: 2090 },
+        { roomId: 'room-106', roomNumber: '106', previous: 0, current: 40 },
+        { roomId: 'room-107', roomNumber: '107', previous: 2910, current: 2950 },
+      ],
+      water: { previous: 5000, current: 5060 },
+    });
+    const july = await repo.calculatePapers('2026-07');
+    expect(july.some((bill) => bill.tenantId === room106TenantId)).toBe(false);
+    expect(july.find((bill) => bill.roomId === 'room-106')?.tenantId).toBe(newTenant.id);
+  });
+
+  it("keeps a moved-out tenant's loan installment on their own paper only", async () => {
+    const repo = createMemoryRepository({ seed: false });
+    await repo.updateProperty({ electricityRate: 1, wasteFee: 0 });
+    const room = await repo.addRoom({ number: '101', rent: 4000 });
+    const tenant = await repo.addTenant({
+      name: 'লোনধারী',
+      phone: '01710000001',
+      roomId: room.id,
+      moveInDate: '2026-01-01',
+    });
+    await repo.addLoan({
+      tenantId: tenant.id,
+      totalAmount: 3000,
+      installmentCount: 3,
+      installmentAmount: 1000,
+      addToBill: true,
+    });
+
+    const meter = (month: MonthKey, current: number): MeterEntry => ({
+      month,
+      rooms: [{ roomId: room.id, roomNumber: '101', previous: 100, current }],
+      water: { previous: 0, current: 0 },
+    });
+    await repo.saveMeterEntry('2026-06', meter('2026-06', 200));
+
+    await repo.moveOut(tenant.id, { date: '2026-06-30', resolution: 'hold' });
+
+    // The archived tenant's own final month carries the installment.
+    const june = await repo.calculatePapers('2026-06');
+    expect(amountOf(june[0], 'loan')).toBe(1000);
+
+    // The next tenant in the same room must NOT inherit it.
+    const next = await repo.addTenant({
+      name: 'পরের ভাড়াটে',
+      phone: '01710000002',
+      roomId: room.id,
+      moveInDate: '2026-07-01',
+    });
+    await repo.saveMeterEntry('2026-07', meter('2026-07', 240));
+    const july = await repo.calculatePapers('2026-07');
+    expect(july[0].tenantId).toBe(next.id);
+    expect(amountOf(july[0], 'loan')).toBe(0);
+  });
+});
+
+describe('demo seed — the archived tenant and the §9 paper counts', () => {
+  it('keeps room-106 on the archived tenant and leaves July/August at five papers', async () => {
+    const repo = createMemoryRepository();
+    await repo.seedDemo();
+
+    const archived = (await repo.listTenants('archived'))[0];
+    expect(archived.name).toBe('শামীম রেজা');
+    expect(archived.roomId).toBe('room-106');
+    expect(archived.moveOutDate).toBe('2026-06-30');
+
+    const rooms = await repo.listRooms();
+    const numbers = (bills: Bill[]): (string | undefined)[] =>
+      bills.map((bill) => rooms.find((room) => room.id === bill.roomId)?.number);
+
+    const july = await repo.listBills('2026-07');
+    const august = await repo.listBills(DEMO_MONTH);
+    expect(july).toHaveLength(5);
+    expect(august).toHaveLength(5);
+    expect(numbers(july)).toEqual(['102', '103', '104', '105', '107']);
+    expect(numbers(august)).toEqual(['102', '103', '104', '105', '107']);
+    // Room 106's tenancy ended 2026-06-30 — no paper for it in July or August.
+    expect(july.some((bill) => bill.roomId === 'room-106')).toBe(false);
+    expect(august.some((bill) => bill.roomId === 'room-106')).toBe(false);
   });
 });
 

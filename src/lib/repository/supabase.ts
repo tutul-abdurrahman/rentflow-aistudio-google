@@ -53,6 +53,8 @@ import {
   buildMonthBills,
   cycleTotal,
   dashboardSnapshot,
+  monthTenantByRoom,
+  toTenancies,
   type Tenancy,
 } from '../engine'
 import { addMonths, currentMonth } from '../view'
@@ -685,7 +687,11 @@ export function createSupabaseRepository(
       const { data, error } = await client
         .from('tenants')
         .update({
-          room_id: null,
+          // The room is KEPT on the archived tenant: `move_out_date` bounds
+          // the tenancy interval, so the engine can still bill the final
+          // month (rent + utilities) of the tenant who moved out. The room
+          // itself is vacant now — occupancy is the interval, never today's
+          // room status.
           status: 'archived',
           move_out_date: input.date,
           move_out_resolution: input.resolution,
@@ -1066,18 +1072,9 @@ export function createSupabaseRepository(
         this.listLoans(),
       ])
 
-      const tenancies: Tenancy[] = tenants
-        .filter((tenant) => tenant.roomId !== null)
-        .map((tenant) => {
-          const tenancy: Tenancy = {
-            id: tenant.id,
-            name: tenant.name,
-            roomId: tenant.roomId as string,
-            moveInDate: tenant.moveInDate,
-          }
-          if (tenant.moveOutDate) tenancy.moveOutDate = tenant.moveOutDate
-          return tenancy
-        })
+      // Every tenancy (active + archived) — the engine picks the month's
+      // tenant, so a moved-out tenant's final month is billed.
+      const tenancies: Tenancy[] = toTenancies(tenants)
 
       const adjustmentsByRoom = new Map<
         string,
@@ -1090,12 +1087,18 @@ export function createSupabaseRepository(
       }
 
       const loanInstallmentByRoom = new Map<string, number>()
+      const monthTenants = monthTenantByRoom(tenancies, month)
       for (const loan of loans) {
         if (loan.status !== 'active' || !loan.addToBill) continue
         if (loan.paidInstallments >= loan.installmentCount) continue
         const tenant = tenants.find((item) => item.id === loan.tenantId)
-        if (tenant?.roomId)
-          loanInstallmentByRoom.set(tenant.roomId, loan.installmentAmount)
+        if (!tenant?.roomId) continue
+        // The installment is the LOAN TENANT's debt: it may only ride on that
+        // tenant's own paper for this month. Without this guard an archived
+        // tenant's installment would land on the next tenant's bill once the
+        // room is re-let.
+        if (monthTenants.get(tenant.roomId)?.id !== tenant.id) continue
+        loanInstallmentByRoom.set(tenant.roomId, loan.installmentAmount)
       }
 
       const prevDueByRoom = await this.getPrevDueByRoom(month)

@@ -12,10 +12,11 @@ import {
   occupiedRooms,
   paperRef,
   shiftReadings,
+  toTenancies,
   type Tenancy,
   waterShareUnits,
 } from './index';
-import type { Bill, FinanceEntry, LedgerEntry, MeterEntry, Property, Room } from '../types';
+import type { Bill, FinanceEntry, LedgerEntry, MeterEntry, Property, Room, Tenant } from '../types';
 
 const property: Property = {
   id: 'p1',
@@ -508,6 +509,111 @@ describe('buildMonthBills — tenancy intervals pick the month’s tenant', () =
     const july201 = july.find((bill) => bill.roomId === 'room-201')!;
     // Re-let from 1 July → a normal full month, no day-wise detail.
     expect(july201.lines[0]).toEqual({ kind: 'rent', label: BILL_LABELS.rent, amount: 9000 });
+  });
+});
+
+describe('toTenancies', () => {
+  const tenant = (over: Partial<Tenant> & Pick<Tenant, 'id' | 'roomId' | 'status'>): Tenant => ({
+    propertyId: 'p1',
+    name: 'ক',
+    phone: '01710000000',
+    moveInDate: '2025-01-01',
+    createdAt: '2025-01-01T00:00:00.000Z',
+    ...over,
+  });
+
+  it('maps every tenant that holds a room — active AND archived', () => {
+    const result = toTenancies([
+      tenant({ id: 't-active', roomId: 'room-102', status: 'active' }),
+      tenant({
+        id: 't-archived',
+        roomId: 'room-106',
+        status: 'archived',
+        moveInDate: '2024-11-01',
+        moveOutDate: '2026-06-30',
+      }),
+    ]);
+
+    expect(result).toEqual([
+      { id: 't-active', name: 'ক', roomId: 'room-102', moveInDate: '2025-01-01' },
+      {
+        id: 't-archived',
+        name: 'ক',
+        roomId: 'room-106',
+        moveInDate: '2024-11-01',
+        moveOutDate: '2026-06-30',
+      },
+    ]);
+  });
+
+  it('skips a tenant with no room — there is no room to bill', () => {
+    const result = toTenancies([
+      tenant({ id: 't-noroom', roomId: null, status: 'archived', moveOutDate: '2026-06-30' }),
+    ]);
+    expect(result).toEqual([]);
+  });
+});
+
+describe('buildMonthBills — an archived tenant still owns their final month', () => {
+  // Room 106: a tenant lived there until 30 June and the room is re-let from
+  // 1 July. The engine must bill June to the archived tenant and July to the
+  // new one — never both, never neither.
+  const tenancyRooms: Room[] = [
+    { id: 'room-106', propertyId: 'p1', number: '106', rent: 9200, status: 'vacant', sortOrder: 1 },
+  ];
+
+  const build = (month: string, tenancies: Tenancy[]): Bill[] =>
+    buildMonthBills({
+      month,
+      property,
+      rooms: tenancyRooms,
+      tenancies,
+      meterEntry: {
+        month,
+        rooms: [{ roomId: 'room-106', roomNumber: '106', previous: 100, current: 140 }],
+        water: { previous: 1000, current: 1100 },
+      },
+      adjustmentsByRoom: new Map(),
+      prevDueByRoom: new Map(),
+      loanInstallmentByRoom: new Map(),
+      existingRefs: [],
+    });
+
+  const intervals: Tenancy[] = [
+    { id: 't-old', name: 'প্রাক্তন', roomId: 'room-106', moveInDate: '2026-01-01', moveOutDate: '2026-06-30' },
+    { id: 't-new', name: 'নতুন', roomId: 'room-106', moveInDate: '2026-07-01' },
+  ];
+
+  it('bills the archived tenant for June and the new tenant for July', () => {
+    const june = build('2026-06', intervals);
+    expect(june).toHaveLength(1);
+    expect(june[0].tenantId).toBe('t-old');
+    expect(june[0].lines[0]).toEqual({ kind: 'rent', label: BILL_LABELS.rent, amount: 9200 });
+
+    const july = build('2026-07', intervals);
+    expect(july).toHaveLength(1);
+    expect(july[0].tenantId).toBe('t-new');
+    expect(july[0].lines[0]).toEqual({ kind: 'rent', label: BILL_LABELS.rent, amount: 9200 });
+  });
+
+  it('reaches the same result through the shared toTenancies mapper', () => {
+    const tenancies = toTenancies([
+      {
+        id: 't-old',
+        propertyId: 'p1',
+        name: 'প্রাক্তন',
+        phone: '',
+        roomId: 'room-106',
+        status: 'archived',
+        moveInDate: '2026-01-01',
+        moveOutDate: '2026-06-30',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const june = build('2026-06', tenancies);
+    expect(june).toHaveLength(1);
+    expect(june[0].tenantId).toBe('t-old');
+    expect(june[0].total).toBeGreaterThan(9200); // rent + utilities
   });
 });
 

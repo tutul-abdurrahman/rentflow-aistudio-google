@@ -35,6 +35,7 @@ import type {
   MonthKey,
   Property,
   Room,
+  Tenant,
   TenantId,
 } from '../types'
 import { daysInMonth as daysInMonthFor } from '../format'
@@ -69,6 +70,35 @@ export interface Tenancy {
   roomId: string
   moveInDate: string
   moveOutDate?: string
+}
+
+/**
+ * The ONE tenancy mapper: tenant records → tenancy intervals.
+ *
+ * Every tenant that holds a room becomes an interval — ACTIVE and ARCHIVED
+ * alike. A tenant with no room (`roomId === null`) is skipped: there is no
+ * room to bill. An archived tenant KEEPS its room and its `moveOutDate`
+ * bounds the interval, so the engine can bill the final month of a tenant
+ * who moved out (the room stays vacant; occupancy is the interval, never
+ * today's room status).
+ *
+ * Repositories, the demo seed and screen 03 all use this — a second copy of
+ * this mapping is how the final month used to go unbilled.
+ */
+export function toTenancies(tenants: Tenant[]): Tenancy[] {
+  const tenancies: Tenancy[] = []
+  for (const tenant of tenants) {
+    if (tenant.roomId === null) continue
+    const tenancy: Tenancy = {
+      id: tenant.id,
+      name: tenant.name,
+      roomId: tenant.roomId,
+      moveInDate: tenant.moveInDate,
+    }
+    if (tenant.moveOutDate) tenancy.moveOutDate = tenant.moveOutDate
+    tenancies.push(tenancy)
+  }
+  return tenancies
 }
 
 export interface RoomBillInput {

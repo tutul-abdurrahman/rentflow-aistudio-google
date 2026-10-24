@@ -30,7 +30,7 @@ import type {
   Tenant,
   TenantId,
 } from '../types';
-import { BILL_LABELS, buildMonthBills, type Tenancy } from '../engine';
+import { BILL_LABELS, buildMonthBills, toTenancies } from '../engine';
 
 export const DEMO_PROPERTY_ID = 'prop-mirpur10';
 /** আগস্ট ২০২৬ */
@@ -122,12 +122,16 @@ export const DEMO_TENANTS: Tenant[] = [
   },
   {
     // §13 debt 1: the approved 04 receipt sample prints room ১০৬ · শামীম রেজা.
-    // In the product story ১০৬ is vacant and শামীম is in the archive.
+    // In the product story ১০৬ is vacant and শামীম is in the archive — but he
+    // KEEPS the room he last lived in (the tenancy interval ends 2026-06-30),
+    // so his final month stays billable and the archive can be traced back
+    // to its room. Room ১০৬ itself is vacant: June and later months have no
+    // tenant in it.
     id: 'tenant-shamim',
     propertyId: DEMO_PROPERTY_ID,
     name: 'শামীম রেজা',
     phone: '01716111006',
-    roomId: null,
+    roomId: 'room-106',
     status: 'archived',
     moveInDate: '2024-11-01',
     moveOutDate: '2026-06-30',
@@ -302,22 +306,6 @@ export function buildEmptyState(): DemoState {
   };
 }
 
-/** Every tenancy (active + archived) for the engine's per-month occupancy. */
-function tenanciesOf(tenants: Tenant[]): Tenancy[] {
-  return tenants
-    .filter((tenant) => tenant.roomId !== null)
-    .map((tenant) => {
-      const tenancy: Tenancy = {
-        id: tenant.id,
-        name: tenant.name,
-        roomId: tenant.roomId as RoomId,
-        moveInDate: tenant.moveInDate,
-      };
-      if (tenant.moveOutDate) tenancy.moveOutDate = tenant.moveOutDate;
-      return tenancy;
-    });
-}
-
 /** Build the July opening paper: rent-only, no utilities yet. */
 function buildPriorBills(property: Property, rooms: Room[], tenants: Tenant[]): Bill[] {
   const bills: Bill[] = [];
@@ -408,7 +396,7 @@ export function buildDemoState(): DemoState {
     month: DEMO_MONTH,
     property,
     rooms,
-    tenancies: tenanciesOf(tenants),
+    tenancies: toTenancies(tenants),
     meterEntry: meterEntries.get(DEMO_MONTH)!,
     adjustmentsByRoom: new Map(),
     prevDueByRoom,
