@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import { useRepository } from '../app/repository';
-import { bnDigits, bnNumber } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 
 /**
  * 07 — বাড়ি সেটআপ (bare shell). Wizard from 07-onboarding.html:
@@ -17,13 +17,18 @@ type Step = 1 | 2 | 3;
 /** Starting rent for rooms created during onboarding (settings can change it). */
 const DEFAULT_ROOM_RENT = 9000;
 
-const STEP_TITLES: Record<Step, string> = {
-  1: 'ভাষা বাছাই',
-  2: 'বাড়ির তথ্য',
-  3: 'রুম ও রেট',
+/**
+ * Step titles — both languages live together so the two cannot drift apart.
+ * `t()` picks one at render time (see LANGUAGE.md).
+ */
+const STEP_TITLES: Record<Step, { bn: string; en: string }> = {
+  1: { bn: 'ভাষা বাছাই', en: 'Choose a language' },
+  2: { bn: 'বাড়ির তথ্য', en: 'Property details' },
+  3: { bn: 'রুম ও রেট', en: 'Rooms and rates' },
 };
 
 function BrandLockup() {
+  const { t } = useI18n();
   return (
     <div className="flex flex-col items-center text-center">
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary">
@@ -43,7 +48,9 @@ function BrandLockup() {
         </svg>
       </span>
       <p className="mt-2 text-lg font-bold tracking-tight text-ink">RentFlow</p>
-      <p className="text-xs text-ink-faint">আপনার বাড়ি সেটআপ করুন</p>
+      <p className="text-xs text-ink-faint">
+        {t('আপনার বাড়ি সেটআপ করুন', 'Set up your property')}
+      </p>
     </div>
   );
 }
@@ -208,10 +215,10 @@ function LangCard({ selected, onSelect, label, sub, icon, disabled }: LangCardPr
 export default function Onboarding() {
   const repo = useRepository();
   const navigate = useNavigate();
+  const { lang, setLang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<Step>(1);
-  const [language, setLanguage] = useState<'bn' | 'en'>('bn');
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -331,7 +338,7 @@ export default function Onboarding() {
       <div
         className="flex min-h-dvh items-center justify-center"
         role="status"
-        aria-label="লোড হচ্ছে"
+        aria-label={t('লোড হচ্ছে', 'Loading…')}
       >
         <span
           className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary"
@@ -341,7 +348,7 @@ export default function Onboarding() {
     );
   }
 
-  const stepNumber = bnDigits(step);
+  const stepNumber = fmt.digits(step);
 
   return (
     <main className="flex min-h-dvh flex-col justify-center px-5 py-8">
@@ -352,10 +359,10 @@ export default function Onboarding() {
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-ink-faint">
-                ধাপ <span>{stepNumber}</span>/৩
+                {t('ধাপ', 'Step')} <span>{stepNumber}</span>/{fmt.digits(3)}
               </span>
               <span className="text-xs font-semibold text-ink">
-                {STEP_TITLES[step]}
+                {t(STEP_TITLES[step].bn, STEP_TITLES[step].en)}
               </span>
             </div>
             <div className="mt-2 flex gap-1.5">
@@ -370,30 +377,33 @@ export default function Onboarding() {
 
           {step === 1 ? (
             <section className="mt-6">
-              <h1 className="text-lg font-semibold text-ink">ভাষা বাছাই</h1>
+              <h1 className="text-lg font-semibold text-ink">
+                {t('ভাষা বাছাই', 'Choose a language')}
+              </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                অ্যাপটি বাংলায় চলে।
+                {t('অ্যাপটি বাংলায় চলে।', 'The app runs in Bangla.')}
               </p>
 
               <div
                 className="mt-4 grid grid-cols-2 gap-3"
                 role="radiogroup"
-                aria-label="ভাষা বাছাই"
+                aria-label={t('ভাষা বাছাই', 'Choose a language')}
               >
+                {/* A language picker shows every language in its own script —
+                    the names themselves are never translated. */}
                 <LangCard
-                  selected={language === 'bn'}
-                  onSelect={() => setLanguage('bn')}
+                  selected={lang === 'bn'}
+                  onSelect={() => setLang('bn')}
                   label="বাংলা"
-                  sub="মাতৃভাষা"
+                  sub={t('মাতৃভাষা', 'Native language')}
                   icon={<HomeIcon />}
                 />
                 <LangCard
-                  selected={false}
-                  onSelect={() => setLanguage('en')}
+                  selected={lang === 'en'}
+                  onSelect={() => setLang('en')}
                   label="English"
-                  sub="ইংরেজি · শীঘ্রই"
+                  sub={t('ইংরেজি', 'International language')}
                   icon={<GlobeIcon />}
-                  disabled
                 />
               </div>
             </section>
@@ -401,14 +411,19 @@ export default function Onboarding() {
 
           {step === 2 ? (
             <section className="mt-6">
-              <h1 className="text-lg font-semibold text-ink">বাড়ির তথ্য</h1>
+              <h1 className="text-lg font-semibold text-ink">
+                {t('বাড়ির তথ্য', 'Property details')}
+              </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                বিল আর ভাড়ার হিসাবের জন্য বাড়ির নাম আর ঠিকানা দিন।
+                {t(
+                  'বিল আর ভাড়ার হিসাবের জন্য বাড়ির নাম আর ঠিকানা দিন।',
+                  'Give the property name and address for bills and rent calculation.',
+                )}
               </p>
 
               <div className="mt-5">
                 <Input
-                  label="বাড়ির নাম"
+                  label={t('বাড়ির নাম', 'Property name')}
                   type="text"
                   value={name}
                   onChange={(event) => {
@@ -417,13 +432,13 @@ export default function Onboarding() {
                   }}
                   error={
                     propertyError && !name.trim()
-                      ? 'বাড়ির নাম দিন।'
+                      ? t('বাড়ির নাম দিন।', 'Enter the property name.')
                       : undefined
                   }
                 />
                 <Input
                   containerClassName="mt-4"
-                  label="ঠিকানা"
+                  label={t('ঠিকানা', 'Address')}
                   type="text"
                   value={address}
                   onChange={(event) => {
@@ -432,13 +447,13 @@ export default function Onboarding() {
                   }}
                   error={
                     propertyError && !address.trim()
-                      ? 'ঠিকানা দিন।'
+                      ? t('ঠিকানা দিন।', 'Enter the address.')
                       : undefined
                   }
                 />
                 <Input
                   containerClassName="mt-4"
-                  label="মোবাইল নম্বর"
+                  label={t('মোবাইল নম্বর', 'Mobile number')}
                   type="tel"
                   inputMode="numeric"
                   value={phone}
@@ -446,11 +461,16 @@ export default function Onboarding() {
                 />
 
                 <p className="mt-2 text-xs text-ink-faint">
-                  এই তথ্যগুলো পরে সেটিংস থেকে বদলাতে পারবেন।
+                  {t(
+                    'এই তথ্যগুলো পরে সেটিংস থেকে বদলাতে পারবেন।',
+                    'You can change these later in Settings.',
+                  )}
                 </p>
                 <p className="mt-2 rounded-md border border-border bg-surface-soft p-3 text-xs leading-relaxed text-ink-muted">
-                  মাসের মাঝখানে ভাড়াটে উঠলে ভাড়া দিন-ভিত্তিক হিসাব হবে
-                  (ডিফল্ট)। পরে সেটিংস থেকে এটা বদলানো যাবে।
+                  {t(
+                    'মাসের মাঝখানে ভাড়াটে উঠলে ভাড়া দিন-ভিত্তিক হিসাব হবে (ডিফল্ট)। পরে সেটিংস থেকে এটা বদলানো যাবে।',
+                    'If a tenant moves in mid-month, rent is calculated day-wise (default). You can change this later in Settings.',
+                  )}
                 </p>
               </div>
             </section>
@@ -458,23 +478,30 @@ export default function Onboarding() {
 
           {step === 3 ? (
             <section className="mt-6">
-              <h1 className="text-lg font-semibold text-ink">রুম ও রেট</h1>
+              <h1 className="text-lg font-semibold text-ink">
+                {t('রুম ও রেট', 'Rooms and rates')}
+              </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                কয়টা রুম আর কোন রেটে বিল হবে সেটা দিন। পরে বদলানো যাবে।
+                {t(
+                  'কয়টা রুম আর কোন রেটে বিল হবে সেটা দিন। পরে বদলানো যাবে।',
+                  'Set how many rooms there are and at which rate they are billed. You can change it later.',
+                )}
               </p>
 
               <div className="mt-4">
                 <div className="flex items-center justify-between rounded-md border border-border p-4">
                   <div>
-                    <p className="text-sm font-medium text-ink">রুম সংখ্যা</p>
+                    <p className="text-sm font-medium text-ink">
+                      {t('রুম সংখ্যা', 'Number of rooms')}
+                    </p>
                     <p className="mt-0.5 text-xs text-ink-faint">
-                      ভাড়া দেওয়ার মোট রুম
+                      {t('ভাড়া দেওয়ার মোট রুম', 'Total rooms for rent')}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      aria-label="রুম সংখ্যা কমান"
+                      aria-label={t('রুম সংখ্যা কমান', 'Decrease number of rooms')}
                       onClick={() =>
                         setRoomCount((value) => Math.max(1, value - 1))
                       }
@@ -483,11 +510,11 @@ export default function Onboarding() {
                       <MinusIcon />
                     </button>
                     <span className="w-8 text-center text-lg font-bold text-ink">
-                      {bnDigits(roomCount)}
+                      {fmt.digits(roomCount)}
                     </span>
                     <button
                       type="button"
-                      aria-label="রুম সংখ্যা বাড়ান"
+                      aria-label={t('রুম সংখ্যা বাড়ান', 'Increase number of rooms')}
                       onClick={() =>
                         setRoomCount((value) => Math.min(20, value + 1))
                       }
@@ -500,22 +527,30 @@ export default function Onboarding() {
 
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <Input
-                    label="বিদ্যুৎ রেট (৳/ইউনিট)"
+                    label={t('বিদ্যুৎ রেট (৳/ইউনিট)', 'Electricity rate (৳/unit)')}
                     type="number"
                     inputMode="decimal"
                     step="0.01"
                     prefix="৳"
                     value={rate}
-                    error={ratesError && rate === '' ? 'বিদ্যুৎ রেট লিখুন' : undefined}
+                    error={
+                      ratesError && rate === ''
+                        ? t('বিদ্যুৎ রেট লিখুন', 'Enter the electricity rate')
+                        : undefined
+                    }
                     onChange={(event) => setRate(event.target.value)}
                   />
                   <Input
-                    label="ওয়েস্ট ফি (৳/রুম/মাস)"
+                    label={t('ওয়েস্ট ফি (৳/রুম/মাস)', 'Waste fee (৳/room/month)')}
                     type="number"
                     inputMode="numeric"
                     prefix="৳"
                     value={waste}
-                    error={ratesError && waste === '' ? 'ওয়েস্ট ফি লিখুন' : undefined}
+                    error={
+                      ratesError && waste === ''
+                        ? t('ওয়েস্ট ফি লিখুন', 'Enter the waste fee')
+                        : undefined
+                    }
                     onChange={(event) => setWaste(event.target.value)}
                   />
                 </div>
@@ -524,14 +559,17 @@ export default function Onboarding() {
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-ink">
-                        সাব-মিটার আছে
+                        {t('সাব-মিটার আছে', 'Has sub-meter')}
                       </p>
                       <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                        শীঘ্রই
+                        {t('শীঘ্রই', 'Coming soon')}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-ink-muted">
-                      আলাদা সাব-মিটার শীঘ্রই আসছে — এখন মেইন মিটারের রিডিং দিয়ে ভাগ হবে।
+                      {t(
+                        'আলাদা সাব-মিটার শীঘ্রই আসছে — এখন মেইন মিটারের রিডিং দিয়ে ভাগ হবে।',
+                        'Separate sub-meters are coming soon — for now it is split using the main meter reading.',
+                      )}
                     </p>
                   </div>
                   <button
@@ -540,7 +578,10 @@ export default function Onboarding() {
                     aria-checked={submeter}
                     aria-disabled="true"
                     disabled
-                    aria-label="সাব-মিটার আছে কিনা (শীঘ্রই আসছে)"
+                    aria-label={t(
+                      'সাব-মিটার আছে কিনা (শীঘ্রই আসছে)',
+                      'Has sub-meter (coming soon)',
+                    )}
                     onClick={() => setSubmeter((value) => !value)}
                     className={`relative h-[26px] w-11 shrink-0 rounded-pill opacity-60 transition-colors ${
                       submeter ? 'bg-primary' : 'bg-border'
@@ -557,9 +598,12 @@ export default function Onboarding() {
                 </div>
 
                 <p className="mt-3 text-xs text-ink-faint">
-                  {bnNumber(roomCount)}টি রুম{' '}
-                  {initialRooms > 0 ? 'আছে' : 'যোগ হবে'} · ভাড়াটে যোগ করার সময়
-                  প্রতি রুমের ভাড়া বদলাতে পারবেন।
+                  {`${fmt.number(roomCount)}${t('টি রুম', ' rooms')} ${
+                    initialRooms > 0 ? t('আছে', 'already added') : t('যোগ হবে', 'will be added')
+                  } · ${t(
+                    'ভাড়াটে যোগ করার সময় প্রতি রুমের ভাড়া বদলাতে পারবেন।',
+                    'You can change each room’s rent when you add rent.',
+                  )}`}
                 </p>
               </div>
             </section>
@@ -569,7 +613,7 @@ export default function Onboarding() {
         <div className="mt-4 flex gap-3">
           {step > 1 ? (
             <Button variant="secondary" className="flex-1" onClick={goBack}>
-              পিছনে
+              {t('পিছনে', 'Back')}
             </Button>
           ) : null}
           <Button
@@ -580,12 +624,12 @@ export default function Onboarding() {
           >
             {step === 3 ? (
               submitting ? (
-                'সেটআপ হচ্ছে…'
+                t('সেটআপ হচ্ছে…', 'Setting up…')
               ) : (
-                'শুরু করুন'
+                t('শুরু করুন', 'Start')
               )
             ) : (
-              'পরের ধাপ'
+              t('পরের ধাপ', 'Next step')
             )}
           </Button>
         </div>
