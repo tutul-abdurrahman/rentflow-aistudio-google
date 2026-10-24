@@ -455,6 +455,7 @@ export function createSupabaseRepository(
         .from('meter_readings')
         .update({ previous: num(row.current) })
         .eq('id', row.id)
+        .eq('property_id', context.id)
       if (updateError) throw updateError
     }
   }
@@ -535,6 +536,7 @@ export function createSupabaseRepository(
     },
 
     async updateRoom(id, patch): Promise<Room> {
+      const context = await propertyContext()
       const values: Record<string, unknown> = {}
       if (patch.number !== undefined) values.number = patch.number
       if (patch.rent !== undefined) values.rent = patch.rent
@@ -544,6 +546,7 @@ export function createSupabaseRepository(
         .from('rooms')
         .update(values)
         .eq('id', id)
+        .eq('property_id', context.id)
         .select()
         .maybeSingle()
       if (error) throw error
@@ -568,10 +571,12 @@ export function createSupabaseRepository(
     },
 
     async getTenant(id): Promise<Tenant | null> {
+      const context = await propertyContext()
       const { data, error } = await client
         .from('tenants')
         .select('*')
         .eq('id', id)
+        .eq('property_id', context.id)
         .maybeSingle()
       if (error) throw error
       return data ? mapTenant(data as TenantRow) : null
@@ -604,11 +609,13 @@ export function createSupabaseRepository(
         .from('rooms')
         .update({ status: 'occupied' })
         .eq('id', input.roomId)
+        .eq('property_id', context.id)
       if (roomError) throw roomError
       return mapTenant(data as TenantRow)
     },
 
     async updateTenant(id, patch): Promise<Tenant> {
+      const context = await propertyContext()
       const values: Record<string, unknown> = {}
       if (patch.name !== undefined) values.name = patch.name
       if (patch.phone !== undefined) values.phone = patch.phone
@@ -616,6 +623,7 @@ export function createSupabaseRepository(
         .from('tenants')
         .update(values)
         .eq('id', id)
+        .eq('property_id', context.id)
         .select()
         .maybeSingle()
       if (error) throw error
@@ -641,18 +649,21 @@ export function createSupabaseRepository(
           .from('rooms')
           .update({ status: 'vacant' })
           .eq('id', fromRoomId)
+          .eq('property_id', context.id)
         if (error) throw error
       }
       const { error: occupyError } = await client
         .from('rooms')
         .update({ status: 'occupied' })
         .eq('id', newRoomId)
+        .eq('property_id', context.id)
       if (occupyError) throw occupyError
 
       const { data, error } = await client
         .from('tenants')
         .update({ room_id: newRoomId })
         .eq('id', tenantId)
+        .eq('property_id', context.id)
         .select()
         .single()
       if (error) throw error
@@ -674,6 +685,7 @@ export function createSupabaseRepository(
     },
 
     async moveOut(tenantId, input: MoveOutInput): Promise<Tenant> {
+      const context = await propertyContext()
       const tenant = await this.getTenant(tenantId)
       if (!tenant) throw new Error('TENANT_NOT_FOUND')
       if (tenant.status !== 'active') throw new Error('TENANT_ARCHIVED')
@@ -682,6 +694,7 @@ export function createSupabaseRepository(
           .from('rooms')
           .update({ status: 'vacant' })
           .eq('id', tenant.roomId)
+          .eq('property_id', context.id)
         if (error) throw error
       }
       const { data, error } = await client
@@ -698,6 +711,7 @@ export function createSupabaseRepository(
           move_out_note: input.note ?? null,
         })
         .eq('id', tenantId)
+        .eq('property_id', context.id)
         .select()
         .single()
       if (error) throw error
@@ -705,6 +719,7 @@ export function createSupabaseRepository(
     },
 
     async deleteArchivedTenant(tenantId: TenantId): Promise<void> {
+      const context = await propertyContext()
       const tenant = await this.getTenant(tenantId)
       if (!tenant) throw new Error('TENANT_NOT_FOUND')
       if (tenant.status !== 'archived') throw new Error('TENANT_ACTIVE')
@@ -713,11 +728,13 @@ export function createSupabaseRepository(
         client
           .from('bills')
           .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenantId),
+          .eq('tenant_id', tenantId)
+          .eq('property_id', context.id),
         client
           .from('ledger_entries')
           .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenantId),
+          .eq('tenant_id', tenantId)
+          .eq('property_id', context.id),
       ])
       if (bills.error) throw bills.error
       if (ledger.error) throw ledger.error
@@ -725,7 +742,11 @@ export function createSupabaseRepository(
         throw new Error('TENANT_HAS_HISTORY')
       }
 
-      const { error } = await client.from('tenants').delete().eq('id', tenantId)
+      const { error } = await client
+        .from('tenants')
+        .delete()
+        .eq('id', tenantId)
+        .eq('property_id', context.id)
       if (error) {
         // Loans (and any other restricted FK) also protect financial history.
         if ((error as { code?: string }).code === '23503')
@@ -743,9 +764,21 @@ export function createSupabaseRepository(
       const [rooms, billsResult, ledgerResult, eventsResult] =
         await Promise.all([
           fetchRooms(),
-          client.from('bills').select('*').eq('tenant_id', tenantId),
-          client.from('ledger_entries').select('*').eq('tenant_id', tenantId),
-          client.from('tenant_events').select('*').eq('tenant_id', tenantId),
+          client
+            .from('bills')
+            .select('*')
+            .eq('tenant_id', tenantId)
+            .eq('property_id', context.id),
+          client
+            .from('ledger_entries')
+            .select('*')
+            .eq('tenant_id', tenantId)
+            .eq('property_id', context.id),
+          client
+            .from('tenant_events')
+            .select('*')
+            .eq('tenant_id', tenantId)
+            .eq('property_id', context.id),
         ])
       if (billsResult.error) throw billsResult.error
       if (ledgerResult.error) throw ledgerResult.error
@@ -891,6 +924,7 @@ export function createSupabaseRepository(
             .from('meter_readings')
             .update({ previous, current, recorded_at: recordedAt })
             .eq('id', data.id)
+            .eq('property_id', context.id)
           if (updateError) throw updateError
         } else {
           const { error: insertError } = await client
@@ -1047,10 +1081,12 @@ export function createSupabaseRepository(
     },
 
     async getBill(id: BillId): Promise<Bill | null> {
+      const context = await propertyContext()
       const { data, error } = await client
         .from('bills')
         .select('*')
         .eq('id', id)
+        .eq('property_id', context.id)
         .maybeSingle()
       if (error) throw error
       return data ? mapBill(data as BillRow) : null
@@ -1195,6 +1231,7 @@ export function createSupabaseRepository(
         .from('bills')
         .update({ lines, total, status: billStatus(bill.paidAmount, total) })
         .eq('id', bill.id)
+        .eq('property_id', context.id)
         .select()
         .single()
       if (updateError) throw updateError
@@ -1222,6 +1259,7 @@ export function createSupabaseRepository(
           .from('ledger_entries')
           .select('bill_id, amount')
           .in('bill_id', billIds)
+          .eq('property_id', context.id)
         if (ledgerError) throw ledgerError
         for (const entry of (ledgerRows ?? []) as Pick<
           LedgerRow,
@@ -1283,6 +1321,7 @@ export function createSupabaseRepository(
         .from('bills')
         .select('*')
         .eq('id', input.billId)
+        .eq('property_id', context.id)
         .maybeSingle()
       if (error) throw error
       if (!row) throw new Error('BILL_NOT_FOUND')
@@ -1310,6 +1349,7 @@ export function createSupabaseRepository(
         .from('ledger_entries')
         .select('amount')
         .eq('bill_id', bill.id)
+        .eq('property_id', context.id)
       if (sumError) throw sumError
       const paid = (ledgerRows ?? []).reduce(
         (sum, entry) => sum + num((entry as Pick<LedgerRow, 'amount'>).amount),
@@ -1319,6 +1359,7 @@ export function createSupabaseRepository(
         .from('bills')
         .update({ paid_amount: paid, status: billStatus(paid, bill.total) })
         .eq('id', bill.id)
+        .eq('property_id', context.id)
       if (updateError) throw updateError
 
       // A loan folded into this bill advances the paying tenant's active loan.
@@ -1327,6 +1368,7 @@ export function createSupabaseRepository(
           .from('loans')
           .select('*')
           .eq('tenant_id', bill.tenantId)
+          .eq('property_id', context.id)
           .eq('status', 'active')
           .eq('add_to_bill', true)
           .limit(1)
@@ -1345,6 +1387,7 @@ export function createSupabaseRepository(
               status: next >= loan.installmentCount ? 'completed' : 'active',
             })
             .eq('id', loan.id)
+            .eq('property_id', context.id)
           if (loanUpdateError) throw loanUpdateError
         }
       }
@@ -1385,10 +1428,12 @@ export function createSupabaseRepository(
     },
 
     async getLoan(id: LoanId): Promise<Loan | null> {
+      const context = await propertyContext()
       const { data, error } = await client
         .from('loans')
         .select('*')
         .eq('id', id)
+        .eq('property_id', context.id)
         .maybeSingle()
       if (error) throw error
       return data ? mapLoan(data as LoanRow) : null
@@ -1430,10 +1475,12 @@ export function createSupabaseRepository(
     },
 
     async cancelLoan(id: LoanId): Promise<Loan> {
+      const context = await propertyContext()
       const { data, error } = await client
         .from('loans')
         .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
         .eq('id', id)
+        .eq('property_id', context.id)
         .select()
         .maybeSingle()
       if (error) throw error
@@ -1464,6 +1511,7 @@ export function createSupabaseRepository(
           status: next >= loan.installmentCount ? 'completed' : 'active',
         })
         .eq('id', id)
+        .eq('property_id', context.id)
         .select()
         .single()
       if (error) throw error
@@ -1507,10 +1555,12 @@ export function createSupabaseRepository(
     },
 
     async deleteFinanceEntry(id): Promise<void> {
+      const context = await propertyContext()
       const { error } = await client
         .from('finance_entries')
         .delete()
         .eq('id', id)
+        .eq('property_id', context.id)
       if (error) throw error
     },
 
