@@ -651,7 +651,11 @@ export default function MeterEntry() {
             {t('পানি · মেইন মিটার', 'Water · main meter')}
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {`${fmt.digits(electricityRows.length)}${t(
+            {/* The divisor is the rooms OCCUPIED DURING this month + 1 (the
+                engine's rule) — never the total room count. occupiedRooms is
+                the same list the engine bills from, so the caption and the
+                bill always agree. */}
+            {`${fmt.digits(occupiedRooms.length)}${t(
               'টি ভাড়া থাকা রুম + ১ দিয়ে ভাগ হয়। খালি রুম বাদ।',
               ' rented rooms + 1. Vacant rooms are excluded.',
             )}`}

@@ -5,7 +5,7 @@ import EmptyState from '../components/EmptyState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import { useI18n } from '../lib/i18n'
-import { addMonths } from '../lib/view'
+import { currentMonth } from '../lib/view'
 import type { CashflowRow, FinanceEntry } from '../lib/types'
 
 /**
@@ -159,8 +159,8 @@ export default function IncomeExpenseList() {
 
   const [loading, setLoading] = useState(true)
   const [month, setMonth] = useState('')
-  /** latest cycle month — the month dropdown window anchors here */
-  const [anchorMonth, setAnchorMonth] = useState('')
+  /** every month that has data — the dropdown offers these plus the current one */
+  const [dataMonths, setDataMonths] = useState<string[]>([])
   const [propertyName, setPropertyName] = useState('')
   const [entries, setEntries] = useState<FinanceEntry[]>([])
   const [collections, setCollections] = useState<FinanceEntry[]>([])
@@ -177,14 +177,15 @@ export default function IncomeExpenseList() {
       const activeMonth = await repo.getActiveMonth()
       // Keep the viewed month on delete-reload; default to the active cycle.
       const target = month || activeMonth
-      const [rows, cashRows, property, ledgerRows] = await Promise.all([
+      const [rows, cashRows, property, ledgerRows, dataMonthList] = await Promise.all([
         repo.listFinance(target),
         repo.getCashflow([target]),
         repo.getProperty(),
         repo.listLedger(),
+        repo.listDataMonths(),
       ])
       if (!alive) return
-      setAnchorMonth(activeMonth)
+      setDataMonths(dataMonthList)
       setMonth(target)
       setEntries(rows)
       // রেন্ট কালেকশন = ক্যাশ আয় — তালিকায়ও দেখাই (display-only, paidAt মাসে)।
@@ -212,14 +213,17 @@ export default function IncomeExpenseList() {
     // not refetch on every pick — pickMonth() handles that path itself.
   }, [repo, reloadKey])
 
+  /**
+   * The dropdown offers the months that actually hold data plus the current
+   * month — a month with no data yet is legitimate (it may be prepared), but
+   * a blind trailing-12 window only offered months with nothing in them.
+   */
   const monthOptions = useMemo(
     () =>
-      anchorMonth
-        ? Array.from({ length: 12 }, (_, index) =>
-            addMonths(anchorMonth, -index),
-          )
-        : [],
-    [anchorMonth],
+      [...new Set([...dataMonths, currentMonth()])].sort((a, b) =>
+        b.localeCompare(a),
+      ),
+    [dataMonths],
   )
 
   const pickMonth = (next: string) => {

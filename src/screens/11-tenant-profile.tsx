@@ -141,6 +141,20 @@ export default function TenantProfile() {
   const { tenant, room, property, activeMonth, bill, meterCurrent, billRows } = data;
   const outstanding = bill ? openAmount(bill.total, bill.paidAmount) : 0;
   const isActive = tenant.status === 'active';
+  /**
+   * An archived tenant keeps their LAST room, and a room carries TODAY's rent
+   * — not the rent they paid. The label has to say which one it is, so the
+   * profile never presents the room's current rent as the archived tenant's
+   * own. An active tenant keeps the "Monthly rent" label, byte for byte.
+   */
+  const rentLabel = isActive
+    ? t('মাসিক ভাড়া', 'Monthly rent')
+    : t('রুমের বর্তমান ভাড়া', "Room's current rent");
+  const rentValue = isActive
+    ? fmt.taka(room?.rent ?? 0)
+    : room
+      ? fmt.taka(room.rent)
+      : '—';
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -176,8 +190,8 @@ export default function TenantProfile() {
           )}
         </div>
         <div className="mt-4 flex items-center justify-between rounded-md bg-surface-sunken px-4 py-3">
-          <span className="text-sm text-ink-muted">{t('মাসিক ভাড়া', 'Monthly rent')}</span>
-          <span className="text-sm font-semibold text-ink">{fmt.taka(room?.rent ?? 0)}</span>
+          <span className="text-sm text-ink-muted">{rentLabel}</span>
+          <span className="text-sm font-semibold text-ink">{rentValue}</span>
         </div>
       </section>
 
@@ -215,7 +229,7 @@ export default function TenantProfile() {
             <h2 className="text-base font-semibold text-ink">{t('আর্থিক', 'Financials')}</h2>
           </div>
           <dl className="divide-y divide-border">
-            <InfoRow label={t('মাসিক ভাড়া', 'Monthly rent')}>{fmt.taka(room?.rent ?? 0)}</InfoRow>
+            <InfoRow label={rentLabel}>{rentValue}</InfoRow>
             <InfoRow label={t('বর্তমান বকেয়া', 'Current due')}>
               {outstanding > 0 ? (
                 <span className="inline-flex items-center gap-2">
