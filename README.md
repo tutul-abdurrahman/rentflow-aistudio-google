@@ -6,14 +6,24 @@ income/expense tracking. Built from the approved "Paper & Ink" design system.
 
 The app is **bilingual**: Bangla is the default and English is a full alternate
 — screens, the printed bill and the receipt all follow the selected language.
-See `LANGUAGE.md` for the glossary, the `t()` pattern and the shared labels.
+The language is picked on the first onboarding step or from **Profile →
+Language**, and it is remembered in `localStorage` under `rentflow.lang`
+(`bn` | `en`); Bangla is used when nothing is stored. See `LANGUAGE.md` for
+the glossary, the `t()` pattern and the shared labels.
+
+## Docs
+
+- `README.md` — this file: how to run it.
+- `PRODUCTION.md` — deployment, backup, maintenance and the locked business
+  rules (§4.1). Read it before you touch production.
+- `LANGUAGE.md` — the Bangla/English layer: API, glossary, per-screen pattern.
 
 ## Stack
 
 - React 19 + TypeScript + Vite
 - Tailwind CSS v4 (design tokens mapped into `@theme` — `src/theme/tokens.css`)
 - Supabase (Postgres + Auth with real email OTP)
-- Vitest for the calculation engine's unit tests
+- Vitest for the engine, language layer and repository unit tests
 
 ## Run
 
@@ -34,9 +44,12 @@ only (`.env` is gitignored).
 ## Test & build
 
 ```bash
-npm test          # calc engine + repository unit tests
-npm run build     # type-check + production build
-npm run preview   # serve the production build locally
+npm run typecheck      # tsc --noEmit
+npm test               # calc engine + i18n + repository unit tests
+npm run check:untranslated  # fail if a Bangla string escaped the t()/pick() wrapper
+npm run verify         # typecheck + test + check:untranslated + build ← run before merging
+npm run build          # production build (dist/)
+npm run preview        # serve the production build locally
 ```
 
 ## Supabase setup
@@ -53,6 +66,10 @@ npx tsx --env-file=.env scripts/seed-demo.mts        # §9 demo data (idempotent
   signed-in owner via `owner_id = auth.uid()`).
 - Auth: email + password login; email OTP for signup, forgot-password, and
   password change (real emails via Supabase Auth's built-in SMTP).
+- The 6-digit OTP needs an email template that carries the code
+  (`{{ .Token }}`) — Supabase's default templates send a link, not a code.
+  See "Email templates" in `PRODUCTION.md` §1 before you test the password
+  change.
 - `scripts/seed-demo.mts` writes the canonical §9 dataset (property, rooms
   ১০২–১০৭, tenants incl. the archived শামীম, the July opening cycle + August
   papers, meters, loan, expenses). It uses the `service_role` key server-side
@@ -78,10 +95,10 @@ npx tsx --env-file=.env scripts/smoke-live.mts
 Persistence is live: with `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` set and
 the owner signed in, the app reads and writes Supabase through the anon-key
 client (`src/lib/repository/supabase.ts`), with RLS scoping every row to the
-owner. Without env (or when no property exists) it falls back to the in-memory
-repository seeded with the canonical demo dataset (মিরপুর-১০ property, rooms
-১০২–১০৭, আগস্ট ২০২৬ cycle) — `src/lib/seed/demo.ts`. All displayed numbers are
-computed by the engine (`src/lib/engine`), never hardcoded.
+owner. Without env it falls back to the in-memory repository seeded with the
+canonical demo dataset (মিরপুর-১০ property, rooms ১০২–১০৭, আগস্ট ২০২৬ cycle) —
+`src/lib/seed/demo.ts`. All displayed numbers are computed by the engine
+(`src/lib/engine`), never hardcoded.
 
 ## Print screens
 
@@ -105,7 +122,7 @@ src/
 └── theme/          # tokens.css (@theme port) + print CSS
 supabase/           # schema.sql
 scripts/            # apply-schema.mjs, backfill-archived-room.mjs,
-                    # create-owner.mjs, seed-demo.mts, smoke-live.mts,
-                    # verify-fks.mjs
+                    # check-untranslated.mjs, create-owner.mjs, seed-demo.mts,
+                    # smoke-live.mts, verify-fks.mjs
 LANGUAGE.md          # the Bangla + English guide (glossary, t() pattern)
 ```
