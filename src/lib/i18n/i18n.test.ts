@@ -173,6 +173,35 @@ describe('i18n foundation', () => {
       expect(en.month('2026-12')).toBe('December 2026');
     });
 
+    /**
+     * The Bangla month names are the app's EXISTING wording, not a fresh
+     * translation — the language layer added English beside them, it did not
+     * restyle Bangla. November in particular drifted once ('নোভেম্বর'), which
+     * silently changed every screen that swapped bnMonth() for fmt.month().
+     * This list pins the twelve canonical spellings.
+     */
+    it('Bangla month names keep the app\'s existing wording', () => {
+      const expected = [
+        'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+        'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+      ];
+      expected.forEach((name, index) => {
+        const key = `2026-${String(index + 1).padStart(2, '0')}`;
+        expect(bn.month(key)).toBe(`${name} ২০২৬`);
+      });
+    });
+
+    it('English month names are January…December', () => {
+      const expected = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+      ];
+      expected.forEach((name, index) => {
+        const key = `2026-${String(index + 1).padStart(2, '0')}`;
+        expect(en.month(key)).toBe(`${name} 2026`);
+      });
+    });
+
     it('date: day month year in both languages', () => {
       expect(bn.date('2026-08-14')).toBe('১৪ আগস্ট ২০২৬');
       expect(en.date('2026-08-14')).toBe('14 August 2026');
