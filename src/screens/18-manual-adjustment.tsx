@@ -9,7 +9,7 @@ import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
 import { ADJUSTMENT_TYPE_LABELS, adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
-import type { Adjustment, Bill, Property, Room, Tenant } from '../lib/types';
+import type { Adjustment, Bill, BillLine, Property, Room, Tenant } from '../lib/types';
 
 /**
  * 18 — অ্যাডজাস্টমেন্ট. Manual adjustment that updates the stored bill IN
@@ -89,6 +89,62 @@ function InfoIcon() {
 
 const initials = (name: string): string => name.trim().slice(0, 2);
 
+/**
+ * The rate a units correction must be priced at.
+ *
+ * A correction is priced at the rate the TARGET BILL was calculated with, never
+ * at today's property rate: the engine bakes that rate into the bill's own
+ * utilities detail ('123 unit × 7.5'). The stored detail is never translated
+ * and never rewritten, so it is parsed exactly as it is stored — the same way
+ * screen 17 parses the unit count out of the same string.
+ *
+ * The units count is the first group, the rate the second. The adjustment line
+ * detail ('<type name> · <units> × <rate>') never matches: the type name comes
+ * first, and only utilities lines are read.
+ */
+const BILL_RATE_PATTERN = /^(-?\d+(?:\.\d+)?)\s*unit\s*×\s*(-?\d+(?:\.\d+)?)/;
+
+/** '123 unit × 7.5' → 7.5 — the rate that bill was calculated with. */
+const lineRate = (line?: BillLine): number | null => {
+  const match = line?.detail ? BILL_RATE_PATTERN.exec(line.detail.trim()) : null;
+  return match ? Number(match[2]) : null;
+};
+
+export interface UnitsPricing {
+  /** ৳ per unit — the bill's own rate, or the property rate as a fallback */
+  rate: number;
+  /** true when the rate came from the bill's own stored detail */
+  fromBill: boolean;
+  /** the priced amount in ৳ */
+  amount: number;
+}
+
+/**
+ * Price a units correction against the bill it corrects.
+ *
+ * When the bill carries a parsable utilities line, the bill's own rate is used
+ * — so an August correction made in October is still priced at August's rate.
+ * When it does not (no meter reading that month), the property rate is the
+ * fallback and the screen says so.
+ *
+ * Exported so the brief's regression test can prove the pricing without a DOM.
+ */
+export function priceUnitsAdjustment(
+  bill: Bill | undefined,
+  units: number,
+  propertyRate: number,
+): UnitsPricing {
+  const electricity = bill?.lines.find((line) => line.kind === 'electricity');
+  const water = bill?.lines.find((line) => line.kind === 'water');
+  const own = lineRate(electricity) ?? lineRate(water);
+  const rate = own ?? propertyRate;
+  return {
+    rate,
+    fromBill: own !== null,
+    amount: Number.isFinite(units) ? Math.round(units * rate) : 0,
+  };
+}
+
 export default function ManualAdjustment() {
   const repo = useRepository();
   const { lang, t, fmt } = useI18n();
@@ -167,16 +223,25 @@ export default function ManualAdjustment() {
     if (!roomId && billRooms.length > 0) setRoomId(billRooms[0].id);
   }, [roomId, billRooms]);
 
-  const rate = property?.electricityRate ?? 0;
+  const propertyRate = property?.electricityRate ?? 0;
+
+  /** The bill this adjustment corrects — the correction is priced at ITS rate. */
+  const targetBill = useMemo(
+    () => bills.find((bill) => bill.roomId === roomId),
+    [bills, roomId],
+  );
 
   const unitsNumber = units === '' ? Number.NaN : Number(units);
   const chargeNumber = charge === '' ? Number.NaN : Number(charge);
   const dueNumber = due === '' ? Number.NaN : Number(due);
+
+  /** The rate in use and the priced amount — the bill's own rate, not today's. */
+  const unitsPricing = priceUnitsAdjustment(targetBill, unitsNumber, propertyRate);
+  const rate = unitsPricing.rate;
+
   const amount =
     type === 'units'
-      ? Number.isFinite(unitsNumber)
-        ? Math.round(unitsNumber * rate)
-        : 0
+      ? unitsPricing.amount
       : type === 'prev_due'
         ? Number.isFinite(dueNumber)
           ? Math.round(dueNumber)
@@ -228,6 +293,9 @@ export default function ManualAdjustment() {
           label: ADJUSTMENT_TYPE_LABELS[type],
           amount,
           note: note.trim(),
+          // The unit count travels with the adjustment, so the slip prints the
+          // unit figure this correction was priced at.
+          ...(type === 'units' && Number.isFinite(unitsNumber) ? { units: unitsNumber } : {}),
         },
         type === 'prev_due' ? 'prev_due' : 'adjustment',
       );
@@ -253,6 +321,26 @@ export default function ManualAdjustment() {
       : t(
           'সংখ্যা বদলালে টাকা নিজে নিজে হিসাব হবে',
           'The amount updates as you change the number',
+        );
+
+  /**
+   * Which rate the correction is priced at — and, when the bill was priced at
+   * an older rate, what the property's current rate is. The owner is never
+   * surprised by the number on the slip.
+   */
+  const rateNote = !unitsPricing.fromBill
+    ? t(
+        `এই বিলে ইউনিটের হিসাব নেই — বাড়ির বর্তমান রেট ৳${fmt.digits(propertyRate)} ব্যবহার হচ্ছে`,
+        `This bill has no unit figure — the property's current rate ৳${fmt.digits(propertyRate)} is used`,
+      )
+    : rate !== propertyRate
+      ? t(
+          `এই বিলের রেট: ৳${fmt.digits(rate)} (বাড়ির বর্তমান রেট ৳${fmt.digits(propertyRate)})`,
+          `This bill's rate: ৳${fmt.digits(rate)} (the property's current rate is ৳${fmt.digits(propertyRate)})`,
+        )
+      : t(
+          `এই বিলের রেট: ৳${fmt.digits(rate)}`,
+          `This bill's rate: ৳${fmt.digits(rate)}`,
         );
 
   const previewBackTo = month ? `/bills/preview?month=${month}` : '/bills/preview';
@@ -389,6 +477,7 @@ export default function ManualAdjustment() {
                   </div>
                 </div>
                 <p className="mt-1.5 text-xs text-ink-faint">{unitsHelper}</p>
+                <p className="mt-1 text-xs text-ink-muted">{rateNote}</p>
               </div>
             ) : type === 'charge' ? (
               <div className="mt-4">
