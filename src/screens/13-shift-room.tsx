@@ -6,7 +6,7 @@ import { CheckIcon, InfoIcon, ShuffleIcon, UserIcon } from '../components/Icons'
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
-import { bnDigits, bnMonth, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { initials, tenantNameByRoom } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { MonthKey, Property, Room, Tenant } from '../lib/types';
@@ -27,6 +27,7 @@ function todayIso(): string {
 export default function ShiftRoom() {
   const repository = useRepository();
   const { id } = useParams<{ id: string }>();
+  const { t, fmt } = useI18n();
 
   const { data, loading, error } = useAsync<ShiftData | null>(async () => {
     if (!id) return null;
@@ -51,9 +52,9 @@ export default function ShiftRoom() {
   if (!loading && (error || !data)) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="রুম বদল" backTo="/tenants" />
+        <PageHeader title={t('রুম বদল', 'Room change')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
-          রেন্টি খুঁজে পাওয়া যায়নি।
+          {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
         </p>
       </div>
     );
@@ -73,8 +74,8 @@ export default function ShiftRoom() {
   const options = rooms.filter((room) => room.id !== tenant.roomId);
   const vacantOptions = options.filter((room) => !occupantByRoom.has(room.id));
   const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
-  const fromLabel = bnDigits(currentRoom?.number ?? '—');
-  const toLabel = bnDigits(selectedRoom?.number ?? '—');
+  const fromLabel = fmt.digits(currentRoom?.number ?? '—');
+  const toLabel = fmt.digits(selectedRoom?.number ?? '—');
 
   const applyShift = async () => {
     if (!selectedRoomId) return;
@@ -88,7 +89,11 @@ export default function ShiftRoom() {
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : '';
       setSheetOpen(false);
-      setFormError(code === 'ROOM_OCCUPIED' ? 'এই রুমে আগেই একজন রেন্টি আছেন।' : 'রুম বদল করা যায়নি। আবার চেষ্টা করুন।');
+      setFormError(
+        code === 'ROOM_OCCUPIED'
+          ? t('এই রুমে আগেই একজন রেন্টি আছেন।', 'This room already has a tenant.')
+          : t('রুম বদল করা যায়নি। আবার চেষ্টা করুন।', 'Could not change the room. Try again.'),
+      );
     } finally {
       setApplying(false);
     }
@@ -97,12 +102,12 @@ export default function ShiftRoom() {
   if (success) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="রুম বদল" subtitle={property.name} backTo={`/tenants/${tenant.id}`} />
+        <PageHeader title={t('রুম বদল', 'Room change')} subtitle={property.name} backTo={`/tenants/${tenant.id}`} />
         <div className="mt-4 flex flex-col items-center rounded-card border border-border bg-surface-raised px-6 py-12 text-center">
           <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-tint text-primary">
             <CheckIcon size={44} strokeWidth={2.2} />
           </span>
-          <h2 className="mt-5 text-xl font-bold text-ink">রুম বদল সম্পন্ন!</h2>
+          <h2 className="mt-5 text-xl font-bold text-ink">{t('রুম বদল সম্পন্ন!', 'Room changed!')}</h2>
           <p className="mt-1.5 text-sm text-ink-muted">
             {tenant.name} · {success.from} → {success.to}
           </p>
@@ -112,13 +117,13 @@ export default function ShiftRoom() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
             >
               <UserIcon size={18} />
-              প্রোফাইল দেখুন
+              {t('প্রোফাইল দেখুন', 'View profile')}
             </Link>
             <Link
               to="/tenants"
               className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
             >
-              রেন্টি তালিকা
+              {t('রেন্টি তালিকা', 'Tenant list')}
             </Link>
           </div>
         </div>
@@ -129,20 +134,20 @@ export default function ShiftRoom() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="রুম বদল"
+        title={t('রুম বদল', 'Room change')}
         subtitle={property.name}
         backTo={`/tenants/${tenant.id}`}
         action={
           <span className="ml-auto shrink-0 rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-faint">
-            {bnMonth(activeMonth)}
+            {fmt.month(activeMonth)}
           </span>
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised" aria-label="রেন্টি">
+      <section className="mt-4 rounded-card border border-border bg-surface-raised" aria-label={t('রেন্টি', 'Tenant')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <UserIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">রেন্টি</h2>
+          <h2 className="text-base font-semibold text-ink">{t('রেন্টি', 'Tenant')}</h2>
         </div>
         <div className="flex items-center gap-3 px-5 py-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
@@ -150,21 +155,23 @@ export default function ShiftRoom() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{tenant.name}</p>
-            <p className="mt-0.5 text-xs text-ink-muted">মাসিক ভাড়া {bnTaka(currentRoom?.rent ?? 0)}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {`${t('মাসিক ভাড়া', 'Monthly rent')} ${fmt.taka(currentRoom?.rent ?? 0)}`}
+            </p>
           </div>
           <span className="shrink-0 rounded-pill border border-border bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink-muted">
-            বর্তমান রুম {fromLabel}
+            {`${t('বর্তমান রুম', 'Current room')} ${fromLabel}`}
           </span>
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="নতুন রুম">
+      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('নতুন রুম', 'New room')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <ShuffleIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">নতুন রুম</h2>
+          <h2 className="text-base font-semibold text-ink">{t('নতুন রুম', 'New room')}</h2>
         </div>
 
-        <div className="space-y-2 p-4" role="radiogroup" aria-label="নতুন রুম বেছে নিন">
+        <div className="space-y-2 p-4" role="radiogroup" aria-label={t('নতুন রুম বেছে নিন', 'Choose the new room')}>
           {options.map((room) => {
             const occupant = occupantByRoom.get(room.id);
             const disabled = Boolean(occupant);
@@ -190,12 +197,14 @@ export default function ShiftRoom() {
                     selected ? 'bg-primary-tint' : 'bg-surface-soft',
                   )}
                 >
-                  {bnDigits(room.number)}
+                  {fmt.digits(room.number)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{occupant ?? 'খালি রুম'}</span>
+                  <span className="block truncate text-sm font-semibold text-ink">
+                    {occupant ?? t('খালি রুম', 'Vacant room')}
+                  </span>
                   <span className={cn('block text-xs', occupant ? 'text-ink-muted' : 'text-success')}>
-                    {occupant ? 'দখলকৃত' : 'খালি'}
+                    {occupant ? t('দখলকৃত', 'Occupied') : t('খালি', 'Vacant')}
                   </span>
                 </span>
                 <CheckIcon
@@ -207,15 +216,17 @@ export default function ShiftRoom() {
             );
           })}
           {options.length === 0 ? (
-            <p className="px-1 py-2 text-sm text-ink-muted">বদল করার মতো অন্য কোনো রুম নেই।</p>
+            <p className="px-1 py-2 text-sm text-ink-muted">
+              {t('বদল করার মতো অন্য কোনো রুম নেই।', 'There is no other room to move to.')}
+            </p>
           ) : null}
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="কার্যকর তারিখ">
+      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('কার্যকর তারিখ', 'Effective date')}>
         <div className="p-4">
           <label htmlFor="shift-date" className="mb-1.5 block text-sm font-medium text-ink">
-            শুরুর তারিখ
+            {t('শুরুর তারিখ', 'Start date')}
           </label>
           <input
             id="shift-date"
@@ -224,14 +235,22 @@ export default function ShiftRoom() {
             onChange={(event) => setEffectiveDate(event.target.value)}
             className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors focus:border-border-focus"
           />
-          <p className="mt-1.5 text-xs text-ink-faint">এই তারিখ থেকে নতুন রুমে হিসাব শুরু হবে।</p>
+          <p className="mt-1.5 text-xs text-ink-faint">
+            {t(
+              'এই তারিখ থেকে নতুন রুমে হিসাব শুরু হবে।',
+              'The new room is billed from this date.',
+            )}
+          </p>
         </div>
       </section>
 
-      <section className="mt-3 flex items-start gap-3 rounded-card bg-surface-sunken px-5 py-4" aria-label="তথ্য বদলের নোট">
+      <section className="mt-3 flex items-start gap-3 rounded-card bg-surface-sunken px-5 py-4" aria-label={t('তথ্য বদলের নোট', 'Note on the change')}>
         <InfoIcon className="mt-0.5 shrink-0 text-info" />
         <p className="text-sm leading-relaxed text-ink-muted">
-          বকেয়া, জমা/জামানত আর পুরনো হিস্টরি নতুন রুমে চলে যাবে — কোনো তথ্য হারাবে না।
+          {t(
+            'বকেয়া, জমা/জামানত আর পুরনো হিস্টরি নতুন রুমে চলে যাবে — কোনো তথ্য হারাবে না।',
+            'Due, deposit and old history carry over to the new room — nothing is lost.',
+          )}
         </p>
       </section>
 
@@ -248,29 +267,34 @@ export default function ShiftRoom() {
           onClick={() => setSheetOpen(true)}
           leadingIcon={<ShuffleIcon size={18} />}
         >
-          রুম বদল নিশ্চিত করুন
+{t('রুম বদল নিশ্চিত করুন', 'Confirm room change')}
         </Button>
       </div>
 
       <Sheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
-        ariaLabel="রুম বদল নিশ্চিত করুন"
+        ariaLabel={t('রুম বদল নিশ্চিত করুন', 'Confirm room change')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-tint text-danger">
             <ShuffleIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">রুম বদল নিশ্চিত করুন</h2>
+            <h2 className="text-lg font-semibold text-ink">
+              {t('রুম বদল নিশ্চিত করুন', 'Confirm room change')}
+            </h2>
             <p className="text-sm text-ink-muted">
-              {tenant.name}কে রুম {fromLabel} → {toLabel}-তে সরানো হবে
+              {t(
+                `${tenant.name}কে রুম ${fromLabel} → ${toLabel}-তে সরানো হবে`,
+                `${tenant.name} will be moved from room ${fromLabel} to ${toLabel}`,
+              )}
             </p>
           </div>
         </div>
         <div className="mt-4 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setSheetOpen(false)}>
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Button>
           <button
             type="button"
@@ -279,7 +303,7 @@ export default function ShiftRoom() {
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
           >
             <CheckIcon size={18} />
-            {applying ? 'বদল হচ্ছে…' : 'হ্যাঁ, বদল করুন'}
+            {applying ? t('বদল হচ্ছে…', 'Changing…') : t('হ্যাঁ, বদল করুন', 'Yes, change room')}
           </button>
         </div>
       </Sheet>

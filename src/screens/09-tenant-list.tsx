@@ -5,7 +5,8 @@ import EmptyState from '../components/EmptyState';
 import { ChevronRightIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/Icons';
 import PageHeader from '../components/PageHeader';
 import { cn } from '../lib/cn';
-import { asciiDigits, bnDigits, bnTaka } from '../lib/format';
+import { asciiDigits } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { initials, openAmount } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { Bill, Room, Tenant } from '../lib/types';
@@ -20,13 +21,18 @@ interface TenantListData {
 }
 
 /** Bangla-aware search over name + room number (ASCII and Bengali digits). */
-function matches(query: string, name: string, roomNumber: string): boolean {
+function matches(
+  query: string,
+  name: string,
+  roomNumber: string,
+  digits: (value: string | number) => string,
+): boolean {
   if (!query) return true;
   const bangla = query.toLowerCase();
   return (
     name.toLowerCase().includes(bangla) ||
     roomNumber.includes(asciiDigits(query)) ||
-    bnDigits(roomNumber).includes(bangla)
+    digits(roomNumber).includes(bangla)
   );
 }
 
@@ -47,6 +53,7 @@ function MiniChip({ tone, children }: { tone: 'active' | 'due' | 'overdue'; chil
 }
 
 function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?: Bill }) {
+  const { t, fmt } = useI18n();
   const outstanding = bill ? openAmount(bill.total, bill.paidAmount) : 0;
 
   return (
@@ -60,14 +67,16 @@ function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-semibold text-ink">{tenant.name}</p>
-          <MiniChip tone="active">সক্রিয়</MiniChip>
+          <MiniChip tone="active">{t('সক্রিয়', 'Active')}</MiniChip>
         </div>
         <div className="mt-1 flex items-center justify-between gap-2">
           <p className="truncate text-xs text-ink-muted">
-            রুম {bnDigits(room?.number ?? '—')} · ভাড়া {bnTaka(room?.rent ?? 0)}
+            {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} · ${t('ভাড়া', 'Rent')} ${fmt.taka(room?.rent ?? 0)}`}
           </p>
           {outstanding > 0 ? (
-            <MiniChip tone={bill?.status === 'due' ? 'overdue' : 'due'}>{bnTaka(outstanding)} বাকি</MiniChip>
+            <MiniChip tone={bill?.status === 'due' ? 'overdue' : 'due'}>
+              {`${fmt.taka(outstanding)} ${t('বাকি', 'remaining')}`}
+            </MiniChip>
           ) : null}
         </div>
       </div>
@@ -77,17 +86,20 @@ function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?
 }
 
 function VacantCard({ room }: { room: Room }) {
+  const { t, fmt } = useI18n();
   return (
     <Link
       to="/tenants/add"
       className="flex items-center gap-3 rounded-card border border-dashed border-border-strong bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-bold text-ink-faint">
-        {bnDigits(room.number)}
+        {fmt.digits(room.number)}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ink-muted">খালি রুম {bnDigits(room.number)}</p>
-        <p className="mt-0.5 text-xs text-ink-faint">রেন্টি যোগ করুন</p>
+        <p className="text-sm font-semibold text-ink-muted">
+          {`${t('খালি রুম', 'Vacant room')} ${fmt.digits(room.number)}`}
+        </p>
+        <p className="mt-0.5 text-xs text-ink-faint">{t('রেন্টি যোগ করুন', 'Add tenant')}</p>
       </div>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
         <PlusIcon size={16} />
@@ -115,6 +127,7 @@ const CHIP_ACTIVE = 'border-primary bg-primary-tint font-semibold text-ink';
 
 export default function TenantList() {
   const repository = useRepository();
+  const { t, fmt } = useI18n();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -141,19 +154,24 @@ export default function TenantList() {
 
   const trimmed = query.trim();
   const visibleTenants = tenants.filter((tenant) =>
-    matches(trimmed, tenant.name, roomMap.get(tenant.roomId ?? '')?.number ?? ''),
+    matches(trimmed, tenant.name, roomMap.get(tenant.roomId ?? '')?.number ?? '', fmt.digits),
   );
-  const visibleVacant = vacantRooms.filter((room) => matches(trimmed, '', room.number));
+  const visibleVacant = vacantRooms.filter((room) => matches(trimmed, '', room.number, fmt.digits));
 
   const showTenants = filter !== 'vacant';
   const showVacant = filter !== 'active';
 
-  const subtitle = `${bnDigits(tenants.length)} জন সক্রিয় · ${bnDigits(vacantRooms.length)}টি খালি রুম`;
+  const subtitle = t(
+    `${fmt.digits(tenants.length)} জন সক্রিয় · ${fmt.digits(vacantRooms.length)}টি খালি রুম`,
+    `${fmt.digits(tenants.length)} active · ${fmt.digits(vacantRooms.length)} vacant ${
+      vacantRooms.length === 1 ? 'room' : 'rooms'
+    }`,
+  );
 
   return (
     <>
       <PageHeader
-        title="রেন্টি"
+        title={t('রেন্টি', 'Tenants')}
         subtitle={loading && !data ? undefined : subtitle}
         action={
           <Link
@@ -161,7 +179,7 @@ export default function TenantList() {
             className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
             <PlusIcon size={16} />
-            নতুন
+            {t('নতুন', 'New')}
           </Link>
         }
       />
@@ -173,8 +191,8 @@ export default function TenantList() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="নাম বা রুম খুঁজুন…"
-            aria-label="রেন্টি খুঁজুন"
+            placeholder={t('নাম বা রুম খুঁজুন…', 'Search by name or room…')}
+            aria-label={t('রেন্টি খুঁজুন', 'Search tenants')}
             className="w-full rounded-input border border-border bg-surface-raised py-3 pl-11 pr-4 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
           />
         </div>
@@ -186,7 +204,7 @@ export default function TenantList() {
             onClick={() => setFilter('all')}
             className={cn(CHIP_BASE, filter === 'all' ? CHIP_ACTIVE : CHIP_IDLE)}
           >
-            সব {bnDigits(tenants.length + vacantRooms.length)}
+            {t('সব', 'All')} {fmt.digits(tenants.length + vacantRooms.length)}
           </button>
           <button
             type="button"
@@ -194,7 +212,7 @@ export default function TenantList() {
             onClick={() => setFilter('active')}
             className={cn(CHIP_BASE, filter === 'active' ? CHIP_ACTIVE : CHIP_IDLE)}
           >
-            সক্রিয় {bnDigits(tenants.length)}
+            {t('সক্রিয়', 'Active')} {fmt.digits(tenants.length)}
           </button>
           <button
             type="button"
@@ -202,10 +220,10 @@ export default function TenantList() {
             onClick={() => setFilter('vacant')}
             className={cn(CHIP_BASE, filter === 'vacant' ? CHIP_ACTIVE : CHIP_IDLE)}
           >
-            খালি {bnDigits(vacantRooms.length)}
+            {t('খালি', 'Vacant')} {fmt.digits(vacantRooms.length)}
           </button>
           <Link to="/tenants/archive" className={cn(CHIP_BASE, CHIP_IDLE)}>
-            প্রাক্তন {bnDigits(data?.archivedCount ?? 0)}
+            {t('প্রাক্তন', 'Previous')} {fmt.digits(data?.archivedCount ?? 0)}
           </Link>
         </div>
 
@@ -214,7 +232,7 @@ export default function TenantList() {
             to="/tenants/archive"
             className="inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
           >
-            আর্কাইভ দেখুন
+            {t('আর্কাইভ দেখুন', 'View archive')}
             <ChevronRightIcon size={14} />
           </Link>
         </div>
@@ -222,7 +240,7 @@ export default function TenantList() {
 
       {error ? (
         <p role="alert" className="mt-4 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
-          রেন্টি তালিকা লোড করা যায়নি।
+          {t('রেন্টি তালিকা লোড করা যায়নি।', 'Could not load the tenant list.')}
         </p>
       ) : loading && !data ? (
         <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-hidden="true">
@@ -234,20 +252,23 @@ export default function TenantList() {
         <EmptyState
           className="mt-4"
           icon={<UsersIcon size={28} />}
-          title="এখনও কোনো রেন্টি নেই"
-          caption="প্রথম রেন্টি যোগ করে রুমের বিল ও কালেকশন শুরু করুন।"
+          title={t('এখনও কোনো রেন্টি নেই', 'No tenants yet')}
+          caption={t(
+            'প্রথম রেন্টি যোগ করে রুমের বিল ও কালেকশন শুরু করুন।',
+            'Add the first tenant to start billing rooms and tracking collections.',
+          )}
           action={
             <Link
               to="/tenants/add"
               className="mt-5 inline-flex items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
             >
               <PlusIcon size={18} />
-              প্রথম রেন্টি যোগ করুন
+              {t('প্রথম রেন্টি যোগ করুন', 'Add the first tenant')}
             </Link>
           }
         />
       ) : (
-        <section className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-label="রেন্টি তালিকা">
+        <section className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-label={t('রেন্টি তালিকা', 'Tenant list')}>
           {showTenants
             ? visibleTenants.map((tenant) => (
                 <TenantCard
@@ -260,7 +281,7 @@ export default function TenantList() {
             : null}
           {showVacant ? visibleVacant.map((room) => <VacantCard key={room.id} room={room} />) : null}
           {visibleTenants.length === 0 && visibleVacant.length === 0 ? (
-            <p className="text-sm text-ink-muted lg:col-span-2">কিছু পাওয়া যায়নি।</p>
+            <p className="text-sm text-ink-muted lg:col-span-2">{t('কিছু পাওয়া যায়নি।', 'Nothing found.')}</p>
           ) : null}
         </section>
       )}

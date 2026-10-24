@@ -5,7 +5,8 @@ import Button from '../components/Button';
 import { CalendarIcon, ChevronDownIcon, HomeIcon, InfoIcon, PlusIcon, UserIcon } from '../components/Icons';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
-import { asciiDigits, bnDigits, bnMonth } from '../lib/format';
+import { asciiDigits } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { useAsync } from '../lib/useAsync';
 import type { MonthKey, Property, Room } from '../lib/types';
 
@@ -15,10 +16,19 @@ interface AddTenantData {
   activeMonth: MonthKey;
 }
 
-function ruleNote(rule: Property['midMonthRule']): string {
+/** The locale picker — `t(bn, en)` from `useI18n()`. */
+type Translate = (bn: string, en: string) => string;
+
+function ruleNote(rule: Property['midMonthRule'], t: Translate): string {
   return rule === 'day_wise'
-    ? 'মাসের মাঝপথে যোগ দিলে ভাড়া দিন-ভিত্তিক হিসাব হবে — বাড়ির সেটিং অনুযায়ী।'
-    : 'মাসের মাঝপথে যোগ দিলেও পুরো মাসের ভাড়া হবে — বাড়ির সেটিং অনুযায়ী।';
+    ? t(
+        'মাসের মাঝপথে যোগ দিলে ভাড়া দিন-ভিত্তিক হিসাব হবে — বাড়ির সেটিং অনুযায়ী।',
+        'If the tenant moves in mid-month, rent is calculated day-wise — as per the property setting.',
+      )
+    : t(
+        'মাসের মাঝপথে যোগ দিলেও পুরো মাসের ভাড়া হবে — বাড়ির সেটিং অনুযায়ী।',
+        'Even for a mid-month move-in, the full month’s rent is charged — as per the property setting.',
+      );
 }
 
 function todayIso(): string {
@@ -29,6 +39,7 @@ function todayIso(): string {
 export default function AddTenant() {
   const repository = useRepository();
   const navigate = useNavigate();
+  const { t, fmt } = useI18n();
 
   const { data, loading } = useAsync<AddTenantData>(async () => {
     const [property, rooms, activeMonth] = await Promise.all([
@@ -56,10 +67,11 @@ export default function AddTenant() {
 
     const nextErrors: typeof errors = {};
     const digits = asciiDigits(phone).replace(/\D/g, '');
-    if (!name.trim()) nextErrors.name = 'নাম লিখুন';
-    if (digits.length !== 11) nextErrors.phone = 'সঠিক ১১ সংখ্যার নম্বর দিন';
-    if (!roomId) nextErrors.room = 'রুম বেছে নিন';
-    if (!moveInDate) nextErrors.date = 'তারিখ দিন';
+    if (!name.trim()) nextErrors.name = t('নাম লিখুন', 'Enter the name');
+    if (digits.length !== 11)
+      nextErrors.phone = t('সঠিক ১১ সংখ্যার নম্বর দিন', 'Enter a valid 11-digit number');
+    if (!roomId) nextErrors.room = t('রুম বেছে নিন', 'Choose a room');
+    if (!moveInDate) nextErrors.date = t('তারিখ দিন', 'Enter a date');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -74,7 +86,11 @@ export default function AddTenant() {
       navigate(`/tenants/${tenant.id}`);
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : '';
-      setFormError(code === 'ROOM_OCCUPIED' ? 'এই রুমে আগেই একজন রেন্টি আছেন।' : 'রেন্টি যোগ করা যায়নি। আবার চেষ্টা করুন।');
+      setFormError(
+        code === 'ROOM_OCCUPIED'
+          ? t('এই রুমে আগেই একজন রেন্টি আছেন।', 'This room already has a tenant.')
+          : t('রেন্টি যোগ করা যায়নি। আবার চেষ্টা করুন।', 'Could not add the tenant. Try again.'),
+      );
       setSaving(false);
     }
   };
@@ -82,54 +98,54 @@ export default function AddTenant() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="নতুন রেন্টি"
+        title={t('নতুন রেন্টি', 'New tenant')}
         subtitle={data?.property.name}
         backTo="/tenants"
         action={
           data ? (
             <span className="ml-auto shrink-0 rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-faint">
-              {bnMonth(data.activeMonth)}
+              {fmt.month(data.activeMonth)}
             </span>
           ) : undefined
         }
       />
 
       <form className="mt-4" noValidate onSubmit={handleSubmit}>
-        <section className="rounded-card border border-border bg-surface-raised" aria-label="ব্যক্তিগত তথ্য">
+        <section className="rounded-card border border-border bg-surface-raised" aria-label={t('ব্যক্তিগত তথ্য', 'Personal details')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <UserIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">ব্যক্তিগত তথ্য</h2>
+            <h2 className="text-base font-semibold text-ink">{t('ব্যক্তিগত তথ্য', 'Personal details')}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <Input
-              label="নাম *"
-              placeholder="পূর্ণ নাম লিখুন"
+              label={t('নাম *', 'Name *')}
+              placeholder={t('পূর্ণ নাম লিখুন', 'Enter the full name')}
               value={name}
               onChange={(event) => setName(event.target.value)}
               error={errors.name}
             />
             <Input
-              label="মোবাইল *"
+              label={t('মোবাইল *', 'Mobile *')}
               type="tel"
               inputMode="numeric"
               placeholder="01XXXXXXXXX"
               value={phone}
               onChange={(event) => setPhone(asciiDigits(event.target.value).replace(/\D/g, '').slice(0, 11))}
               error={errors.phone}
-              helper="১১ সংখ্যার মোবাইল নম্বর"
+              helper={t('১১ সংখ্যার মোবাইল নম্বর', '11-digit mobile number')}
             />
           </div>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="রুম ও তারিখ">
+        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('রুম ও তারিখ', 'Room and date')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <HomeIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">রুম ও তারিখ</h2>
+            <h2 className="text-base font-semibold text-ink">{t('রুম ও তারিখ', 'Room and date')}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <div>
               <label htmlFor="tn-room" className="mb-1.5 block text-sm font-medium text-ink">
-                রুম <span className="text-danger">*</span>
+                {t('রুম *', 'Room *')}
               </label>
               <div className="relative">
                 <select
@@ -139,10 +155,10 @@ export default function AddTenant() {
                   onChange={(event) => setRoomId(event.target.value)}
                   className="w-full appearance-none rounded-input border border-border bg-surface-raised px-4 py-3 pr-10 text-md text-ink transition-colors focus:border-border-focus disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-faint"
                 >
-                  <option value="">রুম বেছে নিন</option>
+                  <option value="">{t('রুম বেছে নিন', 'Choose a room')}</option>
                   {vacantRooms.map((room) => (
                     <option key={room.id} value={room.id}>
-                      রুম {bnDigits(room.number)} — খালি
+                      {`${t('রুম', 'Room')} ${fmt.digits(room.number)} — ${t('খালি', 'Vacant')}`}
                     </option>
                   ))}
                 </select>
@@ -152,14 +168,16 @@ export default function AddTenant() {
                 <p className="mt-1.5 text-xs text-danger">{errors.room}</p>
               ) : (
                 <p className="mt-1.5 text-xs text-ink-faint">
-                  {noVacancy ? 'এখন কোনো খালি রুম নেই।' : 'শুধু খালি রুম বেছে নেওয়া যায়'}
+                  {noVacancy
+                    ? t('এখন কোনো খালি রুম নেই।', 'No vacant room right now.')
+                    : t('শুধু খালি রুম বেছে নেওয়া যায়', 'Only vacant rooms can be chosen')}
                 </p>
               )}
             </div>
 
             <div>
               <label htmlFor="tn-move-in" className="mb-1.5 block text-sm font-medium text-ink">
-                যোগদানের তারিখ <span className="text-danger">*</span>
+                {t('যোগদানের তারিখ *', 'Move-in date *')}
               </label>
               <div className="relative">
                 <input
@@ -179,7 +197,7 @@ export default function AddTenant() {
         {data ? (
           <div className="mt-3 flex items-start gap-3 rounded-card bg-surface-sunken p-4">
             <InfoIcon className="mt-0.5 shrink-0 text-info" />
-            <p className="text-sm leading-relaxed text-ink-muted">{ruleNote(data.property.midMonthRule)}</p>
+            <p className="text-sm leading-relaxed text-ink-muted">{ruleNote(data.property.midMonthRule, t)}</p>
           </div>
         ) : null}
 
@@ -194,7 +212,7 @@ export default function AddTenant() {
             to="/tenants"
             className="inline-flex w-full items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:flex-1"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Link>
           <Button
             type="submit"
@@ -202,7 +220,7 @@ export default function AddTenant() {
             disabled={saving || noVacancy}
             leadingIcon={<PlusIcon size={18} />}
           >
-            {saving ? 'সেভ হচ্ছে…' : 'রেন্টি যোগ করুন'}
+            {saving ? t('সেভ হচ্ছে…', 'Saving…') : t('রেন্টি যোগ করুন', 'Add tenant')}
           </Button>
         </div>
       </form>

@@ -11,7 +11,7 @@ import {
   toTenancies,
   type Tenancy,
 } from '../lib/engine'
-import { bnDigits, bnMonth, bnNumber } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { isMonthKey, monthPickerOptions } from '../lib/screen-month'
 import { addMonths, currentMonth } from '../lib/view'
 import type { MeterEntry, Property, Room } from '../lib/types'
@@ -83,6 +83,7 @@ function LockIcon() {
 export default function MeterEntry() {
   const repo = useRepository()
   const navigate = useNavigate()
+  const { t, fmt } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [loading, setLoading] = useState(true)
@@ -188,7 +189,9 @@ export default function MeterEntry() {
     })().catch((error: unknown) => {
       if (!alive) return
       setFormError(
-        error instanceof Error ? error.message : 'তথ্য লোড করা যায়নি',
+        error instanceof Error
+          ? error.message
+          : t('তথ্য লোড করা যায়নি', 'Could not load the data'),
       )
       setLoading(false)
     })
@@ -213,8 +216,8 @@ export default function MeterEntry() {
     const occupied = new Set(occupiedRooms.map((room) => room.id))
     return rooms
       .filter((room) => !occupied.has(room.id))
-      .map((room) => bnDigits(room.number))
-  }, [rooms, occupiedRooms])
+      .map((room) => fmt.digits(room.number))
+  }, [rooms, occupiedRooms, fmt])
 
   const electricityRows = useMemo(
     () =>
@@ -233,10 +236,18 @@ export default function MeterEntry() {
           current >= previous
 
         let error: string | null = null
-        if (!previousValid) error = 'পূর্বের রিডিং ০ বা তার বেশি হতে হবে'
-        else if (draft.current === '') error = 'বর্তমান রিডিং লিখুন'
+        if (!previousValid)
+          error = t(
+            'পূর্বের রিডিং ০ বা তার বেশি হতে হবে',
+            'Previous reading must be 0 or more',
+          )
+        else if (draft.current === '')
+          error = t('বর্তমান রিডিং লিখুন', 'Enter the current reading')
         else if (Number.isNaN(current) || current < previous)
-          error = 'বর্তমান রিডিং পূর্বের চেয়ে কম'
+          error = t(
+            'বর্তমান রিডিং পূর্বের চেয়ে কম',
+            'Current reading is lower than the previous one',
+          )
 
         return {
           room,
@@ -249,7 +260,7 @@ export default function MeterEntry() {
           used: valid ? current - previous : null,
         }
       }),
-    [rooms, drafts, monthTenants],
+    [rooms, drafts, monthTenants, t],
   )
 
   const waterPreviousNumber =
@@ -266,10 +277,13 @@ export default function MeterEntry() {
     !Number.isNaN(waterCurrentNumber) &&
     waterCurrentNumber >= waterPreviousNumber
   const waterError = !waterPreviousValid
-    ? 'পূর্বের রিডিং ০ বা তার বেশি হতে হবে'
+    ? t('পূর্বের রিডিং ০ বা তার বেশি হতে হবে', 'Previous reading must be 0 or more')
     : waterCurrent === ''
-      ? 'বর্তমান রিডিং লিখুন'
-      : 'বর্তমান রিডিং পূর্বের চেয়ে কম'
+      ? t('বর্তমান রিডিং লিখুন', 'Enter the current reading')
+      : t(
+          'বর্তমান রিডিং পূর্বের চেয়ে কম',
+          'Current reading is lower than the previous one',
+        )
   const waterShowError = !waterValid && waterTouched
 
   const rateValue = Number(rate)
@@ -347,7 +361,11 @@ export default function MeterEntry() {
       await persistDraft()
       setSaved(true)
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'সেভ করা যায়নি')
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : t('সেভ করা যায়নি', 'Could not save'),
+      )
     } finally {
       setBusy(false)
     }
@@ -371,7 +389,9 @@ export default function MeterEntry() {
       navigate(`/bills/ready?month=${month}`)
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : 'বিল হিসাব করা যায়নি',
+        error instanceof Error
+          ? error.message
+          : t('বিল হিসাব করা যায়নি', 'Could not calculate the bill'),
       )
       setBusy(false)
     }
@@ -380,8 +400,12 @@ export default function MeterEntry() {
   if (loading || !property || !month) {
     return (
       <>
-        <PageHeader title="মিটার রিডিং" subtitle="লোড হচ্ছে…" backTo="/" />
-        <div aria-busy="true" aria-label="লোড হচ্ছে">
+        <PageHeader
+          title={t('মিটার রিডিং', 'Meter reading')}
+          subtitle={t('লোড হচ্ছে…', 'Loading…')}
+          backTo="/"
+        />
+        <div aria-busy="true" aria-label={t('লোড হচ্ছে', 'Loading')}>
           <div
             className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
             aria-hidden="true"
@@ -423,8 +447,8 @@ export default function MeterEntry() {
   return (
     <>
       <PageHeader
-        title="মিটার রিডিং"
-        subtitle={`${property.name} · ${readOnly ? 'হিসাব হয়েছে' : 'খসড়া'} ${bnMonth(month)}`}
+        title={t('মিটার রিডিং', 'Meter reading')}
+        subtitle={`${property.name} · ${readOnly ? t('হিসাব হয়েছে', 'Calculated') : t('খসড়া', 'Draft')} ${fmt.month(month)}`}
         backTo="/"
         action={
           <MonthSelect
@@ -442,11 +466,16 @@ export default function MeterEntry() {
           <LockIcon />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink">
-              এই মাসের বিল ইতিমধ্যে হিসাব হয়েছে — বদলানো যাবে না
+              {t(
+                'এই মাসের বিল ইতিমধ্যে হিসাব হয়েছে — বদলানো যাবে না',
+                "This month's bill is already calculated — it cannot be changed",
+              )}
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-              রিডিং শুধু দেখার জন্য। নতুন মাসের রিডিং দিতে পরের মাসের খসড়া শুরু
-              করুন।
+              {t(
+                'রিডিং শুধু দেখার জন্য। নতুন মাসের রিডিং দিতে পরের মাসের খসড়া শুরু করুন।',
+                'Readings are view-only. Start next month’s draft to enter new readings.',
+              )}
             </p>
           </div>
         </div>
@@ -454,29 +483,34 @@ export default function MeterEntry() {
 
       <section
         className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
-        aria-label="বিদ্যুৎ সাব-মিটার"
+        aria-label={t('বিদ্যুৎ সাব-মিটার', 'Electricity sub-meters')}
       >
         <div className="flex items-center justify-between gap-3 px-5 py-4">
           <h2 className="text-base font-semibold text-ink">
-            বিদ্যুৎ সাব-মিটার
+            {t('বিদ্যুৎ সাব-মিটার', 'Electricity sub-meters')}
           </h2>
           <span className="text-right text-xs text-ink-faint">
             {readOnly
-              ? 'হিসাব হয়ে যাওয়া মাস'
-              : 'পূর্বের রিডিং আগের মাস থেকে বসেছে — দরকার হলে বদলাতে পারবেন'}
+              ? t('হিসাব হয়ে যাওয়া মাস', 'A month already calculated')
+              : t(
+                  'পূর্বের রিডিং আগের মাস থেকে বসেছে — দরকার হলে বদলাতে পারবেন',
+                  'Previous reading is filled in from last month — change it if you need to',
+                )}
           </span>
         </div>
 
         <div className="hidden border-t border-border bg-surface-soft px-5 py-2.5 lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)_7rem_8rem_5rem] lg:gap-3">
-          <p className="text-xs font-semibold text-ink">রুম</p>
-          <p className="text-xs font-semibold text-ink">নাম</p>
+          <p className="text-xs font-semibold text-ink">{t('রুম', 'Room')}</p>
+          <p className="text-xs font-semibold text-ink">{t('নাম', 'Name')}</p>
           <p className="text-right text-xs font-semibold text-ink-muted">
-            পূর্ববর্তী
+            {t('পূর্ববর্তী', 'Previous')}
           </p>
           <p className="text-right text-xs font-semibold text-ink-muted">
-            বর্তমান
+            {t('বর্তমান', 'Current')}
           </p>
-          <p className="text-right text-xs font-semibold text-ink">ব্যবহৃত</p>
+          <p className="text-right text-xs font-semibold text-ink">
+            {t('ব্যবহৃত', 'Used')}
+          </p>
         </div>
 
         <div className="divide-y divide-border">
@@ -495,26 +529,26 @@ export default function MeterEntry() {
                 <div className="grid grid-cols-[minmax(0,1fr)_5.25rem_5.25rem_2.25rem] items-center gap-2 lg:grid-cols-[4.5rem_minmax(0,1fr)_7rem_8rem_5rem] lg:gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">
-                      {bnDigits(room.number)}
+                      {fmt.digits(room.number)}
                       {!occupied ? (
                         <span className="ml-1.5 rounded-pill bg-surface-soft px-1.5 py-0.5 text-[10px] font-medium text-ink-faint">
-                          খালি
+                          {t('খালি', 'Vacant')}
                         </span>
                       ) : null}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-ink-faint lg:hidden">
-                      {tenant?.name ?? 'খালি'}
+                      {tenant?.name ?? t('খালি', 'Vacant')}
                     </p>
                   </div>
                   <p className="hidden truncate text-sm text-ink lg:block">
-                    {tenant?.name ?? 'খালি'}
+                    {tenant?.name ?? t('খালি', 'Vacant')}
                   </p>
                   <div>
                     <label
                       htmlFor={`prev-${room.id}`}
                       className="block text-[10px] text-ink-faint lg:hidden"
                     >
-                      পূর্ববর্তী
+                      {t('পূর্ববর্তী', 'Previous')}
                     </label>
                     <input
                       id={`prev-${room.id}`}
@@ -543,7 +577,7 @@ export default function MeterEntry() {
                       htmlFor={`curr-${room.id}`}
                       className="block text-[10px] text-ink-faint lg:hidden"
                     >
-                      বর্তমান
+                      {t('বর্তমান', 'Current')}
                     </label>
                     <input
                       id={`curr-${room.id}`}
@@ -569,7 +603,7 @@ export default function MeterEntry() {
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] text-ink-faint lg:hidden">
-                      ব্যবহৃত
+                      {t('ব্যবহৃত', 'Used')}
                     </p>
                     <p
                       className={cn(
@@ -577,7 +611,7 @@ export default function MeterEntry() {
                         valid ? 'text-ink' : 'text-danger',
                       )}
                     >
-                      {used === null ? '—' : bnNumber(used)}
+                      {used === null ? '—' : fmt.number(used)}
                     </p>
                   </div>
                 </div>
@@ -592,28 +626,35 @@ export default function MeterEntry() {
           )}
           {electricityRows.length === 0 ? (
             <p className="px-5 py-4 text-sm text-ink-muted">
-              এই মাসে কোনো রুম ভাড়া ছিল না — কারও সাব-মিটার নেই।
+              {t(
+                'এই মাসে কোনো রুম ভাড়া ছিল না — কারও সাব-মিটার নেই।',
+                'No room was rented this month — no sub-meters.',
+              )}
             </p>
           ) : null}
         </div>
 
         <p className="border-t border-border px-5 py-3 text-xs text-ink-faint">
-          রুম {vacantNumbers.join(', ') || '—'} এই মাসে খালি — বিল হবে না, তবে
-          রিডিং দিয়ে রাখলে চেইন ঠিক থাকবে।
+          {`${t('রুম', 'Rooms')} ${vacantNumbers.join(', ') || '—'} ${t(
+            'এই মাসে খালি — বিল হবে না, তবে রিডিং দিয়ে রাখলে চেইন ঠিক থাকবে।',
+            'are vacant this month — no bill, but entering a reading keeps the chain intact.',
+          )}`}
         </p>
       </section>
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 md:items-stretch">
         <section
           className="flex flex-col rounded-card border border-border bg-surface-raised px-5 py-4"
-          aria-label="পানি মেইন মিটার"
+          aria-label={t('পানি মেইন মিটার', 'Water main meter')}
         >
           <h2 className="text-base font-semibold text-ink">
-            পানি · মেইন মিটার
+            {t('পানি · মেইন মিটার', 'Water · main meter')}
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {bnDigits(electricityRows.length)}টি ভাড়া থাকা রুম + ১ দিয়ে ভাগ
-            হয়। খালি রুম বাদ।
+            {`${fmt.digits(electricityRows.length)}${t(
+              'টি ভাড়া থাকা রুম + ১ দিয়ে ভাগ হয়। খালি রুম বাদ।',
+              ' rented rooms + 1. Vacant rooms are excluded.',
+            )}`}
           </p>
           <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
             <div>
@@ -621,7 +662,7 @@ export default function MeterEntry() {
                 htmlFor="water-prev"
                 className="block text-xs font-medium text-ink-muted"
               >
-                পূর্ববর্তী
+                {t('পূর্ববর্তী', 'Previous')}
               </label>
               <input
                 id="water-prev"
@@ -646,7 +687,7 @@ export default function MeterEntry() {
                 htmlFor="water-curr"
                 className="block text-xs font-medium text-ink-muted"
               >
-                বর্তমান
+                {t('বর্তমান', 'Current')}
               </label>
               <input
                 id="water-curr"
@@ -665,7 +706,7 @@ export default function MeterEntry() {
               />
             </div>
             <div>
-              <p className="text-xs text-ink-faint">ব্যবহৃত</p>
+              <p className="text-xs text-ink-faint">{t('ব্যবহৃত', 'Used')}</p>
               <p
                 className={cn(
                   'mt-1 text-lg font-semibold tabular-nums',
@@ -673,7 +714,7 @@ export default function MeterEntry() {
                 )}
               >
                 {waterValid
-                  ? bnNumber(waterCurrentNumber - waterPreviousNumber)
+                  ? fmt.number(waterCurrentNumber - waterPreviousNumber)
                   : '—'}
               </p>
             </div>
@@ -688,13 +729,21 @@ export default function MeterEntry() {
 
         <section
           className="flex flex-col rounded-card border border-border bg-surface-raised px-5 py-4"
-          aria-label="রেট ও ফি"
+          aria-label={t('রেট ও ফি', 'Rate & fee')}
         >
-          <h2 className="text-base font-semibold text-ink">রেট ও ফি</h2>
+          <h2 className="text-base font-semibold text-ink">
+            {t('রেট ও ফি', 'Rate & fee')}
+          </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
             {readOnly
-              ? 'এই মাসের কাগজ তৈরি হয়ে গেছে — রেট বদলালে পরের মাসের হিসাবে বসবে।'
-              : 'বদলালে এই মাসের বিল হিসাবের সময় এই রেট বসবে।'}
+              ? t(
+                  'এই মাসের কাগজ তৈরি হয়ে গেছে — রেট বদলালে পরের মাসের হিসাবে বসবে।',
+                  "This month's slips are already made — a new rate applies to next month's calculation.",
+                )
+              : t(
+                  'বদলালে এই মাসের বিল হিসাবের সময় এই রেট বসবে।',
+                  "This rate is used when this month's bill is calculated.",
+                )}
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div>
@@ -702,7 +751,7 @@ export default function MeterEntry() {
                 htmlFor="prop-rate"
                 className="mb-1 block text-xs font-medium text-ink-muted"
               >
-                বিদ্যুৎ (৳/ইউনিট)
+                {t('বিদ্যুৎ (৳/ইউনিট)', 'Electricity (৳/unit)')}
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium text-ink-faint">
@@ -728,7 +777,7 @@ export default function MeterEntry() {
                 htmlFor="prop-waste"
                 className="mb-1 block text-xs font-medium text-ink-muted"
               >
-                ওয়েস্ট (৳/রুম)
+                {t('ওয়েস্ট (৳/রুম)', 'Waste (৳/room)')}
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium text-ink-faint">
@@ -765,7 +814,7 @@ export default function MeterEntry() {
               disabled={busy}
               className="w-full sm:w-auto"
             >
-              পরের মাসের খসড়া শুরু করুন
+              {t('পরের মাসের খসড়া শুরু করুন', "Start next month's draft")}
             </Button>
           ) : null
         ) : (
@@ -775,7 +824,7 @@ export default function MeterEntry() {
             disabled={busy}
             className="w-full sm:w-auto"
           >
-            খসড়া সেভ করুন
+            {t('খসড়া সেভ করুন', 'Save draft')}
           </Button>
         )}
         <Button
@@ -783,17 +832,23 @@ export default function MeterEntry() {
           disabled={busy}
           className="w-full sm:w-auto"
         >
-          {readOnly ? 'বিল দেখুন' : 'বিল হিসাব করুন'}
+          {readOnly ? t('বিল দেখুন', 'View bill') : t('বিল হিসাব করুন', 'Calculate bill')}
         </Button>
       </div>
       <p className="mt-2 text-xs text-ink-faint sm:text-right">
         {readOnly
-          ? 'প্রিন্ট করতে বিল প্রিভিউতে যান। টাকা পরে লেজারে লেখা হবে।'
-          : 'বিল হিসাব করার পর প্রিন্ট করবেন। টাকা পরে লেজারে লেখা হবে।'}
+          ? t(
+              'প্রিন্ট করতে বিল প্রিভিউতে যান। টাকা পরে লেজারে লেখা হবে।',
+              'Go to the bill preview to print. Payments are recorded in the ledger later.',
+            )
+          : t(
+              'বিল হিসাব করার পর প্রিন্ট করবেন। টাকা পরে লেজারে লেখা হবে।',
+              'Print after calculating the bill. Payments are recorded in the ledger later.',
+            )}
       </p>
       {saved ? (
         <p className="mt-1 text-xs text-success sm:text-right">
-          খসড়া সেভ হয়েছে।
+          {t('খসড়া সেভ হয়েছে।', 'Draft saved.')}
         </p>
       ) : null}
     </>
