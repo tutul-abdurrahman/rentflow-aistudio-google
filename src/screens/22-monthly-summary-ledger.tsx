@@ -6,7 +6,7 @@ import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
 import { useI18n } from '../lib/i18n'
 import { resolveScreenMonth } from '../lib/screen-month'
-import { addMonths } from '../lib/view'
+import { currentMonth } from '../lib/view'
 import type { MonthlyLedgerRow, Property, Room } from '../lib/types'
 
 /**
@@ -84,8 +84,8 @@ export default function MonthlySummaryLedger() {
 
   const [loading, setLoading] = useState(true)
   const [month, setMonth] = useState('')
-  /** latest cycle month — the month dropdown window anchors here */
-  const [anchorMonth, setAnchorMonth] = useState('')
+  /** every month that has data — the dropdown offers these plus the current one */
+  const [dataMonths, setDataMonths] = useState<string[]>([])
   const [property, setProperty] = useState<Property | null>(null)
   const [rooms, setRooms] = useState<Room[]>([])
   const [rows, setRows] = useState<MonthlyLedgerRow[]>([])
@@ -106,14 +106,15 @@ export default function MonthlySummaryLedger() {
         repo,
         searchParams.get('month'),
       )
-      const [ledgerRows, roomRows, propertyRow] = await Promise.all([
+      const [ledgerRows, roomRows, propertyRow, dataMonthList] = await Promise.all([
         repo.getMonthlyLedger(resolvedMonth),
         repo.listRooms(),
         repo.getProperty(),
+        repo.listDataMonths(),
       ])
       if (!alive) return
       setMonth(resolvedMonth)
-      setAnchorMonth(resolvedMonth)
+      setDataMonths(dataMonthList)
       setRows(ledgerRows)
       setRooms(roomRows)
       setProperty(propertyRow)
@@ -125,14 +126,17 @@ export default function MonthlySummaryLedger() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo])
 
+  /**
+   * The dropdown offers the months that actually hold data plus the current
+   * month — a month with no data yet is legitimate (it may be prepared), but
+   * a blind trailing-12 window only offered months with nothing in them.
+   */
   const monthOptions = useMemo(
     () =>
-      anchorMonth
-        ? Array.from({ length: 12 }, (_, index) =>
-            addMonths(anchorMonth, -index),
-          )
-        : [],
-    [anchorMonth],
+      [...new Set([...dataMonths, currentMonth()])].sort((a, b) =>
+        b.localeCompare(a),
+      ),
+    [dataMonths],
   )
 
   const pickMonth = (next: string) => {
