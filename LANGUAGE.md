@@ -114,14 +114,17 @@ translation.
 | Bangla | English |
 |---|---|
 | রুম | Room |
-| ভাড়া / রেন্টি | Rent |
+| ভাড়া | Rent (the amount) |
+| ভাড়াটে / ভাড়াটেদের | Tenant / Tenants (the person) |
+| রেন্টি | Tenant (the person) |
 | বিল | Bill |
 | মাসিক বিল | Monthly bill |
 | কাগজ | Slip / Paper |
 | প্রিন্ট করুন | Print |
 | সেভ করুন | Save |
 | আদায় / আদায় হয়েছে | Collection / Collected |
-| বকেয়া | Due (amount owed) |
+| কালেকশন | Collection |
+| বকেয়া | Due (an amount owed) — but see the status note below |
 | নিট বাকি | Net due |
 | বাকি | Remaining |
 | পানি | Water |
@@ -158,6 +161,30 @@ translation.
 | কোনো তথ্য নেই | No data |
 | নতুন | New |
 | টাকা জমা | Deposit |
+
+### Two words that need context
+
+**`রেন্টি` and `ভাড়াটে`/`ভাড়াটেদের` mean the TENANT, never the rent.**
+Every use of `রেন্টি` in this app is the person — "Add tenant", "Tenant list",
+"a tenant is already in this room", "previous tenant saved in archive". The
+rent amount is always `ভাড়া`. Translating `রেন্টি` as "Rent" produces buttons
+like "Add rent", which is wrong. Use **Tenant** / **Tenants**.
+
+**`বকেয়া` and `বাকি` split by role, not by word:**
+
+| Where | Bangla | English |
+|---|---|---|
+| a bill-status chip | `বাকি` | **Due** |
+| a bill-status chip | `বকেয়া` | **Overdue** |
+| an amount owed (a figure) | `বকেয়া` | **Due** |
+| an amount owed (a figure) | `নিট বাকি` | **Net due** |
+| something left to do | `বাকি` | **Remaining** |
+
+`StatusChip` already owns the status labels (`বাকি` → Due, `বকেয়া` →
+Overdue) — use `<StatusChip variant={status} />` without passing your own
+`label` for a bill status, so the chip and the figure never disagree. Where a
+screen passes its own `label` (for example `label="সক্রিয়"`), that string is
+the screen's to translate.
 
 ### English copy rules
 
