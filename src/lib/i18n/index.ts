@@ -7,8 +7,8 @@
  * const { lang, setLang, t, fmt } = useI18n();
  * ```
  *
- * See docs/project/language.md for the pattern, the glossary and the screen
- * migration checklist.
+ * See LANGUAGE.md at the repo root for the pattern, the glossary and the
+ * screen migration checklist.
  */
 
 export type { Formatter, I18n, Lang } from './types';
