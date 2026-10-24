@@ -381,7 +381,12 @@ export default function Onboarding() {
                 {t('ভাষা বাছাই', 'Choose a language')}
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                {t('অ্যাপটি বাংলায় চলে।', 'The app runs in Bangla.')}
+                {/* The sentence names the language the app will be in, so it
+                    has to follow the selection — a fixed "runs in Bangla"
+                    would be wrong the moment English is chosen. */}
+                {lang === 'bn'
+                  ? t('অ্যাপটি বাংলায় চলে।', 'The app runs in Bangla.')
+                  : t('অ্যাপটি ইংরেজিতে চলবে।', 'The app will run in English.')}
               </p>
 
               <div
@@ -602,7 +607,7 @@ export default function Onboarding() {
                     initialRooms > 0 ? t('আছে', 'already added') : t('যোগ হবে', 'will be added')
                   } · ${t(
                     'ভাড়াটে যোগ করার সময় প্রতি রুমের ভাড়া বদলাতে পারবেন।',
-                    'You can change each room’s rent when you add rent.',
+                    'You can change each room’s rent when you add a tenant.',
                   )}`}
                 </p>
               </div>
