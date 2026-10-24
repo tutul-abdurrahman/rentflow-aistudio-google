@@ -7,13 +7,8 @@ import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
 import Sheet from '../components/Sheet';
 import StatusChip from '../components/StatusChip';
-import { bnDigits, bnMonth, bnTaka } from '../lib/format';
-import {
-  RESOLUTION_DESCRIPTIONS,
-  RESOLUTION_LABELS,
-  initials,
-  openAmount,
-} from '../lib/view';
+import { resolutionDescription, resolutionLabel, useI18n } from '../lib/i18n';
+import { initials, openAmount } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { Bill, MonthKey, Property, Room, Tenant } from '../lib/types';
 import type { MoveOutInput } from '../lib/repository/types';
@@ -36,6 +31,7 @@ function todayIso(): string {
 export default function MoveOut() {
   const repository = useRepository();
   const { id } = useParams<{ id: string }>();
+  const { lang, t, fmt } = useI18n();
 
   const { data, loading, error } = useAsync<MoveOutData | null>(async () => {
     if (!id) return null;
@@ -63,9 +59,9 @@ export default function MoveOut() {
   if (!loading && (error || !data)) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="মুভ আউট" backTo="/tenants" />
+        <PageHeader title={t('মুভ আউট', 'Move-out')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
-          রেন্টি খুঁজে পাওয়া যায়নি।
+          {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
         </p>
       </div>
     );
@@ -96,7 +92,9 @@ export default function MoveOut() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
       setSheetOpen(false);
-      setFormError('মুভ আউট সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
+      setFormError(
+        t('মুভ আউট সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।', 'Could not complete the move-out. Try again.'),
+      );
     } finally {
       setApplying(false);
     }
@@ -105,26 +103,28 @@ export default function MoveOut() {
   if (success) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="মুভ আউট" subtitle={property.name} backTo={`/tenants/${tenant.id}`} />
+        <PageHeader title={t('মুভ আউট', 'Move-out')} subtitle={property.name} backTo={`/tenants/${tenant.id}`} />
         <div className="mt-4 flex flex-col items-center rounded-card border border-border bg-surface-raised px-6 py-12 text-center">
           <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-tint text-primary">
             <CheckCircleIcon size={44} strokeWidth={2.2} />
           </span>
-          <h2 className="mt-5 text-xl font-bold text-ink">মুভ আউট সম্পন্ন!</h2>
-          <p className="mt-1.5 text-sm text-ink-muted">প্রাক্তন রেন্টি আর্কাইভে সেভ হয়েছে</p>
+          <h2 className="mt-5 text-xl font-bold text-ink">{t('মুভ আউট সম্পন্ন!', 'Move-out complete!')}</h2>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            {t('প্রাক্তন রেন্টি আর্কাইভে সেভ হয়েছে', 'The previous tenant is saved in the archive')}
+          </p>
           <div className="mt-7 w-full space-y-2.5">
             <Link
               to="/tenants/archive"
               className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
             >
               <WalletIcon size={18} />
-              আর্কাইভ দেখুন
+              {t('আর্কাইভ দেখুন', 'View archive')}
             </Link>
             <Link
               to="/tenants"
               className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
             >
-              রেন্টি তালিকা
+              {t('রেন্টি তালিকা', 'Tenant list')}
             </Link>
           </div>
         </div>
@@ -135,20 +135,20 @@ export default function MoveOut() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="মুভ আউট"
+        title={t('মুভ আউট', 'Move-out')}
         subtitle={property.name}
         backTo={`/tenants/${tenant.id}`}
         action={
           <span className="ml-auto shrink-0 rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-faint">
-            {bnMonth(activeMonth)}
+            {fmt.month(activeMonth)}
           </span>
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised" aria-label="রেন্টি">
+      <section className="mt-4 rounded-card border border-border bg-surface-raised" aria-label={t('রেন্টি', 'Tenant')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <UserIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">রেন্টি</h2>
+          <h2 className="text-base font-semibold text-ink">{t('রেন্টি', 'Tenant')}</h2>
         </div>
         <div className="flex items-center gap-3 px-5 py-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
@@ -157,34 +157,34 @@ export default function MoveOut() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="truncate text-sm font-semibold text-ink">{tenant.name}</p>
-              <StatusChip variant="paid" label="সক্রিয়" />
+              <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
             </div>
             <p className="mt-0.5 text-xs text-ink-muted">
-              রুম {bnDigits(room?.number ?? '—')} · মাসিক ভাড়া {bnTaka(room?.rent ?? 0)}
+              {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} · ${t('মাসিক ভাড়া', 'Monthly rent')} ${fmt.taka(room?.rent ?? 0)}`}
             </p>
           </div>
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="চূড়ান্ত হিসাব">
+      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('চূড়ান্ত হিসাব', 'Final calculation')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <WalletIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">চূড়ান্ত হিসাব</h2>
+          <h2 className="text-base font-semibold text-ink">{t('চূড়ান্ত হিসাব', 'Final calculation')}</h2>
         </div>
         <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-          <span className="shrink-0 text-sm text-ink-muted">মোট বকেয়া</span>
+          <span className="shrink-0 text-sm text-ink-muted">{t('মোট বকেয়া', 'Total due')}</span>
           <span className={outstanding > 0 ? 'text-sm font-semibold text-danger' : 'text-sm font-semibold text-success'}>
-            {bnTaka(outstanding)}
+            {fmt.taka(outstanding)}
           </span>
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="জামানত কী করবেন">
+      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('জামানত কী করবেন', 'What to do with the deposit')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <CheckCircleIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">জামানত কী করবেন</h2>
+          <h2 className="text-base font-semibold text-ink">{t('জামানত কী করবেন', 'What to do with the deposit')}</h2>
         </div>
-        <div className="space-y-2 p-4" role="radiogroup" aria-label="জামানতের ব্যবস্থা">
+        <div className="space-y-2 p-4" role="radiogroup" aria-label={t('জামানতের ব্যবস্থা', 'Deposit arrangement')}>
           {RESOLUTIONS.map((option) => (
             <RadioCard
               key={option}
@@ -192,18 +192,18 @@ export default function MoveOut() {
               value={option}
               checked={resolution === option}
               onChange={(value) => setResolution(value as MoveOutInput['resolution'])}
-              title={RESOLUTION_LABELS[option]}
-              description={RESOLUTION_DESCRIPTIONS[option]}
+              title={resolutionLabel(lang, option)}
+              description={resolutionDescription(lang, option)}
             />
           ))}
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="মুভ আউটের তথ্য">
+      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('মুভ আউটের তথ্য', 'Move-out details')}>
         <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
           <div>
             <label htmlFor="mo-date" className="mb-1.5 block text-sm font-medium text-ink">
-              মুভ আউটের তারিখ <span className="text-danger">*</span>
+              {t('মুভ আউটের তারিখ *', 'Move-out date *')}
             </label>
             <input
               id="mo-date"
@@ -215,14 +215,14 @@ export default function MoveOut() {
           </div>
           <div className="md:col-span-2">
             <label htmlFor="mo-note" className="mb-1.5 block text-sm font-medium text-ink">
-              নোট (ইচ্ছা হলে)
+              {t('নোট (ইচ্ছা হলে)', 'Note (optional)')}
             </label>
             <textarea
               id="mo-note"
               rows={2}
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder="যেকোনো নোট লিখুন…"
+              placeholder={t('যেকোনো নোট লিখুন…', 'Write any note…')}
               className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
             />
           </div>
@@ -242,25 +242,34 @@ export default function MoveOut() {
           onClick={() => setSheetOpen(true)}
           leadingIcon={<LogOutIcon size={18} />}
         >
-          মুভ আউট সম্পন্ন করুন
+{t('মুভ আউট সম্পন্ন করুন', 'Complete move-out')}
         </Button>
       </div>
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} ariaLabel="মুভ আউট নিশ্চিত করুন">
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        ariaLabel={t('মুভ আউট নিশ্চিত করুন', 'Confirm move-out')}
+      >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-tint text-danger">
             <LogOutIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">মুভ আউট নিশ্চিত করুন</h2>
+            <h2 className="text-lg font-semibold text-ink">
+              {t('মুভ আউট নিশ্চিত করুন', 'Confirm move-out')}
+            </h2>
             <p className="text-sm text-ink-muted">
-              {tenant.name} প্রাক্তন রেন্টি হবেন — হিস্টরি ২ বছর থেকে যাবে
+              {t(
+                `${tenant.name} প্রাক্তন রেন্টি হবেন — হিস্টরি ২ বছর থেকে যাবে`,
+                `${tenant.name} becomes the previous tenant — the history is kept for 2 years`,
+              )}
             </p>
           </div>
         </div>
         <div className="mt-4 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setSheetOpen(false)}>
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Button>
           <button
             type="button"
@@ -269,7 +278,7 @@ export default function MoveOut() {
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
           >
             <CheckCircleIcon size={18} />
-            {applying ? 'সম্পন্ন হচ্ছে…' : 'সম্পন্ন করুন'}
+            {applying ? t('সম্পন্ন হচ্ছে…', 'Completing…') : t('সম্পন্ন করুন', 'Complete')}
           </button>
         </div>
       </Sheet>

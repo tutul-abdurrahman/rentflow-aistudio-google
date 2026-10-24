@@ -12,8 +12,8 @@ import {
 } from '../components/Icons';
 import PageHeader from '../components/PageHeader';
 import StatusChip from '../components/StatusChip';
-import { bnDate, bnDigits, bnMonth, bnNumber, bnTaka } from '../lib/format';
-import { formatPhone, initials, openAmount } from '../lib/view';
+import { useI18n } from '../lib/i18n';
+import { initials, openAmount } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { Bill, BillStatus, MonthKey, Property, Room, Tenant } from '../lib/types';
 
@@ -67,6 +67,7 @@ function statusChip(status: BillStatus) {
 export default function TenantProfile() {
   const repository = useRepository();
   const { id } = useParams<{ id: string }>();
+  const { t, fmt } = useI18n();
 
   const { data, loading, error } = useAsync<ProfileData | null>(async () => {
     if (!id) return null;
@@ -120,7 +121,7 @@ export default function TenantProfile() {
     return (
       <div className="mx-auto w-full max-w-3xl">
         <p role="alert" className="mt-4 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
-          প্রোফাইল লোড করা যায়নি।
+          {t('প্রোফাইল লোড করা যায়নি।', 'Could not load the profile.')}
         </p>
       </div>
     );
@@ -129,9 +130,9 @@ export default function TenantProfile() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="রেন্টি প্রোফাইল" backTo="/tenants" />
+        <PageHeader title={t('রেন্টি প্রোফাইল', 'Tenant profile')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
-          রেন্টি খুঁজে পাওয়া যায়নি।
+          {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
         </p>
       </div>
     );
@@ -144,17 +145,17 @@ export default function TenantProfile() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="রেন্টি প্রোফাইল"
+        title={t('রেন্টি প্রোফাইল', 'Tenant profile')}
         subtitle={property.name}
         backTo="/tenants"
         action={
           <span className="ml-auto shrink-0 rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-faint">
-            {bnMonth(activeMonth)}
+            {fmt.month(activeMonth)}
           </span>
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised p-5" aria-label="রেন্টি পরিচিতি">
+      <section className="mt-4 rounded-card border border-border bg-surface-raised p-5" aria-label={t('রেন্টি পরিচিতি', 'Tenant identity')}>
         <div className="flex items-center gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-tint text-lg font-bold text-ink">
             {initials(tenant.name)}
@@ -162,76 +163,78 @@ export default function TenantProfile() {
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-bold text-ink">{tenant.name}</h2>
             <p className="mt-0.5 text-sm text-ink-muted">
-              রুম {bnDigits(room?.number ?? '—')} · {bnMonth(activeMonth)}
+              {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} · ${fmt.month(activeMonth)}`}
             </p>
           </div>
           {isActive ? (
-            <StatusChip variant="paid" label="সক্রিয়" />
+            <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
           ) : (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
               <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
-              প্রাক্তন
+              {t('প্রাক্তন', 'Previous')}
             </span>
           )}
         </div>
         <div className="mt-4 flex items-center justify-between rounded-md bg-surface-sunken px-4 py-3">
-          <span className="text-sm text-ink-muted">মাসিক ভাড়া</span>
-          <span className="text-sm font-semibold text-ink">{bnTaka(room?.rent ?? 0)}</span>
+          <span className="text-sm text-ink-muted">{t('মাসিক ভাড়া', 'Monthly rent')}</span>
+          <span className="text-sm font-semibold text-ink">{fmt.taka(room?.rent ?? 0)}</span>
         </div>
       </section>
 
-      <section className="mt-3 grid grid-cols-4 gap-2.5" aria-label="দ্রুত অ্যাকশন">
+      <section className="mt-3 grid grid-cols-4 gap-2.5" aria-label={t('দ্রুত অ্যাকশন', 'Quick actions')}>
         {isActive ? (
           <>
-            <ActionTile to={`/tenants/${tenant.id}/shift`} label="রুম বদল" icon={<ShuffleIcon size={20} />} />
-            <ActionTile to={`/tenants/${tenant.id}/edit`} label="সম্পাদনা" icon={<PencilIcon size={20} />} />
-            <ActionTile to={`/tenants/${tenant.id}/move-out`} label="মুভ আউট" icon={<LogOutIcon size={20} />} />
+            <ActionTile to={`/tenants/${tenant.id}/shift`} label={t('রুম বদল', 'Room change')} icon={<ShuffleIcon size={20} />} />
+            <ActionTile to={`/tenants/${tenant.id}/edit`} label={t('সম্পাদনা', 'Edit')} icon={<PencilIcon size={20} />} />
+            <ActionTile to={`/tenants/${tenant.id}/move-out`} label={t('মুভ আউট', 'Move-out')} icon={<LogOutIcon size={20} />} />
           </>
         ) : null}
-        <ActionTile to={`/tenants/${tenant.id}/history`} label="লেজার" icon={<ClockIcon size={20} />} />
+        <ActionTile to={`/tenants/${tenant.id}/history`} label={t('লেজার', 'Ledger')} icon={<ClockIcon size={20} />} />
       </section>
 
       <div className="mt-3 grid md:grid-cols-2 md:gap-3 lg:gap-4">
-        <section className="rounded-card border border-border bg-surface-raised" aria-label="তথ্য">
+        <section className="rounded-card border border-border bg-surface-raised" aria-label={t('তথ্য', 'Details')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <UserIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">তথ্য</h2>
+            <h2 className="text-base font-semibold text-ink">{t('তথ্য', 'Details')}</h2>
           </div>
           <dl className="divide-y divide-border">
-            <InfoRow label="মোবাইল">{formatPhone(tenant.phone)}</InfoRow>
-            <InfoRow label="যোগদানের তারিখ">{bnDate(tenant.moveInDate)}</InfoRow>
+            <InfoRow label={t('মোবাইল', 'Mobile')}>{fmt.phone(tenant.phone)}</InfoRow>
+            <InfoRow label={t('যোগদানের তারিখ', 'Move-in date')}>{fmt.date(tenant.moveInDate)}</InfoRow>
             {meterCurrent !== null ? (
-              <InfoRow label="সাব-মিটারের শেষ রিডিং">{bnNumber(meterCurrent)} ইউনিট</InfoRow>
+              <InfoRow label={t('সাব-মিটারের শেষ রিডিং', 'Last sub-meter reading')}>
+                {`${fmt.number(meterCurrent)} ${t('ইউনিট', 'units')}`}
+              </InfoRow>
             ) : null}
           </dl>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised lg:mt-0" aria-label="আর্থিক">
+        <section className="mt-3 rounded-card border border-border bg-surface-raised lg:mt-0" aria-label={t('আর্থিক', 'Financials')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <WalletIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">আর্থিক</h2>
+            <h2 className="text-base font-semibold text-ink">{t('আর্থিক', 'Financials')}</h2>
           </div>
           <dl className="divide-y divide-border">
-            <InfoRow label="মাসিক ভাড়া">{bnTaka(room?.rent ?? 0)}</InfoRow>
-            <InfoRow label="বর্তমান বকেয়া">
+            <InfoRow label={t('মাসিক ভাড়া', 'Monthly rent')}>{fmt.taka(room?.rent ?? 0)}</InfoRow>
+            <InfoRow label={t('বর্তমান বকেয়া', 'Current due')}>
               {outstanding > 0 ? (
                 <span className="inline-flex items-center gap-2">
-                  <span className="font-semibold text-warning">{bnTaka(outstanding)}</span>
+                  <span className="font-semibold text-warning">{fmt.taka(outstanding)}</span>
                   <StatusChip variant={bill?.status === 'due' ? 'overdue' : 'due'} />
                 </span>
               ) : (
-                <span className="text-success">বাকি নেই</span>
+                <span className="text-success">{t('বাকি নেই', 'Nothing due')}</span>
               )}
             </InfoRow>
             <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-              <dt className="shrink-0 text-sm text-ink-muted">অবস্থা</dt>
+              <dt className="shrink-0 text-sm text-ink-muted">{t('অবস্থা', 'Status')}</dt>
               <dd>
                 {isActive ? (
-                  <StatusChip variant="paid" label="সক্রিয়" />
+                  <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
                     <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
-                    প্রাক্তন
+                    {t('প্রাক্তন', 'Previous')}
                   </span>
                 )}
               </dd>
@@ -241,22 +244,24 @@ export default function TenantProfile() {
       </div>
 
       {billRows.length > 0 ? (
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="বিলের ইতিহাস">
+        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('বিলের ইতিহাস', 'Bill history')}>
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
               <FileTextIcon className="shrink-0 text-primary" />
-              বিলের ইতিহাস
+              {t('বিলের ইতিহাস', 'Bill history')}
             </h2>
             <Link to={`/tenants/${tenant.id}/history`} className="text-sm font-medium text-primary">
-              পুরো লেজার
+              {t('পুরো লেজার', 'Full ledger')}
             </Link>
           </div>
           <div className="divide-y divide-border">
             {billRows.map((row) => (
               <div key={row.month} className="flex items-center justify-between gap-3 px-5 py-3.5">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">{bnMonth(row.month)}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted">মোট {bnTaka(row.total)}</p>
+                  <p className="text-sm font-semibold text-ink">{fmt.month(row.month)}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {`${t('মোট', 'Total')} ${fmt.taka(row.total)}`}
+                  </p>
                 </div>
                 {statusChip(row.status)}
               </div>

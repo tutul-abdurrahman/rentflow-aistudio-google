@@ -6,18 +6,23 @@ import { SearchIcon, TrashIcon, WalletIcon } from '../components/Icons';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
-import { asciiDigits, bnDate, bnDigits } from '../lib/format';
-import { RESOLUTION_LABELS, formatPhone, initials } from '../lib/view';
+import { asciiDigits } from '../lib/format';
+import { resolutionLabel, useI18n } from '../lib/i18n';
+import { initials } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { Tenant } from '../lib/types';
 
-function matches(query: string, tenant: Tenant): boolean {
+function matches(
+  query: string,
+  tenant: Tenant,
+  digits: (value: string | number) => string,
+): boolean {
   if (!query) return true;
   const bangla = query.toLowerCase();
   return (
     tenant.name.toLowerCase().includes(bangla) ||
     tenant.phone.includes(asciiDigits(query)) ||
-    bnDigits(tenant.phone).includes(bangla)
+    digits(tenant.phone).includes(bangla)
   );
 }
 
@@ -27,6 +32,7 @@ const CHIP_ACTIVE = 'border-primary bg-primary-tint font-semibold text-ink';
 
 export default function VacatedArchive() {
   const repository = useRepository();
+  const { lang, t, fmt } = useI18n();
   const [query, setQuery] = useState('');
   const [year, setYear] = useState('all');
   const [pendingDelete, setPendingDelete] = useState<Tenant | null>(null);
@@ -51,7 +57,7 @@ export default function VacatedArchive() {
   }, [archived]);
 
   const trimmed = query.trim();
-  const visible = archived.filter((tenant) => matches(trimmed, tenant));
+  const visible = archived.filter((tenant) => matches(trimmed, tenant, fmt.digits));
   const filtered = year === 'all' ? visible : visible.filter((tenant) => tenant.moveOutDate?.slice(0, 4) === year);
 
   const confirmDelete = async () => {
@@ -65,8 +71,11 @@ export default function VacatedArchive() {
     } catch (caught) {
       setFormError(
         caught instanceof Error && caught.message === 'TENANT_HAS_HISTORY'
-          ? 'এই রেন্টির বিল বা লেজার আছে — হিস্ট্রি রেখে দিন।'
-          : 'রেকর্ড মোছা যায়নি। আবার চেষ্টা করুন।',
+          ? t(
+              'এই রেন্টির বিল বা লেজার আছে — হিস্ট্রি রেখে দিন।',
+              'This tenant has bills or ledger entries — keep the history.',
+            )
+          : t('রেকর্ড মোছা যায়নি। আবার চেষ্টা করুন।', 'Could not delete the record. Try again.'),
       );
       setPendingDelete(null);
     } finally {
@@ -76,7 +85,11 @@ export default function VacatedArchive() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader title="প্রাক্তন রেন্টি" subtitle="২ বছরের হিস্টরি এখানে থাকে" backTo="/tenants" />
+      <PageHeader
+        title={t('প্রাক্তন রেন্টি', 'Previous tenants')}
+        subtitle={t('২ বছরের হিস্টরি এখানে থাকে', 'Two years of history are kept here')}
+        backTo="/tenants"
+      />
 
       <div className="mt-4">
         <div className="relative">
@@ -85,20 +98,20 @@ export default function VacatedArchive() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="নাম বা মোবাইল খুঁজুন…"
-            aria-label="প্রাক্তন রেন্টি খুঁজুন"
+            placeholder={t('নাম বা মোবাইল খুঁজুন…', 'Search by name or mobile…')}
+            aria-label={t('প্রাক্তন রেন্টি খুঁজুন', 'Search previous tenants')}
             className="w-full rounded-input border border-border bg-surface-raised py-3 pl-11 pr-4 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="বছর ফিল্টার">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('বছর ফিল্টার', 'Year filter')}>
           <button
             type="button"
             aria-pressed={year === 'all'}
             onClick={() => setYear('all')}
             className={cn(CHIP_BASE, year === 'all' ? CHIP_ACTIVE : CHIP_IDLE)}
           >
-            সব {bnDigits(archived.length)}
+            {t('সব', 'All')} {fmt.digits(archived.length)}
           </button>
           {years.map(([key, count]) => (
             <button
@@ -108,7 +121,7 @@ export default function VacatedArchive() {
               onClick={() => setYear(key)}
               className={cn(CHIP_BASE, year === key ? CHIP_ACTIVE : CHIP_IDLE)}
             >
-              {bnDigits(key)} {bnDigits(count)}
+              {fmt.digits(key)} {fmt.digits(count)}
             </button>
           ))}
         </div>
@@ -122,7 +135,7 @@ export default function VacatedArchive() {
 
       {error ? (
         <p role="alert" className="mt-4 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
-          আর্কাইভ লোড করা যায়নি।
+          {t('আর্কাইভ লোড করা যায়নি।', 'Could not load the archive.')}
         </p>
       ) : loading && !data ? (
         <div className="mt-4 space-y-3" aria-hidden="true">
@@ -134,19 +147,24 @@ export default function VacatedArchive() {
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-tint text-primary">
             <WalletIcon size={28} />
           </span>
-          <h2 className="mt-4 text-lg font-semibold text-ink">কোনো প্রাক্তন রেন্টি নেই</h2>
+          <h2 className="mt-4 text-lg font-semibold text-ink">
+            {t('কোনো প্রাক্তন রেন্টি নেই', 'No previous tenants')}
+          </h2>
           <p className="mt-1.5 max-w-60 text-sm text-ink-muted">
-            মুভ আউট করলে রেন্টির ২ বছরের হিস্টরি এখানে থাকবে।
+            {t(
+              'মুভ আউট করলে রেন্টির ২ বছরের হিস্টরি এখানে থাকবে।',
+              'When a tenant moves out, their 2 years of history stays here.',
+            )}
           </p>
           <Link
             to="/tenants"
             className="mt-5 inline-flex items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
-            রেন্টি তালিকা দেখুন
+            {t('রেন্টি তালিকা দেখুন', 'View tenant list')}
           </Link>
         </div>
       ) : (
-        <section className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-label="প্রাক্তন রেন্টি তালিকা">
+        <section className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-label={t('প্রাক্তন রেন্টি তালিকা', 'Previous tenant list')}>
           {filtered.map((tenant) => (
             <div
               key={tenant.id}
@@ -162,18 +180,22 @@ export default function VacatedArchive() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{tenant.name}</p>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    {tenant.moveOutDate ? `মুভ আউট ${bnDate(tenant.moveOutDate)}` : 'মুভ আউটের তারিখ নেই'}
+                    {tenant.moveOutDate
+                      ? `${t('মুভ আউট', 'Move-out')} ${fmt.date(tenant.moveOutDate)}`
+                      : t('মুভ আউটের তারিখ নেই', 'No move-out date')}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-faint">{formatPhone(tenant.phone)}</p>
+                  <p className="mt-0.5 text-xs text-ink-faint">{fmt.phone(tenant.phone)}</p>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-muted">
                   <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
-                  {tenant.moveOutResolution ? RESOLUTION_LABELS[tenant.moveOutResolution] : 'প্রাক্তন'}
+                  {tenant.moveOutResolution
+                    ? resolutionLabel(lang, tenant.moveOutResolution)
+                    : t('প্রাক্তন', 'Previous')}
                 </span>
               </Link>
               <button
                 type="button"
-                aria-label={`${tenant.name} এর রেকর্ড মুছুন`}
+                aria-label={t(`${tenant.name} এর রেকর্ড মুছুন`, `Delete ${tenant.name}'s record`)}
                 onClick={() => setPendingDelete(tenant)}
                 className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-danger transition-colors hover:bg-danger-tint"
               >
@@ -181,23 +203,36 @@ export default function VacatedArchive() {
               </button>
             </div>
           ))}
-          {filtered.length === 0 ? <p className="text-sm text-ink-muted lg:col-span-2">কিছু পাওয়া যায়নি।</p> : null}
+{filtered.length === 0 ? (
+            <p className="text-sm text-ink-muted lg:col-span-2">{t('কিছু পাওয়া যায়নি।', 'Nothing found.')}</p>
+          ) : null}
         </section>
       )}
 
-      <Sheet open={pendingDelete !== null} onClose={() => setPendingDelete(null)} ariaLabel="রেকর্ড মুছুন নিশ্চিত করুন">
+      <Sheet
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        ariaLabel={t('রেকর্ড মুছুন নিশ্চিত করুন', 'Confirm deleting the record')}
+      >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-tint text-danger">
             <TrashIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">{pendingDelete?.name}র রেকর্ড মুছবেন?</h2>
-            <p className="text-sm text-ink-muted">২ বছরের আর্কাইভ থেকে মুছে যাবে। ফেরত আনা যাবে না।</p>
+            <h2 className="text-lg font-semibold text-ink">
+              {t(`${pendingDelete?.name}র রেকর্ড মুছবেন?`, `Delete ${pendingDelete?.name}'s record?`)}
+            </h2>
+            <p className="text-sm text-ink-muted">
+              {t(
+                '২ বছরের আর্কাইভ থেকে মুছে যাবে। ফেরত আনা যাবে না।',
+                'It will be removed from the 2-year archive. It cannot be restored.',
+              )}
+            </p>
           </div>
         </div>
         <div className="mt-4 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setPendingDelete(null)}>
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Button>
           <button
             type="button"
@@ -206,7 +241,7 @@ export default function VacatedArchive() {
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
           >
             <TrashIcon size={18} />
-            {deleting ? 'মুছা হচ্ছে…' : 'মুছে ফেলুন'}
+            {deleting ? t('মুছা হচ্ছে…', 'Deleting…') : t('মুছে ফেলুন', 'Delete')}
           </button>
         </div>
       </Sheet>
