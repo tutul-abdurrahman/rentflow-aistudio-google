@@ -11,9 +11,10 @@
  * table so a screen worker translates a label and its description side by side
  * and cannot leave one of them behind.
  *
- * These replace the Bangla-only constants in `src/lib/view.ts`
- * (`RESOLUTION_LABELS`, `RESOLUTION_DESCRIPTIONS`, `LOAN_STATUS_LABELS`), which
- * stay in place until the screen migration is done.
+ * These replaced the Bangla-only constants that used to live in
+ * `src/lib/view.ts` (`RESOLUTION_LABELS`, `RESOLUTION_DESCRIPTIONS`,
+ * `LOAN_STATUS_LABELS`); those constants have since been removed, so this
+ * module is now the only home for the shared labels.
  *
  * The key types are plain string unions so they stay compatible with
  * `MoveOutInput['resolution']` (src/lib/repository/types.ts) and `LoanStatus`

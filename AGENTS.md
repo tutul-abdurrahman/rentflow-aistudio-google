@@ -38,10 +38,13 @@ supabase/schema.sql scripts/  apply-schema, create-owner, seed-demo, smoke-live
 ## Commands
 
 ```bash
-npm run dev      # vite dev server
-npm run build    # tsc --noEmit + vite build
-npm test         # vitest run (engine + memory repository)
-npm run preview  # serve dist/
+npm run dev               # vite dev server
+npm run build             # vite build
+npm run typecheck         # tsc --noEmit
+npm test                  # vitest run (engine + i18n + memory repository)
+npm run check:untranslated # fail if a Bangla string escaped the t()/pick() wrapper
+npm run verify            # typecheck + test + check:untranslated + build  ← run before merging
+npm run preview           # serve dist/
 ```
 
 ## Rules
