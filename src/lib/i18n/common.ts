@@ -111,17 +111,39 @@ const ADJUSTMENT_TYPE_NAMES_EN: Record<string, string> = {
 };
 
 /**
+ * The separator between a stored type name and the numbers that follow it.
+ * The engine writes adjustment details as '<type name> · <units> × <rate>'.
+ */
+const DETAIL_SEPARATOR = ' · ';
+
+/**
  * The display label for a STORED adjustment label.
  *
  * `stored` is the Bangla type name persisted in the bill line `detail`
- * ('অতিরিক্ত ইউনিট', 'এককালীন চার্জ', 'আগের বাকি'). Anything else is the
- * owner's own text and comes back UNCHANGED — owner text is never translated.
+ * ('অতিরিক্ত ইউনিট', 'এককালীন চার্জ', 'আগের বাকি'). A units adjustment also
+ * stores its unit count and the rate it was priced at, so the detail reads
+ * '<type name> · <units> × <rate>' — the TYPE NAME STAYS FIRST, and only the
+ * name is translated; the numbers are left exactly as stored. Anything else is
+ * the owner's own text and comes back UNCHANGED — owner text is never
+ * translated.
  *
- *   adjustmentTypeLabel('bn', 'অতিরিক্ত ইউনিট') → 'অতিরিক্ত ইউনিট'
- *   adjustmentTypeLabel('en', 'অতিরিক্ত ইউনিট') → 'Extra units'
+ *   adjustmentTypeLabel('bn', 'অতিরিক্ত ইউনিট')            → 'অতিরিক্ত ইউনিট'
+ *   adjustmentTypeLabel('en', 'অতিরিক্ত ইউনিট')            → 'Extra units'
+ *   adjustmentTypeLabel('en', 'অতিরিক্ত ইউনিট · 10 × 7.5')  → 'Extra units · 10 × 7.5'
+ *   adjustmentTypeLabel('en', 'নতুন কল')                     → 'নতুন কল' (owner text)
  */
 export function adjustmentTypeLabel(lang: Lang, stored: string): string {
   if (lang === 'bn') return stored;
+  const separatorAt = stored.indexOf(DETAIL_SEPARATOR);
+  if (separatorAt !== -1) {
+    // A compound detail: translate the type name, leave the numbers alone.
+    const typeName = stored.slice(0, separatorAt);
+    const figures = stored.slice(separatorAt);
+    if (Object.prototype.hasOwnProperty.call(ADJUSTMENT_TYPE_NAMES_EN, typeName)) {
+      return ADJUSTMENT_TYPE_NAMES_EN[typeName] + figures;
+    }
+    return stored;
+  }
   return Object.prototype.hasOwnProperty.call(ADJUSTMENT_TYPE_NAMES_EN, stored)
     ? ADJUSTMENT_TYPE_NAMES_EN[stored]
     : stored;

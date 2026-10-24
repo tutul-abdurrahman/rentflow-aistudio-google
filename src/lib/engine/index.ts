@@ -113,7 +113,7 @@ export interface RoomBillInput {
   /** ৳ per unit — applies to electricity and water alike */
   rate: number
   wasteFee: number
-  adjustments: { label: string; amount: number }[]
+  adjustments: { label: string; amount: number; units?: number }[]
   /** carried leftover due from previous months; 0 = line absent */
   prevDue: number
   /** loan installment folded into the bill when 'মাসিক বিলে যোগ' is on */
@@ -242,7 +242,11 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
       kind: 'adjustment',
       label: BILL_LABELS.adjustment,
       amount: adjustment.amount,
-      detail: adjustment.label,
+      detail: adjustmentDetail(
+        adjustment.label,
+        adjustment.amount,
+        adjustment.units,
+      ),
     })
   }
 
@@ -269,6 +273,34 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
     rentPayable,
     total,
   }
+}
+
+/**
+ * The bill-line `detail` of a manual adjustment (screen 18).
+ *
+ * A plain adjustment stores its label as given — the owner's own text, or one
+ * of the known type names ('অতিরিক্ত ইউনিট', 'এককালীন চার্জ', 'আগের বাকি').
+ * A UNITS adjustment stores the unit count as well, so the printed slip can
+ * show the unit figure the bill was priced at:
+ *
+ *   'অতিরিক্ত ইউনিট · 10 × 7.5'
+ *
+ * The TYPE NAME STAYS FIRST — the display lookup (`adjustmentTypeLabel`)
+ * matches the name and leaves the numbers alone. The rate is the one the
+ * owner was given (amount ÷ units, rounded to 2dp), so the stored detail
+ * always describes the line that was billed and never today's rate
+ * (PRODUCTION.md §4.1).
+ *
+ * Pure — no IO, no React. A non-units adjustment is stored exactly as before.
+ */
+export function adjustmentDetail(
+  label: string,
+  amount: number,
+  units?: number,
+): string {
+  if (units === undefined || !Number.isFinite(units) || units === 0) return label
+  const rate = Math.round((amount / units) * 100) / 100
+  return `${label} · ${units} × ${rate}`
 }
 
 /**
@@ -470,7 +502,7 @@ export function buildMonthBills(args: {
   /** every tenancy (active + archived) — the engine picks the month's tenant */
   tenancies: Tenancy[]
   meterEntry: MeterEntry
-  adjustmentsByRoom: Map<string, { label: string; amount: number }[]>
+  adjustmentsByRoom: Map<string, { label: string; amount: number; units?: number }[]>
   /** roomId → carried leftover due (from ledger history) */
   prevDueByRoom: Map<string, number>
   /** roomId → active loan installment when add-to-bill is on */

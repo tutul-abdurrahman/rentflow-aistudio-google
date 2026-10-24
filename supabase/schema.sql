@@ -142,6 +142,9 @@ create table if not exists public.adjustments (
   room_id uuid not null references public.rooms (id) on delete cascade,
   label text not null,
   amount numeric not null,
+  -- unit count of a units adjustment; the bill line's `detail` carries it so
+  -- the slip prints the unit figure the bill was priced at
+  units numeric,
   note text,
   created_at timestamptz not null default now()
 );
@@ -270,6 +273,19 @@ begin
     alter table public.loans drop constraint loans_tenant_id_fkey;
     alter table public.loans
       add constraint loans_tenant_id_fkey foreign key (tenant_id) references public.tenants (id) on delete restrict;
+  end if;
+
+  -- The unit count of a units adjustment (screen 18). Stored so the bill line's
+  -- `detail` can carry the unit figure the bill was priced at — a historical
+  -- unit figure comes from the stored bill, never from today's rate
+  -- (PRODUCTION.md §4.1). Safe to run twice: the column is added only when it
+  -- is missing.
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'adjustments'
+      and column_name = 'units'
+  ) then
+    alter table public.adjustments add column units numeric;
   end if;
 
   -- No preset rates: the owner enters them at onboarding. Existing databases

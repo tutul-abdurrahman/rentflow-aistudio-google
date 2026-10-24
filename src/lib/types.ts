@@ -174,6 +174,13 @@ export interface Adjustment {
   label: string
   /** +/− ৳ */
   amount: number
+  /**
+   * The unit count of a 'units' adjustment (screen 18's extra-unit type).
+   * Stored so the bill line's `detail` can carry it — a historical unit
+   * figure comes from the stored bill, never from today's rate
+   * (PRODUCTION.md §4.1). Absent for every other adjustment kind.
+   */
+  units?: number
   note?: string
   createdAt: string
 }

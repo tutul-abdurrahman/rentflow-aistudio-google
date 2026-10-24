@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   BILL_LABELS,
   NEGATIVE_READING,
+  adjustmentDetail,
   buildMonthBills,
   calcRoomBill,
   cycleTotal,
@@ -621,5 +622,51 @@ describe('daysInMonth re-export', () => {
   it('delegates to format.ts', () => {
     expect(daysInMonth('2026-08')).toBe(31);
     expect(daysInMonth('2026-02')).toBe(28);
+  });
+});
+
+describe('adjustmentDetail — the stored unit figure', () => {
+  it('keeps the type name first and adds the units and the rate', () => {
+    expect(adjustmentDetail('অতিরিক্ত ইউনিট', 75, 10)).toBe(
+      'অতিরিক্ত ইউনিট · 10 × 7.5',
+    );
+  });
+
+  it('stores a non-units adjustment exactly as before', () => {
+    expect(adjustmentDetail('নতুন কল', 500)).toBe('নতুন কল');
+    expect(adjustmentDetail('নতুন কল', 500, undefined)).toBe('নতুন কল');
+    expect(adjustmentDetail('আগের বাকি', 17276)).toBe('আগের বাকি');
+  });
+
+  it('ignores a broken unit count', () => {
+    expect(adjustmentDetail('অতিরিক্ত ইউনিট', 0, 0)).toBe('অতিরিক্ত ইউনিট');
+    expect(adjustmentDetail('অতিরিক্ত ইউনিট', 75, Number.NaN)).toBe(
+      'অতিরিক্ত ইউনিট',
+    );
+  });
+
+  it('rounds the rate to two decimals', () => {
+    expect(adjustmentDetail('অতিরিক্ত ইউনিট', 23, 3)).toBe(
+      'অতিরিক্ত ইউনিট · 3 × 7.67',
+    );
+  });
+
+  it('is what calcRoomBill writes into the adjustment line', () => {
+    const result = calcRoomBill({
+      month: '2026-08',
+      roomNumber: '102',
+      rent: 9000,
+      elecUnits: 0,
+      waterUnits: 0,
+      rate: 7.5,
+      wasteFee: 0,
+      adjustments: [{ label: 'অতিরিক্ত ইউনিট', amount: 75, units: 10 }],
+      prevDue: 0,
+    });
+    expect(result.lines.at(-1)).toMatchObject({
+      kind: 'adjustment',
+      amount: 75,
+      detail: 'অতিরিক্ত ইউনিট · 10 × 7.5',
+    });
   });
 });

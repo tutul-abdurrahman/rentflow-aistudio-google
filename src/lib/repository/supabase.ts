@@ -50,6 +50,7 @@ import type {
 } from './types'
 import {
   BILL_LABELS,
+  adjustmentDetail,
   buildMonthBills,
   cycleTotal,
   dashboardSnapshot,
@@ -148,6 +149,7 @@ interface AdjustmentRow {
   room_id: string
   label: string
   amount: Num
+  units: Num
   note: string | null
   created_at: string
 }
@@ -298,6 +300,7 @@ function mapAdjustment(row: AdjustmentRow): Adjustment {
     amount: num(row.amount),
     createdAt: row.created_at,
   }
+  if (row.units != null) adjustment.units = num(row.units)
   if (row.note != null) adjustment.note = row.note
   return adjustment
 }
@@ -386,6 +389,28 @@ export function createSupabaseRepository(
     if (error) throw error
     if (!data.user) throw new Error('NOT_AUTHENTICATED')
     return data.user.id
+  }
+
+  /**
+   * The note-tag de-dupe guard for the auto-generated loan cash rows — the
+   * same rule the in-memory repository applies:
+   *
+   *   loan-auto:<loan id>                    — the loan expense (৳5,000)
+   *   loan-installment-auto:<loan id>:<n>   — the installment income
+   *
+   * A retried write must not post the same row twice: the note tag is the
+   * identity of the row, so one tag = one cash row.
+   */
+  async function financeEntryExists(note: string): Promise<boolean> {
+    const context = await propertyContext()
+    const { data, error } = await client
+      .from('finance_entries')
+      .select('id')
+      .eq('property_id', context.id)
+      .eq('note', note)
+      .limit(1)
+    if (error) throw error
+    return (data ?? []).length > 0
   }
 
   /**
@@ -1114,11 +1139,15 @@ export function createSupabaseRepository(
 
       const adjustmentsByRoom = new Map<
         string,
-        { label: string; amount: number }[]
+        { label: string; amount: number; units?: number }[]
       >()
       for (const adjustment of adjustments) {
         const list = adjustmentsByRoom.get(adjustment.roomId) ?? []
-        list.push({ label: adjustment.label, amount: adjustment.amount })
+        list.push({
+          label: adjustment.label,
+          amount: adjustment.amount,
+          units: adjustment.units,
+        })
         adjustmentsByRoom.set(adjustment.roomId, list)
       }
 
@@ -1203,6 +1232,7 @@ export function createSupabaseRepository(
           room_id: roomId,
           label: adjustment.label,
           amount: adjustment.amount,
+          units: adjustment.units ?? null,
           note: adjustment.note ?? null,
         })
       if (adjustmentError) throw adjustmentError
@@ -1223,7 +1253,13 @@ export function createSupabaseRepository(
               kind: 'adjustment',
               label: BILL_LABELS.adjustment,
               amount: adjustment.amount,
-              detail: adjustment.label,
+              // A units adjustment carries its unit count into the detail, so
+              // the slip prints the unit figure the bill was priced at.
+              detail: adjustmentDetail(
+                adjustment.label,
+                adjustment.amount,
+                adjustment.units,
+              ),
             },
       ]
       const total = lines.reduce((sum, line) => sum + line.amount, 0)
@@ -1462,15 +1498,23 @@ export function createSupabaseRepository(
       if (error) throw error
       const loan = mapLoan(data as LoanRow)
       // ক্যাশ বেরিয়ে গেল — অটো ব্যয় এন্ট্রি (note-এ loan-id ট্যাগ → ডুবল নয়)।
-      await client.from('finance_entries').insert({
-        property_id: context.id,
-        owner_id: context.ownerId,
-        kind: 'expense',
-        category: 'লোন',
-        amount: input.totalAmount,
-        date: new Date().toISOString().slice(0, 10),
-        note: `loan-auto:${loan.id}`,
-      })
+      // The note tag IS the row's identity: a retried write must not post a
+      // second ৳5,000. A failed insert is thrown, never swallowed.
+      const loanTag = `loan-auto:${loan.id}`
+      if (!(await financeEntryExists(loanTag))) {
+        const { error: autoError } = await client
+          .from('finance_entries')
+          .insert({
+            property_id: context.id,
+            owner_id: context.ownerId,
+            kind: 'expense',
+            category: 'লোন',
+            amount: input.totalAmount,
+            date: new Date().toISOString().slice(0, 10),
+            note: loanTag,
+          })
+        if (autoError) throw autoError
+      }
       return loan
     },
 
@@ -1495,15 +1539,23 @@ export function createSupabaseRepository(
       const next = Math.min(loan.paidInstallments + 1, loan.installmentCount)
       const context = await propertyContext()
       // ম্যানুয়াল কিস্তি = ক্যাশ ফেরত — অটো আয় এন্ট্রি (bill-পথে ledger-ই আছে, ডুবল নয়)।
-      await client.from('finance_entries').insert({
-        property_id: context.id,
-        owner_id: context.ownerId,
-        kind: 'income',
-        category: 'লোন কিস্তি',
-        amount: loan.installmentAmount,
-        date: new Date().toISOString().slice(0, 10),
-        note: `loan-installment-auto:${loan.id}:${next}`,
-      })
+      // The tag carries the loan id AND the installment number, so a retried
+      // write posts one income row, not two. A failed insert is thrown.
+      const tag = `loan-installment-auto:${loan.id}:${next}`
+      if (!(await financeEntryExists(tag))) {
+        const { error: autoError } = await client
+          .from('finance_entries')
+          .insert({
+            property_id: context.id,
+            owner_id: context.ownerId,
+            kind: 'income',
+            category: 'লোন কিস্তি',
+            amount: loan.installmentAmount,
+            date: new Date().toISOString().slice(0, 10),
+            note: tag,
+          })
+        if (autoError) throw autoError
+      }
       const { data, error } = await client
         .from('loans')
         .update({
@@ -1574,11 +1626,16 @@ export function createSupabaseRepository(
             .select('*')
             .eq('property_id', context.id)
             .eq('month', month),
+          // The ledger is NOT pre-filtered by the BILL month: a collection
+          // made in a later month than the bill it pays belongs to the month
+          // the cash changed hands (paidAt), and the engine's paidAt filter is
+          // the only one. Pre-filtering by `month` here made a cross-month
+          // collection invisible in BOTH months — the in-memory repository
+          // passes the whole ledger and counts it in the paidAt month.
           client
             .from('ledger_entries')
             .select('*')
-            .eq('property_id', context.id)
-            .eq('month', month),
+            .eq('property_id', context.id),
           client
             .from('finance_entries')
             .select('*')
