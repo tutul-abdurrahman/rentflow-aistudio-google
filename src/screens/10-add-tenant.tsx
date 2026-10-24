@@ -145,7 +145,7 @@ export default function AddTenant() {
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <div>
               <label htmlFor="tn-room" className="mb-1.5 block text-sm font-medium text-ink">
-                {t('রুম *', 'Room *')}
+                {t('রুম', 'Room')} <span className="text-danger">*</span>
               </label>
               <div className="relative">
                 <select
@@ -177,7 +177,7 @@ export default function AddTenant() {
 
             <div>
               <label htmlFor="tn-move-in" className="mb-1.5 block text-sm font-medium text-ink">
-                {t('যোগদানের তারিখ *', 'Move-in date *')}
+                {t('যোগদানের তারিখ', 'Move-in date')} <span className="text-danger">*</span>
               </label>
               <div className="relative">
                 <input

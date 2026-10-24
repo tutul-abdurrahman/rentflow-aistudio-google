@@ -203,7 +203,7 @@ export default function MoveOut() {
         <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
           <div>
             <label htmlFor="mo-date" className="mb-1.5 block text-sm font-medium text-ink">
-              {t('মুভ আউটের তারিখ *', 'Move-out date *')}
+              {t('মুভ আউটের তারিখ', 'Move-out date')} <span className="text-danger">*</span>
             </label>
             <input
               id="mo-date"
