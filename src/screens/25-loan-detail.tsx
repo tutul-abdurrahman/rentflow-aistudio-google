@@ -7,8 +7,8 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import StatusChip from '../components/StatusChip';
 import { cn } from '../lib/cn';
-import { bnDate, bnDigits, bnMonth, bnNumber } from '../lib/format';
-import { LOAN_STATUS_LABELS, addMonths, initials } from '../lib/view';
+import { loanStatusLabel, useI18n } from '../lib/i18n';
+import { addMonths, initials } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { Loan, MonthKey, Property, Room, Tenant } from '../lib/types';
 
@@ -24,6 +24,7 @@ export default function LoanDetail() {
   const repository = useRepository();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { lang, t, fmt } = useI18n();
 
   const { data, loading, error, reload } = useAsync<LoanDetailData | null>(async () => {
     if (!id) return null;
@@ -56,9 +57,9 @@ export default function LoanDetail() {
   if (error || !data) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="লোন" backTo="/loans" />
+        <PageHeader title={t('লোন', 'Loan')} backTo="/loans" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
-          লোন খুঁজে পাওয়া যায়নি।
+          {t('লোন খুঁজে পাওয়া যায়নি।', 'Loan not found.')}
         </p>
       </div>
     );
@@ -75,8 +76,8 @@ export default function LoanDetail() {
   const isActive = loan.status === 'active';
   const remaining = Math.max(0, loan.installmentCount - loan.paidInstallments);
   const nextIndex = Math.min(loan.paidInstallments + 1, loan.installmentCount);
-  const installmentMonth = (index: number) => bnMonth(addMonths(activeMonth, index - loan.paidInstallments));
-  const roomLabel = bnDigits(room?.number ?? '—');
+  const installmentMonth = (index: number) => fmt.month(addMonths(activeMonth, index - loan.paidInstallments));
+  const roomLabel = fmt.digits(room?.number ?? '—');
   const nextMonthLabel = installmentMonth(nextIndex);
 
   const collectInstallment = async () => {
@@ -88,7 +89,7 @@ export default function LoanDetail() {
       reload();
     } catch {
       setCollectOpen(false);
-      setFormError('কিস্তি আদায় করা যায়নি। আবার চেষ্টা করুন।');
+      setFormError(t('কিস্তি আদায় করা যায়নি। আবার চেষ্টা করুন।', 'Could not collect the installment. Try again.'));
     } finally {
       setApplying(false);
     }
@@ -102,7 +103,7 @@ export default function LoanDetail() {
       navigate('/loans');
     } catch {
       setCancelOpen(false);
-      setFormError('লোন বাতিল করা যায়নি। আবার চেষ্টা করুন।');
+      setFormError(t('লোন বাতিল করা যায়নি। আবার চেষ্টা করুন।', 'Could not cancel the loan. Try again.'));
       setApplying(false);
     }
   };
@@ -110,53 +111,53 @@ export default function LoanDetail() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="লোন"
+        title={t('লোন', 'Loan')}
         subtitle={property.name}
         backTo="/loans"
         action={
           <span className="ml-auto shrink-0 rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-faint">
-            {bnMonth(activeMonth)}
+            {fmt.month(activeMonth)}
           </span>
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised p-5" aria-label="লোন পরিচিতি">
+      <section className="mt-4 rounded-card border border-border bg-surface-raised p-5" aria-label={t('লোন পরিচিতি', 'Loan details')}>
         <div className="flex items-center gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-tint text-lg font-bold text-ink">
             {tenant ? initials(tenant.name) : '—'}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-ink">{tenant?.name ?? 'অজানা রেন্টি'}</h2>
-            <p className="mt-0.5 text-sm text-ink-muted">রুম {roomLabel}</p>
+            <h2 className="truncate text-lg font-bold text-ink">{tenant?.name ?? t('অজানা রেন্টি', 'Unknown tenant')}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">{`${t('রুম', 'Room')} ${roomLabel}`}</p>
           </div>
           {isActive ? (
-            <StatusChip variant="loan" label="চলমান" />
+            <StatusChip variant="loan" label={loanStatusLabel(lang, 'active')} />
           ) : (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
               <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
-              {LOAN_STATUS_LABELS[loan.status]}
+              {loanStatusLabel(lang, loan.status)}
             </span>
           )}
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-md bg-surface-sunken px-4 py-3">
           <div>
-            <p className="text-xs text-ink-faint">পরিমাণ</p>
-            <p className="mt-0.5 text-sm font-semibold text-ink">৳{bnNumber(loan.totalAmount)}</p>
+            <p className="text-xs text-ink-faint">{t('পরিমাণ', 'Amount')}</p>
+            <p className="mt-0.5 text-sm font-semibold text-ink">{fmt.taka(loan.totalAmount)}</p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-ink-faint">লোনের তারিখ</p>
-            <p className="mt-0.5 text-sm font-semibold text-ink">{bnDate(loan.createdAt.slice(0, 10))}</p>
+            <p className="text-xs text-ink-faint">{t('লোনের তারিখ', 'Loan date')}</p>
+            <p className="mt-0.5 text-sm font-semibold text-ink">{fmt.date(loan.createdAt.slice(0, 10))}</p>
           </div>
         </div>
       </section>
 
       <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
         <div>
-          <section className="mt-3 rounded-card border border-border bg-surface-raised p-5 lg:mt-0" aria-label="লোন অগ্রগতি">
+          <section className="mt-3 rounded-card border border-border bg-surface-raised p-5 lg:mt-0" aria-label={t('লোন অগ্রগতি', 'Loan progress')}>
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-ink">অগ্রগতি</h2>
+              <h2 className="text-base font-semibold text-ink">{t('অগ্রগতি', 'Progress')}</h2>
               <span className="text-xs font-medium text-ink-faint">
-                {bnDigits(loan.paidInstallments)}/{bnDigits(loan.installmentCount)} কিস্তি
+                {fmt.installment(loan.paidInstallments, loan.installmentCount)}
               </span>
             </div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-pill bg-info-tint">
@@ -165,38 +166,41 @@ export default function LoanDetail() {
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-md bg-surface-sunken px-4 py-3">
-                <p className="text-xs text-ink-faint">পরিশোধিত</p>
-                <p className="mt-0.5 text-lg font-bold text-ink">৳{bnNumber(paid)}</p>
+                <p className="text-xs text-ink-faint">{t('পরিশোধিত', 'Paid')}</p>
+                <p className="mt-0.5 text-lg font-bold text-ink">{fmt.taka(paid)}</p>
               </div>
               <div className="rounded-md bg-surface-sunken px-4 py-3">
-                <p className="text-xs text-ink-faint">মোট</p>
-                <p className="mt-0.5 text-lg font-bold text-ink">৳{bnNumber(loan.totalAmount)}</p>
+                <p className="text-xs text-ink-faint">{t('মোট', 'Total')}</p>
+                <p className="mt-0.5 text-lg font-bold text-ink">{fmt.taka(loan.totalAmount)}</p>
               </div>
             </div>
 
             <div className="mt-3 flex items-center justify-between rounded-md bg-primary-tint px-4 py-3">
-              <span className="text-sm font-medium text-ink">বাকি</span>
-              <span className="text-xl font-bold text-ink">৳{bnNumber(balance)}</span>
+              <span className="text-sm font-medium text-ink">{t('বাকি', 'Remaining')}</span>
+              <span className="text-xl font-bold text-ink">{fmt.taka(balance)}</span>
             </div>
           </section>
 
-          <section className="mt-3 rounded-card border border-border bg-surface-raised p-5" aria-label="মাসিক বিলে যোগ">
+          <section className="mt-3 rounded-card border border-border bg-surface-raised p-5" aria-label={t('মাসিক বিলে যোগ', 'Add to monthly bill')}>
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-info-tint text-info">
                 <CardIcon size={20} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold leading-snug text-ink">মাসিক বিলে যোগ</p>
+                <p className="text-sm font-semibold leading-snug text-ink">{t('মাসিক বিলে যোগ', 'Add to monthly bill')}</p>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  চালু থাকলে কিস্তি প্রতি মাসের ভাড়া বিলে যোগ হয়। বন্ধ থাকলে আলাদা হিসাব।
+                  {t(
+                    'চালু থাকলে কিস্তি প্রতি মাসের ভাড়া বিলে যোগ হয়। বন্ধ থাকলে আলাদা হিসাব।',
+                    'When on, the installment is added to the rent bill every month. When off, it is kept separately.',
+                  )}
                 </p>
               </div>
               {loan.addToBill ? (
-                <StatusChip variant="loan" label="চালু" />
+                <StatusChip variant="loan" label={t('চালু', 'On')} />
               ) : (
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
                   <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
-                  বন্ধ
+                  {t('বন্ধ', 'Off')}
                 </span>
               )}
             </div>
@@ -216,17 +220,17 @@ export default function LoanDetail() {
                 className="inline-flex items-center gap-2 rounded-button px-3 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger-tint"
               >
                 <TrashIcon size={16} />
-                লোন বাতিল করুন
+                {t('লোন বাতিল করুন', 'Cancel loan')}
               </button>
             </div>
           ) : null}
         </div>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised lg:mt-0" aria-label="কিস্তি সময়সূচী">
+        <section className="mt-3 rounded-card border border-border bg-surface-raised lg:mt-0" aria-label={t('কিস্তি সময়সূচী', 'Installment schedule')}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
               <CalendarIcon className="shrink-0 text-primary" />
-              কিস্তি সময়সূচী
+              {t('কিস্তি সময়সূচী', 'Installment schedule')}
             </h2>
             {isActive && remaining > 0 ? (
               <button
@@ -235,7 +239,7 @@ export default function LoanDetail() {
                 className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
               >
                 <CardIcon size={16} />
-                কিস্তি আদায়
+                {t('কিস্তি আদায়', 'Collect installment')}
               </button>
             ) : null}
           </div>
@@ -251,17 +255,17 @@ export default function LoanDetail() {
                       done ? 'bg-success-tint text-success' : 'bg-warning-tint text-warning',
                     )}
                   >
-                    {bnDigits(number)}
+                    {fmt.digits(number)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink">কিস্তি {bnDigits(number)}</p>
+                    <p className="text-sm font-semibold text-ink">{`${t('কিস্তি', 'Installment')} ${fmt.digits(number)}`}</p>
                     <p className="text-xs text-ink-muted">{installmentMonth(number)}</p>
                   </div>
-                  <span className="shrink-0 text-sm font-semibold text-ink">৳{bnNumber(loan.installmentAmount)}</span>
+                  <span className="shrink-0 text-sm font-semibold text-ink">{fmt.taka(loan.installmentAmount)}</span>
                   {done ? (
-                    <StatusChip variant="paid" label="পরিশোধিত" />
+                    <StatusChip variant="paid" label={t('পরিশোধিত', 'Paid')} />
                   ) : (
-                    <StatusChip variant="due" />
+                    <StatusChip variant="due" label={t('বাকি', 'Remaining')} />
                   )}
                 </div>
               );
@@ -270,25 +274,29 @@ export default function LoanDetail() {
         </section>
       </div>
 
-      <Sheet open={collectOpen} onClose={() => setCollectOpen(false)} ariaLabel="কিস্তি আদায় নিশ্চিত করুন">
+      <Sheet
+        open={collectOpen}
+        onClose={() => setCollectOpen(false)}
+        ariaLabel={t('কিস্তি আদায় নিশ্চিত করুন', 'Confirm installment collection')}
+      >
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-info-tint text-info">
             <CardIcon size={22} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-ink">কিস্তি আদায়</h2>
+            <h2 className="text-lg font-semibold text-ink">{t('কিস্তি আদায়', 'Collect installment')}</h2>
             <p className="text-sm text-ink-muted">
-              {tenant?.name ?? 'রেন্টি'} · রুম {roomLabel} · {nextMonthLabel}
+              {`${tenant?.name ?? t('রেন্টি', 'Tenant')} · ${t('রুম', 'Room')} ${roomLabel} · ${nextMonthLabel}`}
             </p>
           </div>
         </div>
         <div className="mt-4 flex items-center justify-between rounded-input border border-border bg-surface-sunken px-4 py-3">
-          <span className="text-sm text-ink-muted">আদায়ের পরিমাণ</span>
-          <span className="text-md font-semibold text-ink">৳{bnNumber(loan.installmentAmount)}</span>
+          <span className="text-sm text-ink-muted">{t('আদায়ের পরিমাণ', 'Collection amount')}</span>
+          <span className="text-md font-semibold text-ink">{fmt.taka(loan.installmentAmount)}</span>
         </div>
         <div className="mt-4 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setCollectOpen(false)}>
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Button>
           <Button
             variant="primary"
@@ -297,26 +305,30 @@ export default function LoanDetail() {
             onClick={collectInstallment}
             leadingIcon={<CheckIcon size={18} />}
           >
-            {applying ? 'আদায় হচ্ছে…' : 'আদায় নিশ্চিত করুন'}
+            {applying ? t('আদায় হচ্ছে…', 'Collecting…') : t('আদায় নিশ্চিত করুন', 'Confirm collection')}
           </Button>
         </div>
       </Sheet>
 
-      <Sheet open={cancelOpen} onClose={() => setCancelOpen(false)} ariaLabel="লোন বাতিল নিশ্চিত করুন">
+      <Sheet
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        ariaLabel={t('লোন বাতিল নিশ্চিত করুন', 'Confirm loan cancellation')}
+      >
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
             <TrashIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">লোন বাতিল করবেন?</h2>
+            <h2 className="text-lg font-semibold text-ink">{t('লোন বাতিল করবেন?', 'Cancel the loan?')}</h2>
             <p className="text-sm text-ink-muted">
-              {tenant?.name ?? 'রেন্টি'} · বাকি ৳{bnNumber(balance)}। বাতিল করলে কিস্তি আর বিলে যোগ হবে না।
+              {`${tenant?.name ?? t('রেন্টি', 'Tenant')} · ${t('বাকি', 'Remaining')} ${fmt.taka(balance)}${t('।', '.')} ${t('বাতিল করলে কিস্তি আর বিলে যোগ হবে না।', 'After cancelling, the installment will no longer be added to the bill.')}`}
             </p>
           </div>
         </div>
         <div className="mt-4 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setCancelOpen(false)}>
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Button>
           <button
             type="button"
@@ -325,14 +337,14 @@ export default function LoanDetail() {
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
           >
             <TrashIcon size={18} />
-            {applying ? 'বাতিল হচ্ছে…' : 'লোন বাতিল করুন'}
+            {applying ? t('বাতিল হচ্ছে…', 'Cancelling…') : t('লোন বাতিল করুন', 'Cancel loan')}
           </button>
         </div>
       </Sheet>
 
       <p className="mt-6 text-center text-xs text-ink-faint">
         <Link to="/loans" className="text-primary">
-          লোন তালিকায় ফিরে যান
+          {t('লোন তালিকায় ফিরে যান', 'Back to the loan list')}
         </Link>
       </p>
     </div>

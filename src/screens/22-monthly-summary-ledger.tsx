@@ -4,7 +4,7 @@ import { useRepository } from '../app/repository'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
-import { bnDigits, bnMonth, bnTaka } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { resolveScreenMonth } from '../lib/screen-month'
 import { addMonths } from '../lib/view'
 import type { MonthlyLedgerRow, Property, Room } from '../lib/types'
@@ -25,11 +25,6 @@ const TH_CLASS =
   'border-b-2 border-border-strong bg-surface-soft px-3 py-2.5 text-xs font-semibold whitespace-nowrap'
 const TD_CLASS =
   'border-b border-border px-3 py-2.5 text-right whitespace-nowrap'
-
-/** 7.5 → '৳৭.৫' (bnNumber rounds, so rates need their own formatter) */
-function bnRate(value: number): string {
-  return `৳${bnDigits(String(value))}`
-}
 
 const STATUS_VARIANT = { paid: 'paid', partial: 'partial', due: 'due' } as const
 
@@ -74,6 +69,7 @@ function PrinterIcon() {
 export default function MonthlySummaryLedger() {
   const repo = useRepository()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { t, fmt } = useI18n()
 
   const [loading, setLoading] = useState(true)
   const [month, setMonth] = useState('')
@@ -181,11 +177,21 @@ export default function MonthlySummaryLedger() {
   const vacantRooms = rooms.filter((room) => room.status === 'vacant')
   const occupiedCount = rooms.length - vacantRooms.length
 
+  /** 7.5 → '৳৭.৫' (the number formatter rounds, so rates need their own) */
+  const rate = (value: number): string => `৳${fmt.digits(String(value))}`
+
+  /** Status chip copy. বাকি = Remaining, বকেয়া = Due — two different words. */
+  const statusLabel = (status: keyof typeof STATUS_VARIANT) => {
+    if (status === 'paid') return t('পরিশোধিত', 'Paid')
+    if (status === 'partial') return t('আংশিক', 'Partial')
+    return t('বাকি', 'Remaining')
+  }
+
   return (
     <>
       <header className="no-print pt-5 lg:flex lg:items-start lg:justify-between lg:pt-8">
         <div>
-          <h1 className="text-xl font-bold text-ink">মাসিক সারাংশ</h1>
+          <h1 className="text-xl font-bold text-ink">{t('মাসিক সারাংশ', 'Monthly summary')}</h1>
           <p className="mt-0.5 text-sm text-ink-muted">
             {property?.name ?? ''}
           </p>
@@ -209,10 +215,12 @@ export default function MonthlySummaryLedger() {
             type="button"
             onClick={() => setFilterOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
-            aria-label="রুম ফিল্টার"
+            aria-label={t('রুম ফিল্টার', 'Room filter')}
           >
             <HomeFilterIcon />
-            {roomFilter ? `রুম ${bnDigits(roomFilter)}` : 'সব রুম'}
+            {roomFilter
+              ? `${t('রুম', 'Room')} ${fmt.digits(roomFilter)}`
+              : t('সব রুম', 'All rooms')}
             <svg
               width="16"
               height="16"
@@ -234,7 +242,7 @@ export default function MonthlySummaryLedger() {
             className="inline-flex items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
             <PrinterIcon />
-            প্রিন্ট
+            {t('প্রিন্ট', 'Print')}
           </button>
         </div>
       </header>
@@ -242,15 +250,18 @@ export default function MonthlySummaryLedger() {
       {/* print-only title */}
       <div className="print-only">
         <p className="text-lg font-bold text-ink">
-          মাসিক সারাংশ লেজার — {month ? bnMonth(month) : ''}
+          {`${t('মাসিক সারাংশ লেজার', 'Monthly summary ledger')} — ${month ? fmt.month(month) : ''}`}
         </p>
         <p className="text-sm text-ink-muted">
           {property
-            ? `${property.name} · ${property.address} · ${bnDigits(property.ownerPhone)}`
+            ? `${property.name} · ${property.address} · ${fmt.digits(property.ownerPhone)}`
             : ''}
         </p>
         <p className="mt-1 text-xs text-ink-faint">
-          প্রিন্টে স্বাক্ষরের জায়গা হাতে পূরণ করা হবে।
+          {t(
+            'প্রিন্টে স্বাক্ষরের জায়গা হাতে পূরণ করা হবে।',
+            'The signature space on the print will be filled in by hand.',
+          )}
         </p>
       </div>
 
@@ -258,26 +269,28 @@ export default function MonthlySummaryLedger() {
       <section
         className="no-print mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
         aria-label={
-          month ? `${bnMonth(month)} লেজারের সারসংক্ষেপ` : 'লেজারের সারসংক্ষেপ'
+          month
+            ? `${fmt.month(month)} ${t('লেজারের সারসংক্ষেপ', 'ledger summary')}`
+            : t('লেজারের সারসংক্ষেপ', 'ledger summary')
         }
       >
         <div className="grid grid-cols-3 divide-x divide-border">
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">মোট বিল</p>
+            <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
             <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
-              {loading ? '—' : bnTaka(totals.total)}
+              {loading ? '—' : fmt.taka(totals.total)}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">আদায়</p>
+            <p className="text-xs text-ink-faint">{t('আদায়', 'Collected')}</p>
             <p className="mt-1 text-lg font-bold leading-none text-success sm:text-xl">
-              {loading ? '—' : bnTaka(totals.paid)}
+              {loading ? '—' : fmt.taka(totals.paid)}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">নিট বাকি</p>
+            <p className="text-xs text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
             <p className="mt-1 text-lg font-bold leading-none text-warning sm:text-xl">
-              {loading ? '—' : bnTaka(dueTotal)}
+              {loading ? '—' : fmt.taka(dueTotal)}
             </p>
           </div>
         </div>
@@ -287,14 +300,13 @@ export default function MonthlySummaryLedger() {
               className="h-1.5 w-1.5 rounded-full bg-primary"
               aria-hidden="true"
             />
-            {bnDigits(occupiedCount)}টি সক্রিয় রুম
+            {`${fmt.digits(occupiedCount)}${t('টি সক্রিয় রুম', ' active rooms')}`}
             {vacantRooms.length > 0
-              ? ` · ${vacantRooms.map((room) => bnDigits(room.number)).join(', ')} খালি`
+              ? ` · ${vacantRooms.map((room) => fmt.digits(room.number)).join(', ')} ${t('খালি', 'vacant')}`
               : ''}
           </span>
           <span>
-            বর্তমান রেট: বিদ্যুৎ {bnRate(property?.electricityRate ?? 0)}/ইউনিট
-            · ওয়েস্ট {bnRate(property?.wasteFee ?? 0)}/রুম
+            {`${t('বর্তমান রেট', 'Current rate')}: ${t('বিদ্যুৎ', 'Electricity')} ${rate(property?.electricityRate ?? 0)}/${t('ইউনিট', 'unit')} · ${t('ওয়েস্ট', 'Waste')} ${rate(property?.wasteFee ?? 0)}/${t('রুম', 'room')}`}
           </span>
         </div>
       </section>
@@ -302,13 +314,12 @@ export default function MonthlySummaryLedger() {
       {/* ledger table */}
       <section
         className="ledger-card mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
-        aria-label="মাসিক লেজার — রুম অনুযায়ী"
+        aria-label={t('মাসিক লেজার — রুম অনুযায়ী', 'Monthly ledger — by room')}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <h2 className="text-base font-semibold text-ink">মাসিক লেজার</h2>
+          <h2 className="text-base font-semibold text-ink">{t('মাসিক লেজার', 'Monthly ledger')}</h2>
           <span className="text-xs font-medium text-ink-faint">
-            {month ? bnMonth(month) : ''} · {bnDigits(visibleRows.length)}টি
-            এন্ট্রি
+            {`${month ? fmt.month(month) : ''} · ${fmt.digits(visibleRows.length)}${t('টি এন্ট্রি', ' entries')}`}
           </span>
         </div>
 
@@ -326,7 +337,7 @@ export default function MonthlySummaryLedger() {
           >
             <path d="M4 12h16M14 6l6 6-6 6" />
           </svg>
-          ডানে স্ক্রল করুন — সব কলাম দেখতে
+          {t('ডানে স্ক্রল করুন — সব কলাম দেখতে', 'Scroll right to see all columns')}
         </p>
 
         <div className="ledger-scroll overflow-x-auto">
@@ -334,27 +345,31 @@ export default function MonthlySummaryLedger() {
             <thead>
               <tr>
                 <th className={`${TH_CLASS} sticky left-0 z-10 text-ink`}>
-                  রুম · রেন্টি
+                  {t('রুম · রেন্টি', 'Room · Rent')}
                 </th>
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
-                  বিদ্যুৎ ও পানি
+                  {t('বিদ্যুৎ ও পানি', 'Electricity & water')}
                 </th>
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
-                  ওয়েস্ট
+                  {t('ওয়েস্ট', 'Waste')}
                 </th>
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
-                  ভাড়া
+                  {t('ভাড়া', 'Rent')}
                 </th>
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
-                  সমন্বয়
+                  {t('সমন্বয়', 'Adjustment')}
                 </th>
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
-                  আগের বাকি
+                  {t('আগের বাকি', 'Previous due')}
                 </th>
-                <th className={`${TH_CLASS} text-right text-ink-muted`}>লোন</th>
-                <th className={`${TH_CLASS} text-right text-ink`}>মোট</th>
-                <th className={`${TH_CLASS} text-right text-ink`}>পরিশোধিত</th>
-                <th className={`${TH_CLASS} text-ink-muted`}>অবস্থা</th>
+                <th className={`${TH_CLASS} text-right text-ink-muted`}>
+                  {t('লোন', 'Loan')}
+                </th>
+                <th className={`${TH_CLASS} text-right text-ink`}>{t('মোট', 'Total')}</th>
+                <th className={`${TH_CLASS} text-right text-ink`}>
+                  {t('পরিশোধিত', 'Paid')}
+                </th>
+                <th className={`${TH_CLASS} text-ink-muted`}>{t('অবস্থা', 'Status')}</th>
               </tr>
             </thead>
 
@@ -387,7 +402,7 @@ export default function MonthlySummaryLedger() {
                     className="border-b border-border px-3 py-2.5 text-center text-ink-faint"
                     colSpan={10}
                   >
-                    এই মাসে কোনো বিল নেই।
+                    {t('এই মাসে কোনো বিল নেই।', 'No bills this month.')}
                   </td>
                 </tr>
               ) : (
@@ -395,7 +410,7 @@ export default function MonthlySummaryLedger() {
                   <tr key={row.paperRef || row.roomNumber}>
                     <td className="sticky left-0 z-10 border-b border-border bg-surface-raised px-3 py-2.5 whitespace-nowrap">
                       <span className="block text-sm font-bold text-ink">
-                        {bnDigits(row.roomNumber)}
+                        {fmt.digits(row.roomNumber)}
                       </span>
                       <span className="block max-w-28 truncate text-xs text-ink-muted">
                         {row.tenantName}
@@ -405,41 +420,44 @@ export default function MonthlySummaryLedger() {
                       </span>
                     </td>
                     <td className={`${TD_CLASS} text-ink`}>
-                      {bnTaka(row.utilitiesTotal)}
+                      {fmt.taka(row.utilitiesTotal)}
                     </td>
                     <td className={`${TD_CLASS} text-ink-muted`}>
-                      {bnTaka(row.wasteFee)}
+                      {fmt.taka(row.wasteFee)}
                     </td>
                     <td className={`${TD_CLASS} text-ink`}>
-                      {bnTaka(row.rent)}
+                      {fmt.taka(row.rent)}
                     </td>
                     <td
                       className={`${TD_CLASS} ${row.adjustments === 0 ? 'text-ink-faint' : 'text-ink'}`}
                     >
-                      {bnTaka(row.adjustments)}
+                      {fmt.taka(row.adjustments)}
                     </td>
                     <td
                       className={`${TD_CLASS} ${row.prevDue === 0 ? 'text-ink-muted' : 'text-danger'}`}
                     >
-                      {bnTaka(row.prevDue)}
+                      {fmt.taka(row.prevDue)}
                     </td>
                     <td
                       className={`${TD_CLASS} ${row.loan === 0 ? 'text-ink-faint' : 'text-ink'}`}
                     >
-                      {bnTaka(row.loan)}
+                      {fmt.taka(row.loan)}
                     </td>
                     <td className={`${TD_CLASS} font-bold text-ink`}>
-                      {bnTaka(row.total)}
+                      {fmt.taka(row.total)}
                     </td>
                     <td
                       className={`${TD_CLASS} font-semibold ${
                         row.paid >= row.total ? 'text-success' : 'text-ink'
                       }`}
                     >
-                      {bnTaka(row.paid)}
+                      {fmt.taka(row.paid)}
                     </td>
                     <td className={`${TD_CLASS} text-right`}>
-                      <StatusChip variant={STATUS_VARIANT[row.status]} />
+                      <StatusChip
+                        variant={STATUS_VARIANT[row.status]}
+                        label={statusLabel(row.status)}
+                      />
                     </td>
                   </tr>
                 ))
@@ -448,34 +466,34 @@ export default function MonthlySummaryLedger() {
               {!loading && visibleRows.length > 0 ? (
                 <tr className="bg-surface-soft">
                   <td className="sticky left-0 z-10 border-t-2 border-border-strong bg-surface-soft px-3 py-3 text-sm font-bold whitespace-nowrap text-ink">
-                    মোট
+                    {t('মোট', 'Total')}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
-                    {bnTaka(totals.utilities)}
+                    {fmt.taka(totals.utilities)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
-                    {bnTaka(totals.waste)}
+                    {fmt.taka(totals.waste)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
-                    {bnTaka(totals.rent)}
+                    {fmt.taka(totals.rent)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink-faint">
-                    {bnTaka(totals.adjustments)}
+                    {fmt.taka(totals.adjustments)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
-                    {bnTaka(totals.prevDue)}
+                    {fmt.taka(totals.prevDue)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
-                    {bnTaka(totals.loan)}
+                    {fmt.taka(totals.loan)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-base font-bold whitespace-nowrap text-ink">
-                    {bnTaka(totals.total)}
+                    {fmt.taka(totals.total)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-base font-bold whitespace-nowrap text-success">
-                    {bnTaka(totals.paid)}
+                    {fmt.taka(totals.paid)}
                   </td>
                   <td className="border-t-2 border-border-strong px-3 py-3 text-sm font-bold whitespace-nowrap text-warning">
-                    নিট বাকি {bnTaka(dueTotal)}
+                    {`${t('নিট বাকি', 'Net due')} ${fmt.taka(dueTotal)}`}
                   </td>
                 </tr>
               ) : null}
@@ -499,8 +517,10 @@ export default function MonthlySummaryLedger() {
               <path d="M12 9v4M12 17h.01" />
               <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
             </svg>
-            প্রিন্ট ডায়ালগে Margin: None রাখুন — কাগজের জন্য A4 ল্যান্ডস্কেপ
-            সেট করা আছে।
+            {t(
+              'প্রিন্ট ডায়ালগে Margin: None রাখুন — কাগজের জন্য A4 ল্যান্ডস্কেপ সেট করা আছে।',
+              'In the print dialog set Margins to None — A4 landscape is configured for the paper.',
+            )}
           </span>
         </div>
       </section>
@@ -509,7 +529,7 @@ export default function MonthlySummaryLedger() {
       <Sheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        ariaLabel="রুম ফিল্টার"
+        ariaLabel={t('রুম ফিল্টার', 'Room filter')}
       >
         <div className="mt-4 space-y-1">
           <button
@@ -524,7 +544,7 @@ export default function MonthlySummaryLedger() {
                 : 'text-ink-muted hover:bg-surface-soft'
             }`}
           >
-            সব রুম
+            {t('সব রুম', 'All rooms')}
           </button>
           {roomOptions.map((roomNumber) => (
             <button
@@ -540,8 +560,8 @@ export default function MonthlySummaryLedger() {
                   : 'text-ink-muted hover:bg-surface-soft'
               }`}
             >
-              রুম {bnDigits(roomNumber)}
-            </button>
+            {`${t('রুম', 'Room')} ${fmt.digits(roomNumber)}`}
+          </button>
           ))}
         </div>
       </Sheet>
