@@ -93,7 +93,13 @@ export interface RentFlowRepository {
   updateTenant(id: TenantId, patch: Partial<Pick<Tenant, 'name' | 'phone'>>): Promise<Tenant>;
   /** screen 13 — room shift, tenant stays active */
   shiftRoom(tenantId: TenantId, newRoomId: RoomId, effectiveDate: string): Promise<Tenant>;
-  /** screen 14 — move out; room becomes vacant; tenant archived */
+  /**
+   * screen 14 — move out; the room becomes vacant and the tenant is archived.
+   * The archived tenant KEEPS the room: `moveOutDate` bounds the tenancy
+   * interval, so the engine can bill the final month (rent + utilities) of
+   * the tenant who moved out. A room can still be re-let — the occupancy
+   * guard only looks at ACTIVE tenants.
+   */
   moveOut(tenantId: TenantId, input: MoveOutInput): Promise<Tenant>;
   /** active tenants cannot be deleted — must move out first */
   deleteArchivedTenant(tenantId: TenantId): Promise<void>;

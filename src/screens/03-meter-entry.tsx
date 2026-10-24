@@ -8,12 +8,13 @@ import { cn } from '../lib/cn'
 import {
   monthTenantByRoom,
   occupiedRoomsInMonth,
+  toTenancies,
   type Tenancy,
 } from '../lib/engine'
 import { bnDigits, bnMonth, bnNumber } from '../lib/format'
 import { isMonthKey, monthPickerOptions } from '../lib/screen-month'
 import { addMonths, currentMonth } from '../lib/view'
-import type { MeterEntry, Property, Room, Tenant } from '../lib/types'
+import type { MeterEntry, Property, Room } from '../lib/types'
 
 /**
  * 03 — মিটার রিডিং. Monthly cycle step 1: per-room electricity + one building
@@ -38,22 +39,6 @@ interface RoomDraft {
 }
 
 const EMPTY_DRAFT: RoomDraft = { previous: '', current: '', touched: false }
-
-/** Tenancies the engine uses to decide the month's rooms and tenants. */
-function toTenancies(tenants: Tenant[]): Tenancy[] {
-  return tenants
-    .filter((tenant) => tenant.roomId !== null)
-    .map((tenant) => {
-      const tenancy: Tenancy = {
-        id: tenant.id,
-        name: tenant.name,
-        roomId: tenant.roomId as string,
-        moveInDate: tenant.moveInDate,
-      }
-      if (tenant.moveOutDate) tenancy.moveOutDate = tenant.moveOutDate
-      return tenancy
-    })
-}
 
 function WarnIcon() {
   return (
