@@ -152,11 +152,17 @@ export interface RentFlowRepository {
    * `kind` 'prev_due' appends an OPENING 'আগের বাকি' line (pre-history debt
    * seeded by the owner) instead of an 'adjustment' line; either way the bill is
    * never regenerated and an Adjustment history row is recorded.
+   *
+   * `adjustment.units` is the unit count of a 'units' adjustment. When it is
+   * present, the bill line's `detail` carries it as well
+   * ('<type name> · <units> × <rate>') so the slip prints the unit figure the
+   * bill was priced at — a historical unit figure comes from the stored bill,
+   * never from today's rate (PRODUCTION.md §4.1).
    */
   adjustBill(
     month: MonthKey,
     roomId: RoomId,
-    adjustment: { label: string; amount: number; note?: string },
+    adjustment: { label: string; amount: number; note?: string; units?: number },
     kind?: 'adjustment' | 'prev_due',
   ): Promise<Bill>;
   /** roomId → carried leftover due entering this month (ledger-derived) */

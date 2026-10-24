@@ -45,6 +45,7 @@ import type {
 } from './types'
 import {
   BILL_LABELS,
+  adjustmentDetail,
   buildMonthBills,
   cycleTotal,
   dashboardSnapshot,
@@ -545,6 +546,10 @@ export function createMemoryRepository(
         note: adjustment.note,
         createdAt: nowIso(),
       }
+      // The unit count is stored, so the bill line can print the unit figure
+      // the bill was priced at (PRODUCTION.md §4.1 — a historical unit figure
+      // comes from the stored bill, not from today's rate).
+      if (adjustment.units !== undefined) record.units = adjustment.units
       s.adjustments.push(record)
 
       // In place — add a line, recompute the total. Never regenerate the bill.
@@ -562,7 +567,11 @@ export function createMemoryRepository(
               kind: 'adjustment',
               label: BILL_LABELS.adjustment,
               amount: adjustment.amount,
-              detail: adjustment.label,
+              detail: adjustmentDetail(
+                adjustment.label,
+                adjustment.amount,
+                adjustment.units,
+              ),
             },
       )
       bill.total = bill.lines.reduce((sum, line) => sum + line.amount, 0)
