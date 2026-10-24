@@ -5,7 +5,7 @@ import Button from '../components/Button';
 import { CardIcon, ChevronDownIcon, InfoIcon, MinusIcon, PlusIcon, UserIcon } from '../components/Icons';
 import PageHeader from '../components/PageHeader';
 import { cn } from '../lib/cn';
-import { bnDigits, bnMonth } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { useAsync } from '../lib/useAsync';
 import type { MonthKey, Property, Room, Tenant } from '../lib/types';
 
@@ -21,6 +21,7 @@ const MAX_INSTALLMENTS = 60;
 export default function AddLoan() {
   const repository = useRepository();
   const navigate = useNavigate();
+  const { t, fmt } = useI18n();
 
   const { data, loading } = useAsync<AddLoanData>(async () => {
     const [tenants, rooms, property, activeMonth] = await Promise.all([
@@ -60,9 +61,9 @@ export default function AddLoan() {
     const total = Number(amount || 0);
     const per = Number(installmentAmount || 0);
     const nextErrors: typeof errors = {};
-    if (!tenantId) nextErrors.tenant = 'রেন্টি বেছে নিন';
-    if (!(total > 0)) nextErrors.amount = 'পরিমাণ দিন';
-    if (!(per > 0)) nextErrors.installment = 'কিস্তির পরিমাণ দিন';
+    if (!tenantId) nextErrors.tenant = t('রেন্টি বেছে নিন', 'Select a tenant');
+    if (!(total > 0)) nextErrors.amount = t('পরিমাণ দিন', 'Enter the amount');
+    if (!(per > 0)) nextErrors.installment = t('কিস্তির পরিমাণ দিন', 'Enter the installment amount');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -78,7 +79,7 @@ export default function AddLoan() {
       });
       navigate(`/loans/${loan.id}`);
     } catch {
-      setFormError('লোন যোগ করা যায়নি। আবার চেষ্টা করুন।');
+      setFormError(t('লোন যোগ করা যায়নি। আবার চেষ্টা করুন।', 'Could not add the loan. Try again.'));
       setSaving(false);
     }
   };
@@ -88,27 +89,27 @@ export default function AddLoan() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="নতুন লোন"
+        title={t('নতুন লোন', 'New loan')}
         subtitle={data?.property.name}
         backTo="/loans"
         action={
           data ? (
             <span className="ml-auto shrink-0 rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink-faint">
-              {bnMonth(data.activeMonth)}
+              {fmt.month(data.activeMonth)}
             </span>
           ) : undefined
         }
       />
 
       <form className="mt-4" noValidate onSubmit={handleSubmit}>
-        <section className="rounded-card border border-border bg-surface-raised" aria-label="রেন্টি">
+        <section className="rounded-card border border-border bg-surface-raised" aria-label={t('রেন্টি', 'Tenant')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <UserIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">রেন্টি</h2>
+            <h2 className="text-base font-semibold text-ink">{t('রেন্টি', 'Tenant')}</h2>
           </div>
           <div className="p-5">
             <label htmlFor="loan-tenant" className="mb-1.5 block text-sm font-medium text-ink">
-              কার জন্য <span className="text-danger">*</span>
+              {t('কার জন্য', 'For whom')} <span className="text-danger">*</span>
             </label>
             <div className="relative">
               <select
@@ -118,13 +119,13 @@ export default function AddLoan() {
                 onChange={(event) => setTenantId(event.target.value)}
                 className="w-full appearance-none rounded-input border border-border bg-surface-raised px-4 py-3 pr-10 text-md text-ink transition-colors focus:border-border-focus disabled:cursor-not-allowed disabled:bg-surface-sunken"
               >
-                <option value="">রেন্টি বেছে নিন</option>
+                <option value="">{t('রেন্টি বেছে নিন', 'Select tenant')}</option>
                 {tenants.map((tenant) => {
                   const room = tenant.roomId ? roomById.get(tenant.roomId) : undefined;
                   return (
                     <option key={tenant.id} value={tenant.id}>
                       {tenant.name}
-                      {room ? ` · রুম ${bnDigits(room.number)}` : ''}
+                      {room ? ` · ${t('রুম', 'Room')} ${fmt.digits(room.number)}` : ''}
                     </option>
                   );
                 })}
@@ -134,21 +135,21 @@ export default function AddLoan() {
             {errors.tenant ? (
               <p className="mt-1.5 text-xs text-danger">{errors.tenant}</p>
             ) : (
-              <p className="mt-1.5 text-xs text-ink-faint">সক্রিয় রেন্টির মধ্যে থেকে বেছে নিন</p>
+              <p className="mt-1.5 text-xs text-ink-faint">{t('সক্রিয় রেন্টির মধ্যে থেকে বেছে নিন', 'Pick from the active tenants')}</p>
             )}
           </div>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="লোনের বিবরণ">
+        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('লোনের বিবরণ', 'Loan details')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <CardIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">লোনের বিবরণ</h2>
+            <h2 className="text-base font-semibold text-ink">{t('লোনের বিবরণ', 'Loan details')}</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <div>
               <label htmlFor="loan-amount" className="mb-1.5 block text-sm font-medium text-ink">
-                পরিমাণ <span className="text-danger">*</span>
+                {t('পরিমাণ', 'Amount')} <span className="text-danger">*</span>
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">৳</span>
@@ -167,34 +168,34 @@ export default function AddLoan() {
 
             <div>
               <label htmlFor="installment-minus" className="mb-1.5 block text-sm font-medium text-ink">
-                কিস্তির সংখ্যা <span className="text-danger">*</span>
+                {t('কিস্তির সংখ্যা', 'Number of installments')} <span className="text-danger">*</span>
               </label>
               <div className="flex items-center justify-between rounded-input border border-border bg-surface-raised px-2 py-1.5">
                 <button
                   id="installment-minus"
                   type="button"
                   onClick={() => setCount((value) => Math.max(1, value - 1))}
-                  aria-label="কিস্তি কমান"
+                  aria-label={t('কিস্তি কমান', 'Fewer installments')}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-button border border-border bg-surface-raised text-ink-muted transition-colors hover:bg-surface-soft"
                 >
                   <MinusIcon size={18} />
                 </button>
-                <span className="text-lg font-bold text-ink">{bnDigits(count)}</span>
+                <span className="text-lg font-bold text-ink">{fmt.digits(count)}</span>
                 <button
                   type="button"
                   onClick={() => setCount((value) => Math.min(MAX_INSTALLMENTS, value + 1))}
-                  aria-label="কিস্তি বাড়ান"
+                  aria-label={t('কিস্তি বাড়ান', 'More installments')}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-button border border-border bg-surface-raised text-ink-muted transition-colors hover:bg-surface-soft"
                 >
                   <PlusIcon size={18} />
                 </button>
               </div>
-              <p className="mt-1.5 text-xs text-ink-faint">মাসিক কিস্তিতে ভাগ হবে</p>
+              <p className="mt-1.5 text-xs text-ink-faint">{t('মাসিক কিস্তিতে ভাগ হবে', 'Split into monthly installments')}</p>
             </div>
 
             <div>
               <label htmlFor="per-installment" className="mb-1.5 block text-sm font-medium text-ink">
-                প্রতি কিস্তি <span className="text-danger">*</span>
+                {t('প্রতি কিস্তি', 'Per installment')} <span className="text-danger">*</span>
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">৳</span>
@@ -215,47 +216,52 @@ export default function AddLoan() {
                 <p className="mt-1.5 text-xs text-danger">{errors.installment}</p>
               ) : (
                 <p className="mt-1.5 text-xs text-ink-faint">
-                  {amountEdited && suggested > 0 ? `পরিমাণ ÷ কিস্তি = ৳${bnDigits(suggested)}` : 'পরিমাণ ÷ কিস্তি — নিজে থেকেই হিসাব হবে'}
+                  {amountEdited && suggested > 0
+                    ? `${t('পরিমাণ ÷ কিস্তি', 'Amount ÷ installments')} = ৳${fmt.digits(suggested)}`
+                    : t('পরিমাণ ÷ কিস্তি — নিজে থেকেই হিসাব হবে', 'Amount ÷ installments — calculated automatically')}
                 </p>
               )}
             </div>
 
             <div className="md:col-span-2">
               <label htmlFor="loan-note" className="mb-1.5 block text-sm font-medium text-ink">
-                নোট (ইচ্ছা হলে)
+                {t('নোট (ইচ্ছা হলে)', 'Note (optional)')}
               </label>
               <textarea
                 id="loan-note"
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="লোনের কারণ বা অন্য কোনো নোট লিখুন…"
+                placeholder={t('লোনের কারণ বা অন্য কোনো নোট লিখুন…', 'Write the reason for the loan or any other note…')}
                 className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
               />
             </div>
           </div>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label="কিস্তি কীভাবে আদায় হবে">
+        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('কিস্তি কীভাবে আদায় হবে', 'How the installment is collected')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <CardIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">কিস্তি কীভাবে আদায় হবে</h2>
+            <h2 className="text-base font-semibold text-ink">{t('কিস্তি কীভাবে আদায় হবে', 'How the installment is collected')}</h2>
           </div>
           <div className="flex items-start gap-3 p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-info-tint text-info">
               <CardIcon size={20} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold leading-snug text-ink">মাসিক বিলে যোগ</p>
+              <p className="text-sm font-semibold leading-snug text-ink">{t('মাসিক বিলে যোগ', 'Add to monthly bill')}</p>
               <p className="mt-0.5 text-xs text-ink-muted">
-                চালু থাকলে কিস্তি প্রতি মাসের ভাড়া বিলে যোগ হবে। বন্ধ করলে আলাদা হিসাব।
+                {t(
+                  'চালু থাকলে কিস্তি প্রতি মাসের ভাড়া বিলে যোগ হবে। বন্ধ করলে আলাদা হিসাব।',
+                  'When on, the installment is added to the rent bill every month. When off, it is kept separately.',
+                )}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={addToBill}
-              aria-label="কিস্তি বিলে যোগ করা চালু বা বন্ধ"
+              aria-label={t('কিস্তি বিলে যোগ করা চালু বা বন্ধ', 'Turn adding the installment to the bill on or off')}
               onClick={() => setAddToBill((value) => !value)}
               className={cn(
                 'relative h-[26px] w-11 shrink-0 rounded-pill transition-colors',
@@ -276,8 +282,14 @@ export default function AddLoan() {
           <InfoIcon className="mt-0.5 shrink-0 text-info" />
           <p className="text-sm text-ink-muted">
             {addToBill
-              ? 'কিস্তি প্রতি মাসের বিলে যোগ হবে — আলাদা করে ধরতে হবে না।'
-              : 'লোন আলাদা লেজারে থাকবে, মাসিক বিলে যোগ হবে না।'}
+              ? t(
+                  'কিস্তি প্রতি মাসের বিলে যোগ হবে — আলাদা করে ধরতে হবে না।',
+                  'The installment is added to the monthly bill — you do not have to track it separately.',
+                )
+              : t(
+                  'লোন আলাদা লেজারে থাকবে, মাসিক বিলে যোগ হবে না।',
+                  'The loan stays in a separate ledger and is not added to the monthly bill.',
+                )}
           </p>
         </div>
 
@@ -292,10 +304,10 @@ export default function AddLoan() {
             to="/loans"
             className="inline-flex w-full items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:flex-1"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Link>
           <Button type="submit" className="w-full sm:flex-1" disabled={saving} leadingIcon={<CardIcon size={18} />}>
-            {saving ? 'সেভ হচ্ছে…' : 'লোন দিন'}
+            {saving ? t('সেভ হচ্ছে…', 'Saving…') : t('লোন দিন', 'Add loan')}
           </Button>
         </div>
       </form>

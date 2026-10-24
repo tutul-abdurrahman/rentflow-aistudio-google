@@ -7,7 +7,7 @@ import Sheet from '../components/Sheet';
 import StatusChip from '../components/StatusChip';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
-import { bnDigits, bnMonth, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import { initials } from '../lib/view';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
@@ -75,6 +75,7 @@ export default function CollectionDueList() {
   const repo = useRepository();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -159,6 +160,21 @@ export default function CollectionDueList() {
 
   const selected = views.find((view) => view.bill.id === selectedId) ?? null;
 
+  /** Status chip copy. বাকি = Remaining, বকেয়া = Due — two different words. */
+  const statusLabel = (status: BillStatus) => {
+    if (status === 'paid') return t('পরিশোধিত', 'Paid');
+    if (status === 'partial') return t('আংশিক', 'Partial');
+    if (status === 'overdue') return t('বকেয়া', 'Due');
+    return t('বাকি', 'Remaining');
+  };
+
+  /**
+   * Payment method copy for the picker. The stored value stays Bangla — it
+   * lands in the ledger entry — so only the on-screen word is translated.
+   */
+  const methodLabel = (option: (typeof METHODS)[number]) =>
+    option === 'বিকাশ' ? t('বিকাশ', 'bKash') : t('নগদ', 'Cash');
+
   const previewBackTo = month ? `/bills/preview?month=${month}` : '/bills/preview';
 
   const openSheet = (view: DueView) => {
@@ -173,7 +189,7 @@ export default function CollectionDueList() {
     if (!selected) return;
     const parsed = Number(amount);
     if (amount === '' || !Number.isFinite(parsed) || parsed <= 0) {
-      setError('আদায়ের পরিমাণ দিন।');
+      setError(t('আদায়ের পরিমাণ দিন।', 'Enter the collection amount.'));
       return;
     }
     setBusy(true);
@@ -189,7 +205,7 @@ export default function CollectionDueList() {
         state: { billId: selected.bill.id, amount: parsed, method },
       });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'আদায় লেখা যায়নি');
+      setError(caught instanceof Error ? caught.message : t('আদায় লেখা যায়নি', 'Could not record the collection'));
       setBusy(false);
     }
   };
@@ -197,8 +213,8 @@ export default function CollectionDueList() {
   if (loading || !property) {
     return (
       <div className="mx-auto w-full max-w-3xl">
-        <PageHeader title="কালেকশন" subtitle="লোড হচ্ছে…" backTo={previewBackTo} />
-        <div aria-busy="true" aria-label="লোড হচ্ছে">
+        <PageHeader title={t('কালেকশন', 'Collection')} subtitle={t('লোড হচ্ছে…', 'Loading…')} backTo={previewBackTo} />
+        <div aria-busy="true" aria-label={t('লোড হচ্ছে', 'Loading')}>
           <div className="mt-3 rounded-card border border-border bg-surface-raised px-5 py-4" aria-hidden="true">
             <div className="grid grid-cols-3 gap-3">
               <div className="skeleton h-3 w-20" />
@@ -233,51 +249,56 @@ export default function CollectionDueList() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title={`কালেকশন — ${bnMonth(month)}`}
+        title={`${t('কালেকশন', 'Collection')} — ${fmt.month(month)}`}
         subtitle={property.name}
         backTo={previewBackTo}
       />
       <p className="mt-2 text-xs text-ink-faint">
-        টাকা এলে লেজারে লিখুন। নতুন রিসিট প্রিন্ট করবেন না — কাগজ আগেই গেছে।
+        {t(
+          'টাকা এলে লেজারে লিখুন। নতুন রিসিট প্রিন্ট করবেন না — কাগজ আগেই গেছে।',
+          'When money comes in, write it in the ledger. Do not print a new receipt — the slip has already been issued.',
+        )}
       </p>
 
       <section
         className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
-        aria-label="কালেকশনের সারসংক্ষেপ"
+        aria-label={t('কালেকশনের সারসংক্ষেপ', 'Collection summary')}
       >
         <div className="grid grid-cols-3 divide-x divide-border">
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">মোট বিল</p>
+            <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
             <p className="mt-1 text-lg leading-none font-bold text-ink sm:text-xl">
-              {bnTaka(billed)}
+              {fmt.taka(billed)}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">আদায় হয়েছে</p>
+            <p className="text-xs text-ink-faint">{t('আদায় হয়েছে', 'Collected')}</p>
             <p className="mt-1 text-lg leading-none font-bold text-success sm:text-xl">
-              {bnTaka(collected)}
+              {fmt.taka(collected)}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">নিট বাকি</p>
+            <p className="text-xs text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
             <p className="mt-1 text-lg leading-none font-bold text-warning sm:text-xl">
-              {bnTaka(remaining)}
+              {fmt.taka(remaining)}
             </p>
           </div>
         </div>
         <div className="flex items-center justify-between border-t border-border bg-surface-soft px-4 py-2 text-xs text-ink-muted">
-          <span>এই মাসের বিলের {bnDigits(percent)}% আদায়</span>
           <span>
-            {bnDigits(openCount)} জনের বাকি · {bnDigits(paidCount)} জন পরিশোধিত
+            {`${t('এই মাসের বিলের', 'This month’s bills')} ${fmt.digits(percent)}% ${t('আদায়', 'collected')}`}
+          </span>
+          <span>
+            {`${fmt.digits(openCount)} ${t('জনের বাকি', 'still due')} · ${fmt.digits(paidCount)} ${t('জন পরিশোধিত', 'paid')}`}
           </span>
         </div>
       </section>
 
-      <section className="mt-4" aria-label="বকেয়া রেন্টিদের তালিকা">
+      <section className="mt-4" aria-label={t('বকেয়া রেন্টিদের তালিকা', 'List of tenants with dues')}>
         <div className="divide-y divide-border rounded-card border border-border bg-surface-raised">
           {views.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-ink-muted">
-              এই মাসে কোনো বিল নেই।
+              {t('এই মাসে কোনো বিল নেই।', 'No bills this month.')}
             </p>
           ) : (
             views.map((view) => {
@@ -290,12 +311,12 @@ export default function CollectionDueList() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{view.tenantName}</p>
                     <p className="text-xs text-ink-muted">
-                      রুম {bnDigits(view.roomNumber)} ·{' '}
+                      {`${t('রুম', 'Room')} ${fmt.digits(view.roomNumber)} · `}
                       {view.status === 'overdue'
-                        ? `আগের বাকি সহ মোট ${bnTaka(view.total)}`
+                        ? `${t('আগের বাকি সহ মোট', 'Total with previous due')} ${fmt.taka(view.total)}`
                         : view.status === 'partial'
-                          ? `মোট ${bnTaka(view.total)} · ${bnTaka(view.paid)} আদায়`
-                          : `মোট ${bnTaka(view.total)}`}
+                          ? `${t('মোট', 'Total')} ${fmt.taka(view.total)} · ${fmt.taka(view.paid)} ${t('আদায়', 'collected')}`
+                          : `${t('মোট', 'Total')} ${fmt.taka(view.total)}`}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
@@ -305,9 +326,13 @@ export default function CollectionDueList() {
                         isPaid ? 'text-success' : view.status === 'overdue' ? 'text-danger' : 'text-ink',
                       )}
                     >
-                      {bnTaka(view.due)}
+                      {fmt.taka(view.due)}
                     </p>
-                    <StatusChip variant={view.status} className="mt-0.5" />
+                    <StatusChip
+                      variant={view.status}
+                      label={statusLabel(view.status)}
+                      className="mt-0.5"
+                    />
                   </div>
                   <button
                     type="button"
@@ -321,7 +346,7 @@ export default function CollectionDueList() {
                     )}
                   >
                     {isPaid ? <CheckIcon /> : <BanknoteIcon />}
-                    আদায়
+                    {t('আদায়', 'Collect')}
                   </button>
                 </div>
               );
@@ -333,7 +358,7 @@ export default function CollectionDueList() {
       <Sheet
         open={selected !== null}
         onClose={() => setSelectedId(null)}
-        ariaLabel="আদায় নিশ্চিত করুন"
+        ariaLabel={t('আদায় নিশ্চিত করুন', 'Confirm collection')}
       >
         {selected ? (
           <>
@@ -343,17 +368,17 @@ export default function CollectionDueList() {
               </span>
               <div className="min-w-0">
                 <h2 className="text-lg font-semibold text-ink">
-                  {bnTaka(selected.due)} আদায় নিশ্চিত করুন
+                  {`${fmt.taka(selected.due)} ${t('আদায় নিশ্চিত করুন', 'to be collected')}`}
                 </h2>
                 <p className="text-sm text-ink-muted">
-                  রুম {bnDigits(selected.roomNumber)} · {selected.tenantName} · {bnMonth(month)}
+                  {`${t('রুম', 'Room')} ${fmt.digits(selected.roomNumber)} · ${selected.tenantName} · ${fmt.month(month)}`}
                 </p>
               </div>
             </div>
 
             <div className="mt-4">
               <label htmlFor="sheet-amount" className="mb-1.5 block text-sm font-medium text-ink">
-                আদায়ের পরিমাণ
+                {t('আদায়ের পরিমাণ', 'Collection amount')}
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">
@@ -370,7 +395,7 @@ export default function CollectionDueList() {
               </div>
             </div>
 
-            <p className="mt-4 text-sm font-medium text-ink">আদায়ের মাধ্যম</p>
+            <p className="mt-4 text-sm font-medium text-ink">{t('আদায়ের মাধ্যম', 'Payment method')}</p>
             <div className="mt-2 grid grid-cols-2 gap-3">
               {METHODS.map((option) => {
                 const isSelected = method === option;
@@ -395,7 +420,7 @@ export default function CollectionDueList() {
                           : 'border-border-strong bg-transparent',
                       )}
                     />
-                    {option}
+                    {methodLabel(option)}
                   </button>
                 );
               })}
@@ -403,14 +428,14 @@ export default function CollectionDueList() {
 
             <div className="mt-4">
               <label htmlFor="sheet-note" className="mb-1.5 block text-sm font-medium text-ink">
-                নোট (ইচ্ছা হলে)
+                {t('নোট (ইচ্ছা হলে)', 'Note (optional)')}
               </label>
               <input
                 id="sheet-note"
                 type="text"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="যেমন: বিকাশে পাঠিয়েছে"
+                placeholder={t('যেমন: বিকাশে পাঠিয়েছে', 'e.g. Sent via bKash')}
                 className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
               />
             </div>
@@ -423,7 +448,7 @@ export default function CollectionDueList() {
                 className="flex-1"
                 onClick={() => setSelectedId(null)}
               >
-                বাতিল
+                {t('বাতিল', 'Cancel')}
               </Button>
               <Button
                 className="flex-1"
@@ -431,7 +456,7 @@ export default function CollectionDueList() {
                 disabled={busy}
                 leadingIcon={<CheckIcon />}
               >
-                আদায় নিশ্চিত করুন
+                {t('আদায় নিশ্চিত করুন', 'Confirm collection')}
               </Button>
             </div>
           </>
