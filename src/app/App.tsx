@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AppShell, BareShell } from '../components/AppShell';
+import { I18nProvider } from '../lib/i18n';
 import { routes } from './routes';
 import { RepositoryProvider } from './repository';
 import AuthGuard from './AuthGuard';
@@ -54,37 +55,41 @@ const guardedBareRoutes = bareRoutes.filter((route) => !PUBLIC_BARE_PATHS.has(ro
 
 export default function App() {
   return (
-    <RepositoryProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route
-            element={
-              <AuthGuard>
-                <AppLayout />
-              </AuthGuard>
-            }
-          >
-            {appRoutes.map(({ path, Component }) => (
-              <Route key={path} path={path} element={<Component />} />
-            ))}
-          </Route>
+    // I18nProvider sits above the router so EVERY route — the bare print
+    // routes included — renders in the selected language.
+    <I18nProvider>
+      <RepositoryProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route
+              element={
+                <AuthGuard>
+                  <AppLayout />
+                </AuthGuard>
+              }
+            >
+              {appRoutes.map(({ path, Component }) => (
+                <Route key={path} path={path} element={<Component />} />
+              ))}
+            </Route>
 
-          <Route element={<BareLayout />}>
-            {publicBareRoutes.map(({ path, Component }) => (
-              <Route key={path} path={path} element={<Component />} />
-            ))}
-          </Route>
+            <Route element={<BareLayout />}>
+              {publicBareRoutes.map(({ path, Component }) => (
+                <Route key={path} path={path} element={<Component />} />
+              ))}
+            </Route>
 
-          <Route element={<GuardedBareLayout />}>
-            {guardedBareRoutes.map(({ path, Component }) => (
-              <Route key={path} path={path} element={<Component />} />
-            ))}
-          </Route>
+            <Route element={<GuardedBareLayout />}>
+              {guardedBareRoutes.map(({ path, Component }) => (
+                <Route key={path} path={path} element={<Component />} />
+              ))}
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </RepositoryProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </RepositoryProvider>
+    </I18nProvider>
   );
 }
 
