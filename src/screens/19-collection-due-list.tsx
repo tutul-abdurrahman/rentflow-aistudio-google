@@ -18,6 +18,11 @@ import type { Bill, Property, Room, Tenant } from '../lib/types';
  * anywhere on this flow (handoff §10/§14).
  */
 
+/**
+ * The domain BillStatus ('due' | 'partial' | 'paid') plus 'overdue' — a bill
+ * that carries a previous due. All four are StatusChip variants, so the chip
+ * always has a label and a variant for the state it shows.
+ */
 type BillStatus = 'due' | 'partial' | 'paid' | 'overdue';
 
 interface DueView {
@@ -159,14 +164,6 @@ export default function CollectionDueList() {
   const paidCount = views.length - openCount;
 
   const selected = views.find((view) => view.bill.id === selectedId) ?? null;
-
-  /** Status chip copy. বাকি = Remaining, বকেয়া = Due — two different words. */
-  const statusLabel = (status: BillStatus) => {
-    if (status === 'paid') return t('পরিশোধিত', 'Paid');
-    if (status === 'partial') return t('আংশিক', 'Partial');
-    if (status === 'overdue') return t('বকেয়া', 'Due');
-    return t('বাকি', 'Remaining');
-  };
 
   /**
    * Payment method copy for the picker. The stored value stays Bangla — it
@@ -330,7 +327,6 @@ export default function CollectionDueList() {
                     </p>
                     <StatusChip
                       variant={view.status}
-                      label={statusLabel(view.status)}
                       className="mt-0.5"
                     />
                   </div>

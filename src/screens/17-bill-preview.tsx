@@ -8,6 +8,7 @@ import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
 import { useI18n } from '../lib/i18n';
+import { adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
 import type { Bill, BillLine, Loan, Property, Room, Tenant } from '../lib/types';
 
@@ -226,9 +227,19 @@ export default function BillPreview() {
     return parts.join(' + ');
   };
 
-  /** The owner's own adjustment text is data — only the engine's fallback label is translated. */
-  const adjustmentLabel = (line: BillLine): string =>
-    line.detail ?? (line.label === 'সমন্বয়' ? t('সমন্বয়', 'Adjustment') : line.label);
+  /**
+   * The adjustment TYPE name stored in the line detail (screen 18 → the
+   * ledger). It is data — the English name is resolved for display through the
+   * one shared table in src/lib/i18n/common.ts; an unknown detail (the owner's
+   * own text) passes through unchanged. The engine's own fallback label is
+   * translated here.
+   */
+  const adjustmentLabel = (line: BillLine): string => {
+    if (line.detail === undefined || line.detail === null) {
+      return line.label === 'সমন্বয়' ? t('সমন্বয়', 'Adjustment') : line.label;
+    }
+    return adjustmentTypeLabel(lang, line.detail);
+  };
 
   if (loading || !property) {
     return (

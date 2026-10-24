@@ -26,7 +26,18 @@ const TH_CLASS =
 const TD_CLASS =
   'border-b border-border px-3 py-2.5 text-right whitespace-nowrap'
 
-const STATUS_VARIANT = { paid: 'paid', partial: 'partial', due: 'due' } as const
+/**
+ * Every bill status the chip can show. `BillStatus` (src/lib/types.ts) is
+ * 'due' | 'partial' | 'paid'; 'overdue' is the app's fourth state (a bill
+ * that carries a previous due), so the map covers all four and no row can
+ * ever render without a variant.
+ */
+const STATUS_VARIANT = {
+  paid: 'paid',
+  partial: 'partial',
+  due: 'due',
+  overdue: 'overdue',
+} as const
 
 function HomeFilterIcon() {
   return (
@@ -179,13 +190,6 @@ export default function MonthlySummaryLedger() {
 
   /** 7.5 → '৳৭.৫' (the number formatter rounds, so rates need their own) */
   const rate = (value: number): string => `৳${fmt.digits(String(value))}`
-
-  /** Status chip copy. বাকি = Remaining, বকেয়া = Due — two different words. */
-  const statusLabel = (status: keyof typeof STATUS_VARIANT) => {
-    if (status === 'paid') return t('পরিশোধিত', 'Paid')
-    if (status === 'partial') return t('আংশিক', 'Partial')
-    return t('বাকি', 'Remaining')
-  }
 
   return (
     <>
@@ -345,7 +349,7 @@ export default function MonthlySummaryLedger() {
             <thead>
               <tr>
                 <th className={`${TH_CLASS} sticky left-0 z-10 text-ink`}>
-                  {t('রুম · রেন্টি', 'Room · Rent')}
+                  {t('রুম · রেন্টি', 'Room · Tenant')}
                 </th>
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
                   {t('বিদ্যুৎ ও পানি', 'Electricity & water')}
@@ -423,7 +427,7 @@ export default function MonthlySummaryLedger() {
                       {fmt.taka(row.utilitiesTotal)}
                     </td>
                     <td className={`${TD_CLASS} text-ink-muted`}>
-                      {fmt.taka(row.wasteFee)}
+                      {rate(row.wasteFee)}
                     </td>
                     <td className={`${TD_CLASS} text-ink`}>
                       {fmt.taka(row.rent)}
@@ -454,10 +458,7 @@ export default function MonthlySummaryLedger() {
                       {fmt.taka(row.paid)}
                     </td>
                     <td className={`${TD_CLASS} text-right`}>
-                      <StatusChip
-                        variant={STATUS_VARIANT[row.status]}
-                        label={statusLabel(row.status)}
-                      />
+                      <StatusChip variant={STATUS_VARIANT[row.status]} />
                     </td>
                   </tr>
                 ))
