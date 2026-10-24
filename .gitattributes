@@ -1,0 +1,6 @@
+# Normalise line endings for everyone.
+#
+# The index already stores LF; without this rule a Windows checkout (with
+# core.autocrlf=true) turns every file into CRLF and the diffs stop being
+# readable. With it, Windows and Linux checkouts are byte-identical.
+* text=auto eol=lf
