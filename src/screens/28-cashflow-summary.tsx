@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRepository } from '../app/repository'
-import { bnDigits, bnMonth, bnTaka } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import type { CashflowRow, MonthlyLedgerRow } from '../lib/types'
 
 /**
@@ -20,6 +20,28 @@ const CHART_TOP = 8
 const CHART_HEIGHT = CHART_BASELINE - CHART_TOP // 198
 const BAR_WIDTH = 24
 const GROUP_STEP = 84
+
+/**
+ * Category labels. `FinanceEntry.category` is stored as the Bangla label (the
+ * repository writes 'লোন' for the loan auto-rows), so this map only decides
+ * what the owner READS. A category nobody recognises — one the owner typed —
+ * passes through untouched.
+ */
+const CATEGORY_LABELS: Record<string, string> = {
+  'ভাড়া': 'Rent',
+  'ভাড়া আদায়': 'Rent collection',
+  'পার্কিং': 'Parking',
+  'পেনাল্টি': 'Penalty',
+  'সার্ভিস চার্জ': 'Service charge',
+  'মেরামত': 'Repair',
+  'বিদ্যুৎ বিল': 'Electricity bill',
+  'ইউটিলিটি বিল': 'Utility bill',
+  'ওয়েস্ট': 'Waste',
+  'স্টাফ বেতন': 'Staff salary',
+  'অন্যান্য': 'Other',
+  'লোন': 'Loan',
+  'লোন কিস্তি': 'Loan installment',
+}
 
 function lastMonths(month: string, count: number): string[] {
   const [year, monthNumber] = month.split('-').map(Number)
@@ -76,6 +98,7 @@ interface ChartProps {
 }
 
 function CashflowChart({ rows, activeMonth }: ChartProps) {
+  const { t, fmt } = useI18n()
   const peak = rows.reduce(
     (max, row) => Math.max(max, row.income, row.expenses),
     0,
@@ -90,7 +113,10 @@ function CashflowChart({ rows, activeMonth }: ChartProps) {
       className="mt-3 w-full"
       viewBox="0 0 560 232"
       role="img"
-      aria-label="গত ছয় মাসের প্রতি মাসের আয়-ব্যয়ের গ্রুপড কলাম চার্ট"
+      aria-label={t(
+        'গত ছয় মাসের প্রতি মাসের আয়-ব্যয়ের গ্রুপড কলাম চার্ট',
+        'Grouped column chart of monthly income and expense over the last six months',
+      )}
     >
       {guideY.map((y, index) => (
         <line
@@ -119,7 +145,7 @@ function CashflowChart({ rows, activeMonth }: ChartProps) {
           y={guideY[index] + 12}
           textAnchor="end"
         >
-          {bnTaka(Math.round(value))}
+          {fmt.taka(Math.round(value))}
         </text>
       ))}
       <text
@@ -128,7 +154,7 @@ function CashflowChart({ rows, activeMonth }: ChartProps) {
         y={CHART_BASELINE + 4}
         textAnchor="end"
       >
-        ৳০
+        {fmt.taka(0)}
       </text>
 
       {rows.map((row, index) => {
@@ -167,8 +193,8 @@ function CashflowChart({ rows, activeMonth }: ChartProps) {
               textAnchor="middle"
             >
               {row.month === activeMonth
-                ? bnMonth(row.month)
-                : bnMonth(row.month).split(' ')[0]}
+                ? fmt.month(row.month)
+                : fmt.month(row.month).split(' ')[0]}
             </text>
           </g>
         )
@@ -179,6 +205,7 @@ function CashflowChart({ rows, activeMonth }: ChartProps) {
 
 export default function CashflowSummary() {
   const repo = useRepository()
+  const { t, fmt } = useI18n()
 
   const [loading, setLoading] = useState(true)
   const [month, setMonth] = useState('')
@@ -247,13 +274,24 @@ export default function CashflowSummary() {
   const adjustmentTotal = ledger.reduce((sum, row) => sum + row.adjustments, 0)
   const secondaryTotal = billed - rentTotal
 
-  const dash = (value: number) => (loading ? '—' : bnTaka(value))
+  const dash = (value: number) => (loading ? '—' : fmt.taka(value))
+
+  /** The stored category stays Bangla — only the label the owner reads changes. */
+  const categoryLabel = (category: string): string =>
+    t(category, CATEGORY_LABELS[category] ?? category)
+
+  const secondaryBn = `বিদ্যুৎ+পানি ${fmt.taka(utilitiesTotal)} · ওয়েস্ট ${fmt.taka(wasteTotal)} · লোন ${fmt.taka(loanTotal)} · আগের বাকি ${fmt.taka(prevDueTotal)}${
+    adjustmentTotal !== 0 ? ` · সমন্বয় ${fmt.taka(adjustmentTotal)}` : ''
+  }`
+  const secondaryEn = `Electricity + water ${fmt.taka(utilitiesTotal)} · Waste ${fmt.taka(wasteTotal)} · Loan ${fmt.taka(loanTotal)} · Previous due ${fmt.taka(prevDueTotal)}${
+    adjustmentTotal !== 0 ? ` · Adjustment ${fmt.taka(adjustmentTotal)}` : ''
+  }`
 
   return (
     <>
       <header className="pt-5 lg:flex lg:items-start lg:justify-between lg:pt-8">
         <div className="flex items-start gap-2.5">
-          <Link to="/finance" className={BACK_CLASS} aria-label="পেছনে যান">
+          <Link to="/finance" className={BACK_CLASS} aria-label={t('পেছনে যান', 'Go back')}>
             <svg
               width="22"
               height="22"
@@ -269,7 +307,7 @@ export default function CashflowSummary() {
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-ink">ক্যাশফ্লো</h1>
+            <h1 className="text-xl font-bold text-ink">{t('ক্যাশফ্লো', 'Cashflow')}</h1>
             <p className="mt-0.5 text-sm text-ink-muted">{propertyName}</p>
           </div>
         </div>
@@ -277,13 +315,13 @@ export default function CashflowSummary() {
         <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-0 lg:shrink-0">
           <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold text-ink">
             <CalendarIcon />
-            {month ? bnMonth(month) : '—'}
+            {month ? fmt.month(month) : '—'}
           </span>
           <Link
             to="/finance"
             className="inline-flex items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-4 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
-            আয়-ব্যয়
+            {t('আয়-ব্যয়', 'Income & expense')}
           </Link>
         </div>
       </header>
@@ -293,40 +331,47 @@ export default function CashflowSummary() {
         className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-4 md:gap-4"
         aria-label={
           month
-            ? `${bnMonth(month)} ক্যাশফ্লো সারসংক্ষেপ`
-            : 'ক্যাশফ্লো সারসংক্ষেপ'
+            ? t(
+                `${fmt.month(month)} ক্যাশফ্লো সারসংক্ষেপ`,
+                `${fmt.month(month)} cashflow summary`,
+              )
+            : t('ক্যাশফ্লো সারসংক্ষেপ', 'Cashflow summary')
         }
       >
         <div className="rounded-card border border-border bg-surface-raised p-4">
-          <p className="text-sm text-ink-faint">এই মাসের আয়</p>
+          <p className="text-sm text-ink-faint">{t('এই মাসের আয়', 'Income this month')}</p>
           <p className="mt-2 text-2xl font-bold leading-none text-ink">
             {dash(income)}
           </p>
           <p className="mt-2 text-xs text-success">
-            ভাড়া আদায় + অন্যান্য আয়
+            {t('ভাড়া আদায় + অন্যান্য আয়', 'Rent collection + other income')}
           </p>
         </div>
         <div className="rounded-card border border-border bg-surface-raised p-4">
-          <p className="text-sm text-ink-faint">এই মাসের ব্যয়</p>
+          <p className="text-sm text-ink-faint">{t('এই মাসের ব্যয়', 'Expense this month')}</p>
           <p className="mt-2 text-2xl font-bold leading-none text-ink">
             {dash(expenses)}
           </p>
-          <p className="mt-2 text-xs text-ink-muted">বিল + মেরামত + বেতন</p>
+          <p className="mt-2 text-xs text-ink-muted">
+            {t('বিল + মেরামত + বেতন', 'Bills + repairs + salary')}
+          </p>
         </div>
         <div className="rounded-card border border-primary bg-primary-tint p-4">
-          <p className="text-sm font-medium text-ink">নিট ক্যাশফ্লো</p>
+          <p className="text-sm font-medium text-ink">{t('নিট ক্যাশফ্লো', 'Net cashflow')}</p>
           <p className="mt-2 text-2xl font-bold leading-none text-ink">
-            {loading ? '—' : `${net < 0 ? '−' : '+'}${bnTaka(Math.abs(net))}`}
+            {loading ? '—' : `${net < 0 ? '−' : '+'}${fmt.taka(Math.abs(net))}`}
           </p>
-          <p className="mt-2 text-xs text-success">আয় − ব্যয়</p>
+          <p className="mt-2 text-xs text-success">{t('আয় − ব্যয়', 'Income − expense')}</p>
         </div>
         <div className="rounded-card border border-border bg-surface-raised p-4">
-          <p className="text-sm text-ink-faint">এই মাসের আদায়ের হার</p>
+          <p className="text-sm text-ink-faint">
+            {t('এই মাসের আদায়ের হার', 'Collection rate this month')}
+          </p>
           <p className="mt-2 text-2xl font-bold leading-none text-ink">
-            {loading ? '—' : `${bnDigits(rate)}%`}
+            {loading ? '—' : `${fmt.digits(rate)}%`}
           </p>
           <p className="mt-2 text-xs text-ink-muted">
-            {bnTaka(collected)} আদায় হয়েছে
+            {t(`${fmt.taka(collected)} আদায় হয়েছে`, `${fmt.taka(collected)} collected`)}
           </p>
         </div>
       </section>
@@ -335,11 +380,11 @@ export default function CashflowSummary() {
       <div className="md:mt-4 md:grid md:grid-cols-3 md:gap-4">
         <section
           className="mt-3 rounded-card border border-border bg-surface-raised p-4 md:col-span-2 md:mt-0"
-          aria-label="গত ৬ মাসের আয়-ব্যয় চার্ট"
+          aria-label={t('গত ৬ মাসের আয়-ব্যয় চার্ট', 'Income & expense chart for the last 6 months')}
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-ink">
-              আয়-ব্যয় (গত ৬ মাস)
+              {t('আয়-ব্যয় (গত ৬ মাস)', 'Income & expense (last 6 months)')}
             </h2>
             <div className="flex shrink-0 items-center gap-4">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
@@ -347,14 +392,14 @@ export default function CashflowSummary() {
                   className="h-2.5 w-2.5 rounded-full bg-primary"
                   aria-hidden="true"
                 />
-                আয়
+                {t('আয়', 'Income')}
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
                 <span
                   className="h-2.5 w-2.5 rounded-full bg-info"
                   aria-hidden="true"
                 />
-                ব্যয়
+                {t('ব্যয়', 'Expense')}
               </span>
             </div>
           </div>
@@ -371,24 +416,30 @@ export default function CashflowSummary() {
 
         <section
           className="mt-4 rounded-card border border-border bg-surface-raised p-4 md:mt-0"
-          aria-label="নিট ক্যাশফ্লো সূত্র"
+          aria-label={t('নিট ক্যাশফ্লো সূত্র', 'Net cashflow formula')}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-tint text-primary">
             <FormulaIcon />
           </span>
-          <h2 className="mt-3 text-base font-semibold text-ink">সূত্র</h2>
+          <h2 className="mt-3 text-base font-semibold text-ink">{t('সূত্র', 'Formula')}</h2>
           <p className="mt-1.5 text-sm font-bold text-ink">
-            নিট ক্যাশফ্লো = মোট আয় − মোট ব্যয়
+            {t(
+              'নিট ক্যাশফ্লো = মোট আয় − মোট ব্যয়',
+              'Net cashflow = total income − total expense',
+            )}
           </p>
           <p className="mt-2 text-sm text-ink-muted">
-            {bnTaka(income)} − {bnTaka(expenses)} ={' '}
+            {fmt.taka(income)} − {fmt.taka(expenses)} ={' '}
             <span className="font-bold text-success">
               {net < 0 ? '−' : '+'}
-              {bnTaka(Math.abs(net))}
+              {fmt.taka(Math.abs(net))}
             </span>
           </p>
           <p className="mt-3 border-t border-border pt-3 text-xs text-ink-faint">
-            এক মাসে হাতে থাকা টাকার হিসাব — আয় থেকে সব ব্যয় বাদ দিলে যা থাকে।
+            {t(
+              'এক মাসে হাতে থাকা টাকার হিসাব — আয় থেকে সব ব্যয় বাদ দিলে যা থাকে।',
+              'What stays in hand for the month — total income minus every expense.',
+            )}
           </p>
         </section>
       </div>
@@ -397,66 +448,68 @@ export default function CashflowSummary() {
       <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:gap-4">
         <section
           className="mt-4 rounded-card border border-border bg-surface-raised p-4 md:mt-0"
-          aria-label="আয়ের খাত"
+          aria-label={t('আয়ের খাত', 'Income breakdown')}
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink">আয়ের খাত</h2>
+            <h2 className="text-base font-semibold text-ink">
+              {t('আয়ের খাত', 'Income breakdown')}
+            </h2>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
               <span
                 className="h-2.5 w-2.5 rounded-full bg-success"
                 aria-hidden="true"
               />
-              আয়
+              {t('আয়', 'Income')}
             </span>
           </div>
           <div className="mt-3 space-y-2.5">
             <div className="flex items-baseline justify-between text-sm">
-              <span className="text-ink-muted">মূল ভাড়া</span>
+              <span className="text-ink-muted">{t('মূল ভাড়া', 'Base rent')}</span>
               <span className="font-semibold text-ink">
-                {bnTaka(rentTotal)}
+                {fmt.taka(rentTotal)}
               </span>
             </div>
             <div>
               <div className="flex items-baseline justify-between text-sm">
-                <span className="text-ink-muted">অন্যান্য</span>
+                <span className="text-ink-muted">{t('অন্যান্য', 'Other')}</span>
                 <span className="font-semibold text-ink">
-                  {bnTaka(secondaryTotal)}
+                  {fmt.taka(secondaryTotal)}
                 </span>
               </div>
               <p className="mt-1 text-xs text-ink-faint">
-                বিদ্যুৎ+পানি {bnTaka(utilitiesTotal)} · ওয়েস্ট{' '}
-                {bnTaka(wasteTotal)} · লোন {bnTaka(loanTotal)} · আগের বাকি{' '}
-                {bnTaka(prevDueTotal)}
-                {adjustmentTotal !== 0
-                  ? ` · সমন্বয় ${bnTaka(adjustmentTotal)}`
-                  : ''}
+                {t(secondaryBn, secondaryEn)}
               </p>
             </div>
             <div className="flex items-baseline justify-between border-t-2 border-border-strong pt-2.5 text-sm font-bold text-ink">
-              <span>মোট আয়</span>
-              <span className="text-base text-success">{bnTaka(billed)}</span>
+              <span>{t('মোট আয়', 'Total income')}</span>
+              <span className="text-base text-success">{fmt.taka(billed)}</span>
             </div>
           </div>
         </section>
 
         <section
           className="mt-4 rounded-card border border-border bg-surface-raised p-4 md:mt-0"
-          aria-label="ব্যয়ের খাত"
+          aria-label={t('ব্যয়ের খাত', 'Expense breakdown')}
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink">ব্যয়ের খাত</h2>
+            <h2 className="text-base font-semibold text-ink">
+              {t('ব্যয়ের খাত', 'Expense breakdown')}
+            </h2>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-danger">
               <span
                 className="h-2.5 w-2.5 rounded-full bg-danger"
                 aria-hidden="true"
               />
-              ব্যয়
+              {t('ব্যয়', 'Expense')}
             </span>
           </div>
           <div className="mt-3 space-y-2.5">
             {expenseByCategory.length === 0 ? (
               <p className="text-sm text-ink-faint">
-                এই মাসে কোনো ব্যয় যোগ করা হয়নি।
+                {t(
+                  'এই মাসে কোনো ব্যয় যোগ করা হয়নি।',
+                  'No expense has been added for this month.',
+                )}
               </p>
             ) : (
               expenseByCategory.map((row) => (
@@ -464,16 +517,16 @@ export default function CashflowSummary() {
                   key={row.category}
                   className="flex items-baseline justify-between text-sm"
                 >
-                  <span className="text-ink-muted">{row.category}</span>
+                  <span className="text-ink-muted">{categoryLabel(row.category)}</span>
                   <span className="font-semibold text-ink">
-                    {bnTaka(row.amount)}
+                    {fmt.taka(row.amount)}
                   </span>
                 </div>
               ))
             )}
             <div className="flex items-baseline justify-between border-t-2 border-border-strong pt-2.5 text-sm font-bold text-ink">
-              <span>মোট ব্যয়</span>
-              <span className="text-base">{bnTaka(expenses)}</span>
+              <span>{t('মোট ব্যয়', 'Total expense')}</span>
+              <span className="text-base">{fmt.taka(expenses)}</span>
             </div>
           </div>
         </section>

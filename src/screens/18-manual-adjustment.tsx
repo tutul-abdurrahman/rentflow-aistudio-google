@@ -6,7 +6,7 @@ import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
 import { cn } from '../lib/cn';
-import { bnDigits, bnMonth, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import type { Adjustment, Bill, Property, Room, Tenant } from '../lib/types';
 
@@ -23,11 +23,29 @@ import type { Adjustment, Bill, Property, Room, Tenant } from '../lib/types';
 
 type AdjustmentType = 'units' | 'charge' | 'prev_due';
 
+/**
+ * The stored adjustment label — repository.adjustBill() writes it into the
+ * bill line `detail`, so it stays Bangla and is NEVER rewritten. The English
+ * name below is only what the owner reads on screen.
+ */
 const TYPE_LABELS: Record<AdjustmentType, string> = {
   units: 'অতিরিক্ত ইউনিট',
   charge: 'এককালীন চার্জ',
   prev_due: 'আগের বাকি',
 };
+
+/** Screen name of each adjustment type — the stored label stays Bangla. */
+const TYPE_LABELS_EN: Record<AdjustmentType, string> = {
+  units: 'Extra units',
+  charge: 'One-time charge',
+  prev_due: 'Previous due',
+};
+
+/** A message kept in both languages, so a language switch keeps it in sync. */
+interface Message {
+  bn: string;
+  en: string;
+}
 
 function PlusIcon() {
   return (
@@ -90,11 +108,12 @@ const initials = (name: string): string => name.trim().slice(0, 2);
 
 export default function ManualAdjustment() {
   const repo = useRepository();
+  const { t, fmt } = useI18n();
   const [searchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Message | null>(null);
 
   const [month, setMonth] = useState('');
   const [property, setProperty] = useState<Property | null>(null);
@@ -190,24 +209,32 @@ export default function ManualAdjustment() {
     setNote('');
   };
 
+  /** The stored label is one of the three type labels; anything else is data. */
+  const typeLabel = (label: string): string => {
+    const found = (Object.keys(TYPE_LABELS) as AdjustmentType[]).find(
+      (key) => TYPE_LABELS[key] === label,
+    );
+    return found ? t(TYPE_LABELS[found], TYPE_LABELS_EN[found]) : label;
+  };
+
   const onSubmit = async () => {
     setError(null);
     if (!roomId) {
-      setError('রুম বাছাই করুন।');
+      setError({ bn: 'রুম বাছাই করুন।', en: 'Select a room.' });
       return;
     }
     if (amount === 0) {
       setError(
         type === 'units'
-          ? 'ইউনিট সংখ্যা দিন।'
+          ? { bn: 'ইউনিট সংখ্যা দিন।', en: 'Enter the number of units.' }
           : type === 'prev_due'
-            ? 'আগের বাকির পরিমাণ দিন।'
-            : 'চার্জের পরিমাণ দিন।',
+            ? { bn: 'আগের বাকির পরিমাণ দিন।', en: 'Enter the previous due amount.' }
+            : { bn: 'চার্জের পরিমাণ দিন।', en: 'Enter the charge amount.' },
       );
       return;
     }
     if (!note.trim()) {
-      setError('নোট লিখুন।');
+      setError({ bn: 'নোট লিখুন।', en: 'Write a note.' });
       return;
     }
     setBusy(true);
@@ -225,7 +252,11 @@ export default function ManualAdjustment() {
       setAdjustments(await repo.listAdjustments(month));
       resetInputs();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'যোগ করা যায়নি');
+      setError(
+        caught instanceof Error
+          ? { bn: caught.message, en: caught.message }
+          : { bn: 'যোগ করা যায়নি', en: 'Could not add' },
+      );
     } finally {
       setBusy(false);
     }
@@ -233,19 +264,30 @@ export default function ManualAdjustment() {
 
   const unitsHelper =
     units !== '' && Number.isFinite(unitsNumber)
-      ? `${bnDigits(units)} ইউনিট × ৳${bnDigits(rate)} = ${bnTaka(amount)} — সংখ্যা বদলালে টাকা নিজে নিজে হিসাব হবে`
-      : 'সংখ্যা বদলালে টাকা নিজে নিজে হিসাব হবে';
+      ? t(
+          `${fmt.digits(units)} ইউনিট × ৳${fmt.digits(rate)} = ${fmt.taka(amount)} — সংখ্যা বদলালে টাকা নিজে নিজে হিসাব হবে`,
+          `${fmt.digits(units)} units × ৳${fmt.digits(rate)} = ${fmt.taka(amount)} — the amount updates as you change the number`,
+        )
+      : t(
+          'সংখ্যা বদলালে টাকা নিজে নিজে হিসাব হবে',
+          'The amount updates as you change the number',
+        );
 
   const previewBackTo = month ? `/bills/preview?month=${month}` : '/bills/preview';
 
   if (loading || !property) {
     return (
       <>
-        <PageHeader title="অ্যাডজাস্টমেন্ট" subtitle="লোড হচ্ছে…" backTo={previewBackTo} />
+        <PageHeader
+          title={t('অ্যাডজাস্টমেন্ট', 'Adjustment')}
+          subtitle={t('লোড হচ্ছে…', 'Loading…')}
+          backTo={previewBackTo}
+          backLabel={t('পেছনে যান', 'Go back')}
+        />
         <div
           className="mx-auto mt-4 w-full max-w-3xl space-y-4"
           aria-busy="true"
-          aria-label="লোড হচ্ছে"
+          aria-label={t('লোড হচ্ছে', 'Loading')}
         >
           {[0, 1, 2].map((index) => (
             <div
@@ -265,23 +307,27 @@ export default function ManualAdjustment() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
-        title="অ্যাডজাস্টমেন্ট"
-        subtitle={`${bnMonth(month)} · ${property.name}`}
+        title={t('অ্যাডজাস্টমেন্ট', 'Adjustment')}
+        subtitle={`${fmt.month(month)} · ${property.name}`}
         backTo={previewBackTo}
+        backLabel={t('পেছনে যান', 'Go back')}
       />
 
       {billRooms.length === 0 ? (
         <div className="mt-4">
           <EmptyState
-            title="এই মাসে কোনো বিল নেই"
-            caption="আগে মিটার রিডিং দিয়ে বিল হিসাব করুন।"
+            title={t('এই মাসে কোনো বিল নেই', 'No bills this month')}
+            caption={t(
+              'আগে মিটার রিডিং দিয়ে বিল হিসাব করুন।',
+              'Calculate the bills first from the meter readings.',
+            )}
           />
         </div>
       ) : (
         <>
           <section className="mt-4 rounded-card border border-border bg-surface-raised px-5 py-4">
             <label htmlFor="rentee" className="mb-1.5 block text-sm font-medium text-ink">
-              রেন্টি বাছাই করুন
+              {t('রেন্টি বাছাই করুন', 'Select the tenant')}
             </label>
             <div className="relative">
               <select
@@ -292,7 +338,7 @@ export default function ManualAdjustment() {
               >
                 {billRooms.map((room) => (
                   <option key={room.id} value={room.id}>
-                    রুম {bnDigits(room.number)} · {tenantNameForRoom(room.id)}
+                    {`${t('রুম', 'Room')} ${fmt.digits(room.number)} · ${tenantNameForRoom(room.id)}`}
                   </option>
                 ))}
               </select>
@@ -301,7 +347,9 @@ export default function ManualAdjustment() {
           </section>
 
           <section className="mt-3 rounded-card border border-border bg-surface-raised px-5 py-4">
-            <p className="text-sm font-medium text-ink">অ্যাডজাস্টমেন্টের ধরন</p>
+            <p className="text-sm font-medium text-ink">
+              {t('অ্যাডজাস্টমেন্টের ধরন', 'Type of adjustment')}
+            </p>
 
             <div className="mt-3 grid gap-3">
               <RadioCard
@@ -309,31 +357,40 @@ export default function ManualAdjustment() {
                 value="units"
                 checked={type === 'units'}
                 onChange={() => setType('units')}
-                title="অতিরিক্ত ইউনিট"
-                description={`বিদ্যুৎ ইউনিট যোগ হবে — ৳${bnDigits(rate)}/ইউনিট`}
+                title={t('অতিরিক্ত ইউনিট', 'Extra units')}
+                description={t(
+                  `বিদ্যুৎ ইউনিট যোগ হবে — ৳${fmt.digits(rate)}/ইউনিট`,
+                  `Extra electricity units — ৳${fmt.digits(rate)}/unit`,
+                )}
               />
               <RadioCard
                 name="adj-type"
                 value="charge"
                 checked={type === 'charge'}
                 onChange={() => setType('charge')}
-                title="এককালীন চার্জ"
-                description="মেরামত, ফাইন বা অন্য কোনো নির্দিষ্ট টাকা"
+                title={t('এককালীন চার্জ', 'One-time charge')}
+                description={t(
+                  'মেরামত, ফাইন বা অন্য কোনো নির্দিষ্ট টাকা',
+                  'Repairs, fines or any other fixed amount',
+                )}
               />
               <RadioCard
                 name="adj-type"
                 value="prev_due"
                 checked={type === 'prev_due'}
                 onChange={() => setType('prev_due')}
-                title="আগের বাকি"
-                description="এই মাসের আগের বাকি বা অগ্রিম — বিয়োগ দিলে জমা"
+                title={t('আগের বাকি', 'Previous due')}
+                description={t(
+                  'এই মাসের আগের বাকি বা অগ্রিম — বিয়োগ দিলে জমা',
+                  'Previous due or advance for this month — a negative amount is a deposit',
+                )}
               />
             </div>
 
             {type === 'units' ? (
               <div className="mt-4">
                 <label htmlFor="units-input" className="mb-1.5 block text-sm font-medium text-ink">
-                  ইউনিট সংখ্যা
+                  {t('ইউনিট সংখ্যা', 'Number of units')}
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <input
@@ -345,8 +402,8 @@ export default function ManualAdjustment() {
                     className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors focus:border-border-focus"
                   />
                   <div className="flex items-center justify-between rounded-input border border-border bg-surface-soft px-4 py-3">
-                    <span className="text-sm text-ink-muted">টাকা</span>
-                    <span className="text-md font-bold text-ink">{bnTaka(amount)}</span>
+                    <span className="text-sm text-ink-muted">{t('টাকা', 'Taka')}</span>
+                    <span className="text-md font-bold text-ink">{fmt.taka(amount)}</span>
                   </div>
                 </div>
                 <p className="mt-1.5 text-xs text-ink-faint">{unitsHelper}</p>
@@ -354,7 +411,7 @@ export default function ManualAdjustment() {
             ) : type === 'charge' ? (
               <div className="mt-4">
                 <label htmlFor="charge-input" className="mb-1.5 block text-sm font-medium text-ink">
-                  চার্জের পরিমাণ
+                  {t('চার্জের পরিমাণ', 'Charge amount')}
                 </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">
@@ -364,20 +421,23 @@ export default function ManualAdjustment() {
                     id="charge-input"
                     type="number"
                     inputMode="numeric"
-                    placeholder="যেমন ৫০০"
+                    placeholder={t('যেমন ৫০০', 'e.g. 500')}
                     value={charge}
                     onChange={(event) => setCharge(event.target.value)}
                     className="w-full rounded-input border border-border bg-surface-raised py-3 pl-10 pr-4 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
                   />
                 </div>
                 <p className="mt-1.5 text-xs text-ink-faint">
-                  এই টাকা লেজারে যোগ হবে — বিল আবার তৈরি করতে হবে না
+                  {t(
+                    'এই টাকা লেজারে যোগ হবে — বিল আবার তৈরি করতে হবে না',
+                    'This amount is added to the ledger — the bill is not regenerated',
+                  )}
                 </p>
               </div>
             ) : (
               <div className="mt-4">
                 <label htmlFor="due-input" className="mb-1.5 block text-sm font-medium text-ink">
-                  আগের বাকির পরিমাণ
+                  {t('আগের বাকির পরিমাণ', 'Previous due amount')}
                 </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">
@@ -386,7 +446,7 @@ export default function ManualAdjustment() {
                   <input
                     id="due-input"
                     type="number"
-                    placeholder="যেমন ৩০০০ (জমা হলে -৩০০০)"
+                    placeholder={t('যেমন ৩০০০ (জমা হলে -৩০০০)', 'e.g. 3000 (-3000 if a deposit)')}
                     value={due}
                     onChange={(event) => setDue(event.target.value)}
                     className="w-full rounded-input border border-border bg-surface-raised py-3 pl-10 pr-4 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
@@ -394,15 +454,21 @@ export default function ManualAdjustment() {
                 </div>
                 <p className="mt-1.5 text-xs text-ink-faint">
                   {due !== '' && Number.isFinite(dueNumber) && dueNumber !== 0
-                    ? `${bnTaka(amount)} — আগের বাকি হিসেবে যোগ হবে`
-                    : 'আগের মাসের বাকি লিখুন। অগ্রিম বা জমা হলে বিয়োগ চিহ্ন দিয়ে লিখুন।'}
+                    ? t(
+                        `${fmt.taka(amount)} — আগের বাকি হিসেবে যোগ হবে`,
+                        `${fmt.taka(amount)} — added as previous due`,
+                      )
+                    : t(
+                        'আগের মাসের বাকি লিখুন। অগ্রিম বা জমা হলে বিয়োগ চিহ্ন দিয়ে লিখুন।',
+                        'Write last month’s due. If it is an advance or a deposit, write it with a minus sign.',
+                      )}
                 </p>
               </div>
             )}
 
             <div className="mt-4">
               <label htmlFor="adj-note" className="mb-1.5 block text-sm font-medium text-ink">
-                নোট <span className="text-danger">*</span>
+                {t('নোট', 'Note')} <span className="text-danger">*</span>
               </label>
               <textarea
                 id="adj-note"
@@ -410,31 +476,39 @@ export default function ManualAdjustment() {
                 required
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="যেমন: ১০৬-এর ফাঁকা রুম থেকে ৩ দিন বিদ্যুৎ নিয়েছে"
+                placeholder={t(
+                  'যেমন: ১০৬-এর ফাঁকা রুম থেকে ৩ দিন বিদ্যুৎ নিয়েছে',
+                  'e.g. Took 3 days of electricity from the empty room 106',
+                )}
                 className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
               />
               <p className="mt-1.5 text-xs text-ink-faint">
-                নোট লিখতে হবে — লেজারে থাকবে; কাগজ আবার প্রিন্ট করলে তখন দেখা যাবে
+                {t(
+                  'নোট লিখতে হবে — লেজারে থাকবে; কাগজ আবার প্রিন্ট করলে তখন দেখা যাবে',
+                  'A note is required — it stays in the ledger and shows on the slip when it is reprinted',
+                )}
               </p>
             </div>
 
             <div className="mt-4 flex items-start gap-2.5 rounded-md bg-surface-soft px-4 py-3">
               <InfoIcon />
               <p className="text-xs leading-relaxed text-ink-muted">
-                ভুল এন্ট্রি এখানেই ঠিক করুন। লেজারও সেই অনুযায়ী আপডেট হবে। এখান থেকে বিল আবার
-                তৈরি হয় না। খালি রুমে কেউ বিদ্যুৎ নিলে ম্যানুয়ালি যোগ করুন।
+                {t(
+                  'ভুল এন্ট্রি এখানেই ঠিক করুন। লেজারও সেই অনুযায়ী আপডেট হবে। এখান থেকে বিল আবার তৈরি হয় না। খালি রুমে কেউ বিদ্যুৎ নিলে ম্যানুয়ালি যোগ করুন।',
+                  'Fix a wrong entry right here. The ledger updates to match. The bill is never regenerated from here. If someone used electricity in a vacant room, add it manually.',
+                )}
               </p>
             </div>
           </section>
 
-          {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+          {error ? <p className="mt-3 text-sm text-danger">{t(error.bn, error.en)}</p> : null}
 
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Link
               to={previewBackTo}
               className="inline-flex w-full items-center justify-center rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:w-auto"
             >
-              বাতিল
+              {t('বাতিল', 'Cancel')}
             </Link>
             <Button
               onClick={onSubmit}
@@ -442,15 +516,20 @@ export default function ManualAdjustment() {
               leadingIcon={<PlusIcon />}
               className="w-full sm:w-auto"
             >
-              যোগ করুন
+              {t('যোগ করুন', 'Add')}
             </Button>
           </div>
 
           <section className="mt-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-ink">চলতি মাসের অ্যাডজাস্টমেন্ট</h2>
+              <h2 className="text-base font-semibold text-ink">
+                {t('চলতি মাসের অ্যাডজাস্টমেন্ট', 'This month’s adjustments')}
+              </h2>
               <span className="text-xs font-medium text-ink-faint">
-                {bnDigits(adjustments.length)}টি · {bnMonth(month)}
+                {t(
+                  `${fmt.digits(adjustments.length)}টি · ${fmt.month(month)}`,
+                  `${fmt.digits(adjustments.length)} ${adjustments.length === 1 ? 'item' : 'items'} · ${fmt.month(month)}`,
+                )}
               </span>
             </div>
 
@@ -473,10 +552,13 @@ export default function ManualAdjustment() {
                   </svg>
                 </span>
                 <h3 className="mt-3 text-sm font-semibold text-ink">
-                  এই মাসে কোনো অ্যাডজাস্টমেন্ট নেই
+                  {t('এই মাসে কোনো অ্যাডজাস্টমেন্ট নেই', 'No adjustments this month')}
                 </h3>
                 <p className="mt-1 max-w-60 text-xs text-ink-muted">
-                  নতুন অ্যাডজাস্টমেন্ট যোগ করলে এখানে দেখা যাবে।
+                  {t(
+                    'নতুন অ্যাডজাস্টমেন্ট যোগ করলে এখানে দেখা যাবে।',
+                    'New adjustments will show here once you add them.',
+                  )}
                 </p>
               </div>
             ) : (
@@ -510,12 +592,11 @@ export default function ManualAdjustment() {
                                 isUnits ? 'bg-primary' : isPrevDue ? 'bg-danger' : 'bg-info',
                               )}
                             />
-                            {adjustment.label}
+                            {typeLabel(adjustment.label)}
                           </span>
                         </div>
                         <p className="mt-0.5 text-xs text-ink-muted">
-                          রুম {bnDigits(roomNumber(adjustment.roomId))} ·{' '}
-                          {bnTaka(adjustment.amount)}
+                          {`${t('রুম', 'Room')} ${fmt.digits(roomNumber(adjustment.roomId))} · ${fmt.taka(adjustment.amount)}`}
                         </p>
                         {adjustment.note ? (
                           <p className="mt-1 text-xs text-ink-faint">{adjustment.note}</p>
