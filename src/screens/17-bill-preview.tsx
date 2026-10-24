@@ -7,7 +7,7 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
-import { bnDigits, bnMonth, bnNumber, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import type { Bill, BillLine, Loan, Property, Room, Tenant } from '../lib/types';
 
@@ -39,15 +39,13 @@ const sumKind = (bill: Bill, kind: BillLine['kind']): number =>
  * Unit truth for a bill is the engine line detail ('123 unit × 7.5',
  * '83.33 unit × 7.5'), not the current property rate. Dividing the stored
  * ৳ utilities by today's rate breaks as soon as the rate changes.
+ *
+ * The stored detail is parsed as-is — it is never translated or rewritten.
  */
 const lineUnits = (line?: BillLine): number => {
   const match = line?.detail ? /^(-?\d+(?:\.\d+)?)\s*unit/.exec(line.detail.trim()) : null;
   return match ? Number(match[1]) : 0;
 };
-
-/** '123 unit × 7.5' → '১২৩ ইউনিট × ৭.৫' */
-const detailBn = (detail?: string): string =>
-  detail ? bnDigits(detail).replace(' unit × ', ' ইউনিট × ') : '';
 
 function CalendarIcon() {
   return (
@@ -110,6 +108,7 @@ export default function BillPreview() {
   const repo = useRepository();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [month, setMonth] = useState('');
@@ -192,30 +191,54 @@ export default function BillPreview() {
   }, [bills]);
 
   const vacantNumbers = useMemo(
-    () => rooms.filter((room) => room.status === 'vacant').map((room) => bnDigits(room.number)),
-    [rooms],
+    () => rooms.filter((room) => room.status === 'vacant').map((room) => fmt.digits(room.number)),
+    [rooms, fmt],
   );
 
-  const rateLabel = property ? bnDigits(property.electricityRate) : '';
-  const wasteLabel = property ? bnDigits(property.wasteFee) : '';
+  const rateLabel = property ? fmt.digits(property.electricityRate) : '';
+  const wasteLabel = property ? fmt.digits(property.wasteFee) : '';
 
   /** Back to the meter screen for the SAME cycle — never an empty draft month. */
   const metersBackTo = month ? `/bills/meters?month=${month}` : '/bills/meters';
+
+  /**
+   * '123 unit × 7.5' → '১২৩ ইউনিট × ৭.৫' (Bangla) | '123 units × 7.5' (English).
+   *
+   * Only the DISPLAY copy is localized — the stored `detail` string is left
+   * exactly as the engine wrote it, so `lineUnits` keeps parsing the unit
+   * count and the rate out of it.
+   */
+  const detailUnits = (detail?: string): string => {
+    if (!detail) return '';
+    return fmt.digits(detail).replace(' unit × ', lang === 'bn' ? ' ইউনিট × ' : ' units × ');
+  };
 
   const utilityNote = (view: BillView): string => {
     const parts: string[] = [];
     const electricity = view.bill.lines.find((line) => line.kind === 'electricity');
     const water = view.bill.lines.find((line) => line.kind === 'water');
-    if (electricity?.detail) parts.push(`বিদ্যুৎ ${detailBn(electricity.detail)}`);
-    if (water?.detail) parts.push(`পানি ভাগ ${detailBn(water.detail)}`);
+    if (electricity?.detail) {
+      parts.push(`${t('বিদ্যুৎ', 'Electricity')} ${detailUnits(electricity.detail)}`);
+    }
+    if (water?.detail) {
+      parts.push(`${t('পানি ভাগ', 'Water share')} ${detailUnits(water.detail)}`);
+    }
     return parts.join(' + ');
   };
+
+  /** The owner's own adjustment text is data — only the engine's fallback label is translated. */
+  const adjustmentLabel = (line: BillLine): string =>
+    line.detail ?? (line.label === 'সমন্বয়' ? t('সমন্বয়', 'Adjustment') : line.label);
 
   if (loading || !property) {
     return (
       <>
-        <PageHeader title="বিল" subtitle="লোড হচ্ছে…" backTo={metersBackTo} />
-        <div aria-busy="true" aria-label="লোড হচ্ছে">
+        <PageHeader
+          title={t('বিল', 'Bill')}
+          subtitle={t('লোড হচ্ছে…', 'Loading…')}
+          backTo={metersBackTo}
+        />
+        <div aria-busy="true" aria-label={t('লোড হচ্ছে', 'Loading…')}>
           <div className="mt-3 flex flex-wrap items-center gap-2 md:justify-end" aria-hidden="true">
             <div className="skeleton h-10 w-28" />
             <div className="skeleton h-10 w-20" />
@@ -254,7 +277,7 @@ export default function BillPreview() {
   return (
     <>
       <PageHeader
-        title={`বিল — ${bnMonth(month)}`}
+        title={`${t('বিল', 'Bill')} — ${fmt.month(month)}`}
         subtitle={property.name}
         backTo={metersBackTo}
       />
@@ -262,7 +285,7 @@ export default function BillPreview() {
       <div className="mt-3 flex flex-wrap items-center gap-2 md:justify-end">
         <span className="inline-flex h-10 items-center gap-1.5 rounded-pill border border-border bg-surface-raised px-3.5 text-sm font-semibold text-ink">
           <CalendarIcon />
-          {bnMonth(month)}
+          {fmt.month(month)}
         </span>
         {bills.length > 0 ? (
           <Link
@@ -270,7 +293,7 @@ export default function BillPreview() {
             className="inline-flex h-10 items-center justify-center gap-2 rounded-button bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
             <PrintIcon />
-            প্রিন্ট করুন
+            {t('প্রিন্ট করুন', 'Print')}
           </Link>
         ) : null}
       </div>
@@ -278,9 +301,12 @@ export default function BillPreview() {
       {bills.length === 0 ? (
         <div className="mt-4">
           <EmptyState
-            title="এই মাসের কাগজ তৈরি হয়নি"
-            caption="মিটার রিডিং দিয়ে বিল হিসাব করুন।"
-            actionLabel="মিটার রিডিং দিন"
+            title={t('এই মাসের কাগজ তৈরি হয়নি', 'No slips for this month')}
+            caption={t(
+              'মিটার রিডিং দিয়ে বিল হিসাব করুন।',
+              'Calculate the bill from the meter readings.',
+            )}
+            actionLabel={t('মিটার রিডিং দিন', 'Enter meter readings')}
             onAction={() => navigate(`/bills/meters?month=${month}`)}
           />
         </div>
@@ -288,41 +314,46 @@ export default function BillPreview() {
         <>
           <section
             className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
-            aria-label={`${bnMonth(month)} বিলের সারসংক্ষেপ`}
+            aria-label={t(`${fmt.month(month)} বিলের সারসংক্ষেপ`, `${fmt.month(month)} bill summary`)}
           >
             <div className="grid grid-cols-3 divide-x divide-border">
               <div className="px-3 py-4 text-center sm:px-4">
-                <p className="text-xs text-ink-faint">মোট বিল</p>
+                <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total bill')}</p>
                 <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
-                  {bnTaka(totals.billed)}
+                  {fmt.taka(totals.billed)}
                 </p>
               </div>
               <div className="px-3 py-4 text-center sm:px-4">
-                <p className="text-xs text-ink-faint">আদায় হয়েছে</p>
+                <p className="text-xs text-ink-faint">{t('আদায় হয়েছে', 'Collected')}</p>
                 <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
-                  {bnTaka(totals.paid)}
+                  {fmt.taka(totals.paid)}
                 </p>
               </div>
               <div className="px-3 py-4 text-center sm:px-4">
-                <p className="text-xs text-ink-faint">নিট বাকি</p>
+                <p className="text-xs text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
                 <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
-                  {bnTaka(totals.due)}
+                  {fmt.taka(totals.due)}
                 </p>
               </div>
             </div>
             <div className="flex items-center justify-between border-t border-border bg-surface-soft px-4 py-2 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                {bnDigits(bills.length)}টি কাগজ তৈরি
-                {vacantNumbers.length > 0 ? ` · ${vacantNumbers.join(', ')} খালি` : ''}
+                {t(`${fmt.digits(bills.length)}টি কাগজ তৈরি`, `${fmt.digits(bills.length)} slips created`)}
+                {vacantNumbers.length > 0
+                  ? ` · ${t(`${vacantNumbers.join(', ')} খালি`, `${vacantNumbers.join(', ')} vacant`)}`
+                  : ''}
               </span>
               <span>
-                বর্তমান রেট: বিদ্যুৎ ৳{rateLabel}/ইউনিট · ওয়েস্ট ৳{wasteLabel}/রুম
+                {t(
+                  `বর্তমান রেট: বিদ্যুৎ ৳${rateLabel}/ইউনিট · ওয়েস্ট ৳${wasteLabel}/রুম`,
+                  `Current rate: Electricity ৳${rateLabel}/unit · Waste ৳${wasteLabel}/room`,
+                )}
               </span>
             </div>
           </section>
 
-          <section className="mt-4 md:hidden" aria-label="রেন্টি অনুযায়ী বিল">
+          <section className="mt-4 md:hidden" aria-label={t('রেন্টি অনুযায়ী বিল', 'Bills by tenant')}>
             <div className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface-raised">
               {views.map((view) => (
                 <button
@@ -332,25 +363,28 @@ export default function BillPreview() {
                   className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-soft"
                 >
                   <span className="w-10 shrink-0 text-sm font-bold text-ink">
-                    {bnDigits(view.roomNumber)}
+                    {fmt.digits(view.roomNumber)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">
                     {view.tenantName}
                   </span>
                   <span className="shrink-0 text-base font-bold text-ink">
-                    {bnTaka(view.bill.total)}
+                    {fmt.taka(view.bill.total)}
                   </span>
                 </button>
               ))}
             </div>
           </section>
 
-          <section className="mt-4 hidden md:block" aria-label="রেন্টি অনুযায়ী বিল টেবিল">
+          <section
+            className="mt-4 hidden md:block"
+            aria-label={t('রেন্টি অনুযায়ী বিল টেবিল', 'Bills by tenant table')}
+          >
             <div className="overflow-x-auto rounded-card border border-border bg-surface-raised">
               <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                 <thead>
                   <tr>
-                    {['রুম', 'নাম'].map((head) => (
+                    {[t('রুম', 'Room'), t('নাম', 'Name')].map((head) => (
                       <th
                         key={head}
                         className="border-b-2 border-border-strong bg-surface-soft px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-ink"
@@ -358,7 +392,13 @@ export default function BillPreview() {
                         {head}
                       </th>
                     ))}
-                    {['ভাড়া', 'বিদ্যুৎ ও পানি', 'ওয়েস্ট', 'আগের বাকি', 'লোন'].map((head) => (
+                    {[
+                      t('ভাড়া', 'Rent'),
+                      t('বিদ্যুৎ ও পানি', 'Electricity and water'),
+                      t('ওয়েস্ট', 'Waste'),
+                      t('আগের বাকি', 'Previous due'),
+                      t('লোন', 'Loan'),
+                    ].map((head) => (
                       <th
                         key={head}
                         className="border-b-2 border-border-strong bg-surface-soft px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap text-ink-muted"
@@ -367,10 +407,10 @@ export default function BillPreview() {
                       </th>
                     ))}
                     <th className="border-b-2 border-border-strong bg-surface-soft px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap text-ink">
-                      মোট
+                      {t('মোট', 'Total')}
                     </th>
                     <th className="border-b-2 border-border-strong bg-surface-soft px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap text-ink-muted">
-                      রিপ্রিন্ট
+                      {t('রিপ্রিন্ট', 'Reprint')}
                     </th>
                   </tr>
                 </thead>
@@ -378,22 +418,25 @@ export default function BillPreview() {
                   {views.map((view) => (
                     <tr key={view.bill.id}>
                       <td className="border-b border-border px-3 py-2.5 font-bold whitespace-nowrap text-ink">
-                        {bnDigits(view.roomNumber)}
+                        {fmt.digits(view.roomNumber)}
                       </td>
                       <td className="border-b border-border px-3 py-2.5 whitespace-nowrap text-ink">
                         {view.tenantName}
                       </td>
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap text-ink">
-                        {bnTaka(view.rent)}
+                        {fmt.taka(view.rent)}
                       </td>
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
-                        <span className="block text-ink">{bnTaka(view.utilities)}</span>
+                        <span className="block text-ink">{fmt.taka(view.utilities)}</span>
                         <span className="block text-[10px] text-ink-faint">
-                          {bnNumber(view.utilityUnits)} ইউনিট
+                          {t(
+                            `${fmt.number(view.utilityUnits)} ইউনিট`,
+                            `${fmt.number(view.utilityUnits)} units`,
+                          )}
                         </span>
                       </td>
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap text-ink-muted">
-                        {bnTaka(view.waste)}
+                        {fmt.taka(view.waste)}
                       </td>
                       <td
                         className={cn(
@@ -401,16 +444,21 @@ export default function BillPreview() {
                           view.prevDue > 0 ? 'font-semibold text-danger' : 'text-ink-faint',
                         )}
                       >
-                        {bnTaka(view.prevDue)}
+                        {fmt.taka(view.prevDue)}
                       </td>
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
                         {view.loan > 0 ? (
                           <>
-                            <span className="block font-semibold text-ink">{bnTaka(view.loan)}</span>
+                            <span className="block font-semibold text-ink">{fmt.taka(view.loan)}</span>
                             {view.loanRecord ? (
                               <span className="block text-[10px] text-ink-faint">
-                                কিস্তি {bnDigits(view.loanRecord.paidInstallments)}/
-                                {bnDigits(view.loanRecord.installmentCount)}
+                                {t(
+                                  `কিস্তি ${fmt.digits(view.loanRecord.paidInstallments)}/${fmt.digits(view.loanRecord.installmentCount)}`,
+                                  fmt.installment(
+                                    view.loanRecord.paidInstallments,
+                                    view.loanRecord.installmentCount,
+                                  ),
+                                )}
                               </span>
                             ) : null}
                           </>
@@ -419,10 +467,13 @@ export default function BillPreview() {
                         )}
                       </td>
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
-                        <span className="block font-bold text-ink">{bnTaka(view.bill.total)}</span>
+                        <span className="block font-bold text-ink">{fmt.taka(view.bill.total)}</span>
                         {view.adjustments !== 0 ? (
                           <span className="block text-[10px] text-ink-faint">
-                            {bnTaka(view.adjustments)} সমন্বয়
+                            {t(
+                              `${fmt.taka(view.adjustments)} সমন্বয়`,
+                              `${fmt.taka(view.adjustments)} adjustment`,
+                            )}
                           </span>
                         ) : null}
                       </td>
@@ -431,7 +482,7 @@ export default function BillPreview() {
                           to={`/bills/reprint/${view.bill.tenantId}?month=${month}`}
                           className="text-xs font-semibold text-ink-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
                         >
-                          রিপ্রিন্ট
+                          {t('রিপ্রিন্ট', 'Reprint')}
                         </Link>
                       </td>
                     </tr>
@@ -442,8 +493,10 @@ export default function BillPreview() {
           </section>
 
           <p className="mt-2 text-xs text-ink-faint">
-            রুম {vacantNumbers.join(', ') || '—'} খালি — এই মাসে কাগজ নেই। ওয়েস্ট, পানির ভাগ বা
-            বিদ্যুৎ যোগ হয়নি।
+            {t(
+              `রুম ${vacantNumbers.join(', ') || '—'} খালি — এই মাসে কাগজ নেই। ওয়েস্ট, পানির ভাগ বা বিদ্যুৎ যোগ হয়নি।`,
+              `Rooms ${vacantNumbers.join(', ') || '—'} vacant — no slips for this month. No waste, water share or electricity was added.`,
+            )}
           </p>
 
           <div className="mt-4 pb-1 md:mt-6">
@@ -453,19 +506,21 @@ export default function BillPreview() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active md:flex-1"
               >
                 <PrintIcon />
-                প্রিন্ট করুন
+                {t('প্রিন্ট করুন', 'Print')}
               </Link>
               <Link
                 to={`/bills/adjustments?month=${month}`}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active md:flex-1"
               >
                 <PlusIcon />
-                অ্যাডজাস্টমেন্ট
+                {t('অ্যাডজাস্টমেন্ট', 'Adjustment')}
               </Link>
             </div>
             <p className="mt-2 text-center text-xs text-ink-faint">
-              এই কাগজগুলো এখন ভাড়াটেদের হাতে দিন। টাকা এলে কালেকশনে লেজারে লেখা হবে — নতুন
-              রিসিট প্রিন্ট করতে হবে না।
+              {t(
+                'এই কাগজগুলো এখন ভাড়াটেদের হাতে দিন। টাকা এলে কালেকশনে লেজারে লেখা হবে — নতুন রিসিট প্রিন্ট করতে হবে না।',
+                'Hand these slips to the tenants now. When the money comes in it goes into the collection ledger — no new receipt needs printing.',
+              )}
             </p>
           </div>
         </>
@@ -474,60 +529,64 @@ export default function BillPreview() {
       <Sheet
         open={selected !== null}
         onClose={() => setSelectedId(null)}
-        ariaLabel="বিলের বিবরণ"
+        ariaLabel={t('বিলের বিবরণ', 'Bill details')}
       >
         {selected ? (
           <>
             <div className="mt-4">
               <h2 className="text-lg font-semibold text-ink">
-                রুম {bnDigits(selected.roomNumber)} · {selected.tenantName}
+                {t(
+                  `রুম ${fmt.digits(selected.roomNumber)}`,
+                  `Room ${fmt.digits(selected.roomNumber)}`,
+                )}{' '}
+                · {selected.tenantName}
               </h2>
-              <p className="text-sm text-ink-muted">{bnMonth(month)}</p>
+              <p className="text-sm text-ink-muted">{fmt.month(month)}</p>
             </div>
 
             <div className="mt-4 space-y-2.5">
               <div className="flex items-baseline justify-between text-sm">
-                <span className="text-ink-muted">ভাড়া</span>
-                <span className="font-semibold text-ink">{bnTaka(selected.rent)}</span>
+                <span className="text-ink-muted">{t('ভাড়া', 'Rent')}</span>
+                <span className="font-semibold text-ink">{fmt.taka(selected.rent)}</span>
               </div>
               <div>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="text-ink-muted">বিদ্যুৎ ও পানি</span>
-                  <span className="font-semibold text-ink">{bnTaka(selected.utilities)}</span>
+                  <span className="text-ink-muted">{t('বিদ্যুৎ ও পানি', 'Electricity and water')}</span>
+                  <span className="font-semibold text-ink">{fmt.taka(selected.utilities)}</span>
                 </div>
                 {utilityNote(selected) ? (
                   <p className="mt-1 text-xs text-ink-faint">{utilityNote(selected)}</p>
                 ) : null}
               </div>
               <div className="flex items-baseline justify-between border-t border-border pt-2.5 text-sm">
-                <span className="text-ink-muted">ওয়েস্ট</span>
-                <span className="font-semibold text-ink">{bnTaka(selected.waste)}</span>
+                <span className="text-ink-muted">{t('ওয়েস্ট', 'Waste')}</span>
+                <span className="font-semibold text-ink">{fmt.taka(selected.waste)}</span>
               </div>
               {selected.adjustmentLines.map((line) => (
                 <div
                   key={`${line.detail ?? 'adj'}-${line.amount}`}
                   className="flex items-baseline justify-between text-sm"
                 >
-                  <span className="text-ink-muted">{line.detail ?? line.label}</span>
-                  <span className="font-semibold text-ink">{bnTaka(line.amount)}</span>
+                  <span className="text-ink-muted">{adjustmentLabel(line)}</span>
+                  <span className="font-semibold text-ink">{fmt.taka(line.amount)}</span>
                 </div>
               ))}
               <div className="flex items-baseline justify-between text-sm">
-                <span className="text-ink-muted">আগের বাকি</span>
+                <span className="text-ink-muted">{t('আগের বাকি', 'Previous due')}</span>
                 <span
                   className={cn(
                     'font-semibold',
                     selected.prevDue > 0 ? 'text-danger' : 'text-ink',
                   )}
                 >
-                  {bnTaka(selected.prevDue)}
+                  {fmt.taka(selected.prevDue)}
                 </span>
               </div>
               {selected.loan > 0 ? (
                 <div>
                   <div className="flex items-baseline justify-between text-sm">
-                    <span className="text-ink-muted">লোন কিস্তি</span>
-                    <span className="font-semibold text-ink">{bnTaka(selected.loan)}</span>
+                    <span className="text-ink-muted">{t('লোন কিস্তি', 'Loan installment')}</span>
+                    <span className="font-semibold text-ink">{fmt.taka(selected.loan)}</span>
                   </div>
                   {selected.loanRecord?.note ? (
                     <p className="mt-1 text-xs text-ink-faint">{selected.loanRecord.note}</p>
@@ -535,8 +594,8 @@ export default function BillPreview() {
                 </div>
               ) : null}
               <div className="flex items-baseline justify-between border-t-2 border-border-strong pt-2.5 text-sm font-bold text-ink">
-                <span>মোট</span>
-                <span className="text-base">{bnTaka(selected.bill.total)}</span>
+                <span>{t('মোট', 'Total')}</span>
+                <span className="text-base">{fmt.taka(selected.bill.total)}</span>
               </div>
             </div>
 
@@ -544,7 +603,7 @@ export default function BillPreview() {
               to={`/bills/reprint/${selected.bill.tenantId}?month=${month}`}
               className="mt-5 inline-flex w-full items-center justify-center rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
             >
-              কাগজ আবার প্রিন্ট করুন
+              {t('কাগজ আবার প্রিন্ট করুন', 'Reprint the slip')}
             </Link>
             <Button
               variant="ghost"
@@ -552,7 +611,7 @@ export default function BillPreview() {
               className="mt-2"
               onClick={() => setSelectedId(null)}
             >
-              বন্ধ করুন
+              {t('বন্ধ করুন', 'Close')}
             </Button>
           </>
         ) : null}

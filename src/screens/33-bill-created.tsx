@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import { cycleTotal } from '../lib/engine';
-import { bnDigits, bnMonth, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import { addMonths, currentMonth } from '../lib/view';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
@@ -117,6 +117,7 @@ function GaugeIcon() {
 export default function BillCreated() {
   const repo = useRepository();
   const [searchParams] = useSearchParams();
+  const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [month, setMonth] = useState('');
@@ -158,8 +159,8 @@ export default function BillCreated() {
   const canStartNextMonth = nextMonth !== '' && nextMonth <= currentMonth();
 
   const vacantNumbers = useMemo(
-    () => rooms.filter((room) => room.status === 'vacant').map((room) => bnDigits(room.number)),
-    [rooms],
+    () => rooms.filter((room) => room.status === 'vacant').map((room) => fmt.digits(room.number)),
+    [rooms, fmt],
   );
 
   const loanBills = useMemo(
@@ -180,7 +181,7 @@ export default function BillCreated() {
 
   if (loading || !property) {
     return (
-      <div className="flex min-h-dvh flex-col bg-surface text-ink" aria-busy="true" aria-label="লোড হচ্ছে">
+      <div className="flex min-h-dvh flex-col bg-surface text-ink" aria-busy="true" aria-label={t('লোড হচ্ছে', 'Loading…')}>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10" aria-hidden="true">
           <div className="skeleton mx-auto h-12 w-12 rounded-full" />
           <div className="skeleton mt-4 mx-auto h-6 w-48 max-w-full" />
@@ -195,8 +196,15 @@ export default function BillCreated() {
     );
   }
 
-  const subtitleParts = [bnMonth(month), `${bnDigits(bills.length)}টি কাগজ`];
-  if (vacantNumbers.length > 0) subtitleParts.push(`${vacantNumbers.join('/')} খালি`);
+  const subtitleParts = [
+    fmt.month(month),
+    t(`${fmt.digits(bills.length)}টি কাগজ`, `${fmt.digits(bills.length)} slips`),
+  ];
+  if (vacantNumbers.length > 0) {
+    subtitleParts.push(
+      t(`${vacantNumbers.join('/')} খালি`, `${vacantNumbers.join('/')} vacant`),
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-ink">
@@ -218,13 +226,18 @@ export default function BillCreated() {
           </svg>
         </span>
 
-        <h1 className="mt-6 text-2xl font-bold text-ink">বিল প্রস্তুত</h1>
+        <h1 className="mt-6 text-2xl font-bold text-ink">{t('বিল প্রস্তুত', 'Bills are ready')}</h1>
         <p className="mt-1.5 text-sm text-ink-muted">{subtitleParts.join(' · ')}</p>
 
         <p className="mt-5 text-4xl leading-none font-bold tracking-tight text-ink">
-          {bnTaka(total)}
+          {fmt.taka(total)}
         </p>
-        <p className="mt-2 text-xs text-ink-faint">{takaInWords(total)} টাকা মাত্র</p>
+        <p className="mt-2 text-xs text-ink-faint">
+          {t(
+            `${takaInWords(lang, total)} টাকা মাত্র`,
+            `In words: ${takaInWords(lang, total)} Taka only`,
+          )}
+        </p>
 
         <div className="mt-5 flex w-full items-start gap-2.5 rounded-card border border-border bg-surface-raised px-4 py-3">
           <svg
@@ -243,12 +256,19 @@ export default function BillCreated() {
             <path d="M12 8h.01M12 11v5" />
           </svg>
           <p className="text-xs leading-relaxed text-ink-muted">
-            এই কাগজগুলো এখন ভাড়াটদের হাতে দিন। টাকা এলে লেজারে লিখবেন — এখান থেকে কালেকশন
-            শুরু নয়।{' '}
+            {t(
+              'এই কাগজগুলো এখন ভাড়াটদের হাতে দিন। টাকা এলে লেজারে লিখবেন — এখান থেকে কালেকশন শুরু নয়।',
+              'Hand these slips to the tenants now. Record the money in the ledger when it comes in — collection does not start from here.',
+            )}{' '}
             {loanBills.map((entry) => (
               <span key={entry.bill.id}>
-                {tenantName(entry.bill.tenantId)}-এর কাগজে লোন কিস্তি{' '}
-                <span className="font-semibold text-ink">{bnTaka(entry.amount)}</span> আছে।{' '}
+                {t(
+                  `${tenantName(entry.bill.tenantId)}-এর কাগজে লোন কিস্তি`,
+                  `${tenantName(entry.bill.tenantId)}'s slip includes a loan installment of`,
+                )}{' '}
+                <span className="font-semibold text-ink">{fmt.taka(entry.amount)}</span>
+                {lang === 'bn' ? ' ' : ''}
+                {t('আছে।', '.')}{' '}
               </span>
             ))}
           </p>
@@ -260,21 +280,21 @@ export default function BillCreated() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
             <PrintIcon />
-            প্রিন্ট করুন
+            {t('প্রিন্ট করুন', 'Print')}
           </Link>
           <Link
             to={`/bills/preview?month=${month}`}
             className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
             <ViewIcon />
-            বিল দেখুন
+            {t('বিল দেখুন', 'View bills')}
           </Link>
           <Link
             to={`/bills/adjustments?month=${month}`}
             className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
             <PlusIcon />
-            অ্যাডজাস্টমেন্ট
+            {t('অ্যাডজাস্টমেন্ট', 'Adjustment')}
           </Link>
           {canStartNextMonth ? (
             <Link
@@ -282,7 +302,7 @@ export default function BillCreated() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
             >
               <GaugeIcon />
-              পরের মাসের খসড়া শুরু করুন
+              {t('পরের মাসের খসড়া শুরু করুন', 'Start next month’s draft')}
             </Link>
           ) : null}
           <Link
@@ -290,7 +310,7 @@ export default function BillCreated() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-button px-5 py-3 text-base font-semibold text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
           >
             <HomeIcon />
-            হোম
+            {t('হোম', 'Home')}
           </Link>
         </div>
       </main>

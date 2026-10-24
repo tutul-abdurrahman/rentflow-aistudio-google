@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
-import { bnDigits, bnMonth, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { isMonthKey } from '../lib/screen-month';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
 import { takaInWords } from './04-receipt-grid-print';
@@ -20,6 +20,19 @@ interface PaymentState {
   amount?: number;
   method?: string;
 }
+
+/**
+ * Screen 19 hands the raw method key over in the navigation state ('নগদ' |
+ * 'বিকাশ'). The Bangla UI appends the 'ে' case ending as it always has; the
+ * English UI shows the plain method name. An unknown key falls back to
+ * whatever the other screen sent.
+ */
+const METHOD_EN: Record<string, string> = {
+  'নগদ': 'Cash',
+  'বিকাশ': 'bKash',
+  cash: 'Cash',
+  bkash: 'bKash',
+};
 
 function BanknoteIcon() {
   return (
@@ -65,6 +78,7 @@ export default function PaymentSuccess() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const state = (location.state ?? {}) as PaymentState;
+  const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [bill, setBill] = useState<Bill | null>(null);
@@ -112,7 +126,7 @@ export default function PaymentSuccess() {
 
   if (loading || !property) {
     return (
-      <div className="flex min-h-dvh flex-col bg-surface text-ink" aria-busy="true" aria-label="লোড হচ্ছে">
+      <div className="flex min-h-dvh flex-col bg-surface text-ink" aria-busy="true" aria-label={t('লোড হচ্ছে', 'Loading…')}>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10" aria-hidden="true">
           <div className="skeleton mx-auto h-12 w-12 rounded-full" />
           <div className="skeleton mt-4 mx-auto h-6 w-56 max-w-full" />
@@ -138,7 +152,11 @@ export default function PaymentSuccess() {
   const tenantName = tenants.find((tenant) => tenant.id === bill.tenantId)?.name ?? '';
   const amount = state.amount ?? 0;
   const dueLeft = Math.max(0, bill.total - bill.paidAmount);
-  const methodLabel = state.method ? `${state.method}ে` : '';
+  const methodLabel = state.method
+    ? lang === 'bn'
+      ? `${state.method}ে`
+      : METHOD_EN[state.method] ?? state.method
+    : '';
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-ink">
@@ -160,33 +178,44 @@ export default function PaymentSuccess() {
           </svg>
         </span>
 
-        <h1 className="mt-6 text-2xl font-bold text-ink">লেজারে আদায় লেখা হয়েছে</h1>
+        <h1 className="mt-6 text-2xl font-bold text-ink">
+          {t('লেজারে আদায় লেখা হয়েছে', 'Collection recorded in the ledger')}
+        </h1>
         <p className="mt-1.5 text-sm text-ink-muted">
-          রুম {bnDigits(roomNumber)} · {tenantName}
+          {t(`রুম ${fmt.digits(roomNumber)}`, `Room ${fmt.digits(roomNumber)}`)} · {tenantName}
           {methodLabel ? ` · ${methodLabel}` : ''}
         </p>
 
         <p className="mt-5 text-4xl leading-none font-bold tracking-tight text-ink">
-          {bnTaka(amount)}
+          {fmt.taka(amount)}
         </p>
         <p className="mt-2 text-xs text-ink-faint">
-          {bnMonth(bill.month)} · {takaInWords(amount)} টাকা মাত্র
+          {fmt.month(bill.month)} ·{' '}
+          {t(
+            `${takaInWords(lang, amount)} টাকা মাত্র`,
+            `In words: ${takaInWords(lang, amount)} Taka only`,
+          )}
         </p>
 
         <div className="mt-6 w-full rounded-card border border-border bg-surface-raised px-4 py-3">
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-ink-muted">এই মাসের মোট</span>
-            <span className="font-semibold text-ink">{bnTaka(bill.total)}</span>
+            <span className="text-ink-muted">{t('এই মাসের মোট', 'Total for this month')}</span>
+            <span className="font-semibold text-ink">{fmt.taka(bill.total)}</span>
           </div>
           <div className="mt-2 flex items-baseline justify-between text-sm">
-            <span className="text-ink-muted">এই আদায়</span>
-            <span className="font-semibold text-ink">{bnTaka(bill.paidAmount)}</span>
+            <span className="text-ink-muted">{t('এই আদায়', 'This collection')}</span>
+            <span className="font-semibold text-ink">{fmt.taka(bill.paidAmount)}</span>
           </div>
           <div className="mt-2 flex items-baseline justify-between border-t border-border pt-2 text-sm">
-            <span className="text-ink-muted">বাকি</span>
-            <span className="font-bold text-success">{bnTaka(dueLeft)}</span>
+            <span className="text-ink-muted">{t('বাকি', 'Remaining')}</span>
+            <span className="font-bold text-success">{fmt.taka(dueLeft)}</span>
           </div>
-          <p className="mt-2 text-xs text-ink-faint">কাগজ আগেই প্রিন্ট হয়ে গেছে। নতুন রিসিট লাগবে না।</p>
+          <p className="mt-2 text-xs text-ink-faint">
+            {t(
+              'কাগজ আগেই প্রিন্ট হয়ে গেছে। নতুন রিসিট লাগবে না।',
+              'The slip was already printed. No new receipt is needed.',
+            )}
+          </p>
         </div>
 
         <div className="mt-5 w-full space-y-2.5">
@@ -195,14 +224,14 @@ export default function PaymentSuccess() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
             <BanknoteIcon />
-            আরেকটি আদায়
+            {t('আরেকটি আদায়', 'Collect another')}
           </Link>
           <Link
             to="/"
             className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
             <HomeIcon />
-            হোম
+            {t('হোম', 'Home')}
           </Link>
         </div>
       </main>
