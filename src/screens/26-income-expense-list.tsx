@@ -4,7 +4,7 @@ import { useRepository } from '../app/repository'
 import EmptyState from '../components/EmptyState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
-import { bnDate, bnDigits, bnMonth, bnTaka } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { addMonths } from '../lib/view'
 import type { CashflowRow, FinanceEntry } from '../lib/types'
 
@@ -21,9 +21,26 @@ type KindFilter = 'all' | 'income' | 'expense'
 const BACK_CLASS =
   'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft'
 
-/** '2026-08-05' → '৫ আগস্ট' (the list groups by day, not full date). */
-function dayMonth(iso: string): string {
-  return bnDate(iso).split(' ').slice(0, 2).join(' ')
+/**
+ * Category labels. `FinanceEntry.category` is stored as the Bangla label (the
+ * repository writes 'লোন' / 'লোন কিস্তি' for the loan auto-rows), so this map
+ * only decides what the owner READS. A category nobody recognises — one the
+ * owner typed — passes through untouched.
+ */
+const CATEGORY_LABELS: Record<string, string> = {
+  'ভাড়া': 'Rent',
+  'ভাড়া আদায়': 'Rent collection',
+  'পার্কিং': 'Parking',
+  'পেনাল্টি': 'Penalty',
+  'সার্ভিস চার্জ': 'Service charge',
+  'মেরামত': 'Repair',
+  'বিদ্যুৎ বিল': 'Electricity bill',
+  'ইউটিলিটি বিল': 'Utility bill',
+  'ওয়েস্ট': 'Waste',
+  'স্টাফ বেতন': 'Staff salary',
+  'অন্যান্য': 'Other',
+  'লোন': 'Loan',
+  'লোন কিস্তি': 'Loan installment',
 }
 
 function PlusIcon() {
@@ -138,6 +155,7 @@ function SkeletonRow() {
 export default function IncomeExpenseList() {
   const repo = useRepository()
   const navigate = useNavigate()
+  const { t, fmt } = useI18n()
 
   const [loading, setLoading] = useState(true)
   const [month, setMonth] = useState('')
@@ -267,17 +285,25 @@ export default function IncomeExpenseList() {
     }
   }
 
+  /** '2026-08-05' → '৫ আগস্ট' (the list groups by day, not full date). */
+  const dayMonth = (iso: string): string =>
+    fmt.date(iso).split(' ').slice(0, 2).join(' ')
+
+  /** The stored category stays Bangla — only the label the owner reads changes. */
+  const categoryLabel = (category: string): string =>
+    t(category, CATEGORY_LABELS[category] ?? category)
+
   const filters: { key: KindFilter; label: string }[] = [
-    { key: 'all', label: 'সব' },
-    { key: 'income', label: 'আয়' },
-    { key: 'expense', label: 'ব্যয়' },
+    { key: 'all', label: t('সব', 'All') },
+    { key: 'income', label: t('আয়', 'Income') },
+    { key: 'expense', label: t('ব্যয়', 'Expense') },
   ]
 
   return (
     <>
       <header className="pt-5 lg:flex lg:items-start lg:justify-between lg:pt-8">
         <div className="flex items-start gap-2.5">
-          <Link to="/" className={BACK_CLASS} aria-label="পেছনে যান">
+          <Link to="/" className={BACK_CLASS} aria-label={t('পেছনে যান', 'Go back')}>
             <svg
               width="22"
               height="22"
@@ -293,10 +319,10 @@ export default function IncomeExpenseList() {
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-ink">আয়-ব্যয়</h1>
+            <h1 className="text-xl font-bold text-ink">{t('আয়-ব্যয়', 'Income & expense')}</h1>
             <p className="mt-0.5 text-sm text-ink-muted">
               {propertyName}
-              {month ? ` · ${bnMonth(month)}` : ''}
+              {month ? ` · ${fmt.month(month)}` : ''}
             </p>
           </div>
         </div>
@@ -319,7 +345,7 @@ export default function IncomeExpenseList() {
             className="inline-flex items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
           >
             <PlusIcon />
-            নতুন
+            {t('নতুন', 'New')}
           </Link>
         </div>
       </header>
@@ -329,31 +355,34 @@ export default function IncomeExpenseList() {
         className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
         aria-label={
           month
-            ? `${bnMonth(month)} আয়-ব্যয় সারসংক্ষেপ`
-            : 'আয়-ব্যয় সারসংক্ষেপ'
+            ? t(
+                `${fmt.month(month)} আয়-ব্যয় সারসংক্ষেপ`,
+                `${fmt.month(month)} income & expense summary`,
+              )
+            : t('আয়-ব্যয় সারসংক্ষেপ', 'Income & expense summary')
         }
       >
         <div className="grid grid-cols-3 divide-x divide-border">
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">এই মাসে আয়</p>
+            <p className="text-xs text-ink-faint">{t('এই মাসে আয়', 'Income this month')}</p>
             <p className="mt-1 text-lg font-bold leading-none text-success sm:text-xl">
-              {cash ? bnTaka(income) : '—'}
+              {cash ? fmt.taka(income) : '—'}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">ব্যয়</p>
+            <p className="text-xs text-ink-faint">{t('ব্যয়', 'Expense')}</p>
             <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
-              {cash ? bnTaka(expense) : '—'}
+              {cash ? fmt.taka(expense) : '—'}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">নিট</p>
+            <p className="text-xs text-ink-faint">{t('নিট', 'Net')}</p>
             <p
               className={`mt-1 text-lg font-bold leading-none sm:text-xl ${
                 net < 0 ? 'text-danger' : 'text-success'
               }`}
             >
-              {cash ? `${net < 0 ? '−' : '+'}${bnTaka(Math.abs(net))}` : '—'}
+              {cash ? `${net < 0 ? '−' : '+'}${fmt.taka(Math.abs(net))}` : '—'}
             </p>
           </div>
         </div>
@@ -363,10 +392,10 @@ export default function IncomeExpenseList() {
               className="h-1.5 w-1.5 rounded-full bg-primary"
               aria-hidden="true"
             />
-            মোট আয় − মোট ব্যয়
+            {t('মোট আয় − মোট ব্যয়', 'Total income − total expense')}
           </span>
           <Link to="/finance/cashflow" className="font-semibold text-primary">
-            ক্যাশফ্লো দেখুন
+            {t('ক্যাশফ্লো দেখুন', 'See cashflow')}
           </Link>
         </div>
       </section>
@@ -375,7 +404,7 @@ export default function IncomeExpenseList() {
       <div
         className="mt-4 flex gap-1.5 rounded-pill border border-border bg-surface-raised p-1 md:inline-flex"
         role="group"
-        aria-label="এন্ট্রির ধরন ফিল্টার"
+        aria-label={t('এন্ট্রির ধরন ফিল্টার', 'Entry type filter')}
       >
         {filters.map(({ key, label }) => {
           const active = filter === key
@@ -398,11 +427,16 @@ export default function IncomeExpenseList() {
       </div>
 
       {/* entries */}
-      <section className="mt-4" aria-label="এন্ট্রির তালিকা">
+      <section className="mt-4" aria-label={t('এন্ট্রির তালিকা', 'Entry list')}>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">এই মাসের এন্ট্রি</h2>
+          <h2 className="text-base font-semibold text-ink">
+            {t('এই মাসের এন্ট্রি', 'This month’s entries')}
+          </h2>
           <span className="text-xs font-medium text-ink-faint">
-            {bnDigits(filtered.length)}টি এন্ট্রি
+            {t(
+              `${fmt.digits(filtered.length)}টি এন্ট্রি`,
+              `${fmt.digits(filtered.length)} ${filtered.length === 1 ? 'entry' : 'entries'}`,
+            )}
           </span>
         </div>
 
@@ -420,17 +454,23 @@ export default function IncomeExpenseList() {
           <EmptyState
             className="mt-2"
             icon={<WalletIcon />}
-            title="কোনো এন্ট্রি নেই"
-            caption="এই মাসে আয় বা ব্যয়ের কোনো হিসাব যোগ করা হয়নি।"
-            actionLabel="নতুন এন্ট্রি যোগ করুন"
+            title={t('কোনো এন্ট্রি নেই', 'No entries')}
+            caption={t(
+              'এই মাসে আয় বা ব্যয়ের কোনো হিসাব যোগ করা হয়নি।',
+              'No income or expense has been added for this month.',
+            )}
+            actionLabel={t('নতুন এন্ট্রি যোগ করুন', 'Add a new entry')}
             onAction={() => navigate('/finance/add')}
           />
         ) : filtered.length === 0 ? (
           <EmptyState
             className="mt-2"
             icon={<WalletIcon />}
-            title="কোনো এন্ট্রি নেই"
-            caption="এই ফিল্টারে এই মাসের কোনো এন্ট্রি নেই।"
+            title={t('কোনো এন্ট্রি নেই', 'No entries')}
+            caption={t(
+              'এই ফিল্টারে এই মাসের কোনো এন্ট্রি নেই।',
+              'No entries for this month in this filter.',
+            )}
           />
         ) : (
           <div className="mt-2 divide-y divide-border overflow-hidden rounded-card border border-border bg-surface-raised">
@@ -442,7 +482,7 @@ export default function IncomeExpenseList() {
 
                 {rows.map((entry) => {
                   const isIncome = entry.kind === 'income'
-                  const title = entry.note ?? entry.category
+                  const title = entry.note ?? categoryLabel(entry.category)
                   return (
                     <div key={entry.id} className="flex items-start gap-3 p-4">
                       <span
@@ -473,10 +513,10 @@ export default function IncomeExpenseList() {
                               }`}
                               aria-hidden="true"
                             />
-                            {isIncome ? 'আয়' : 'ব্যয়'}
+                            {isIncome ? t('আয়', 'Income') : t('ব্যয়', 'Expense')}
                           </span>
                           <span className="ml-1.5">
-                            {entry.category} · {dayMonth(entry.date)}
+                            {categoryLabel(entry.category)} · {dayMonth(entry.date)}
                           </span>
                         </p>
                       </div>
@@ -488,7 +528,7 @@ export default function IncomeExpenseList() {
                           }`}
                         >
                           {isIncome ? '+' : ''}
-                          {bnTaka(entry.amount)}
+                          {fmt.taka(entry.amount)}
                         </p>
                       </div>
 
@@ -500,7 +540,7 @@ export default function IncomeExpenseList() {
                           type="button"
                           onClick={() => setDeleteTarget(entry)}
                           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-danger-tint hover:text-danger"
-                          aria-label={`${title} মুছুন`}
+                          aria-label={t(`${title} মুছুন`, `Delete ${title}`)}
                         >
                           <TrashIcon />
                         </button>
@@ -518,7 +558,7 @@ export default function IncomeExpenseList() {
       <Sheet
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        ariaLabel="এন্ট্রি মুছে ফেলার নিশ্চিতকরণ"
+        ariaLabel={t('এন্ট্রি মুছে ফেলার নিশ্চিতকরণ', 'Confirm deleting the entry')}
       >
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
@@ -526,13 +566,19 @@ export default function IncomeExpenseList() {
           </span>
           <div>
             <h2 className="text-lg font-semibold text-ink">
-              এই এন্ট্রি মুছবেন?
+              {t('এই এন্ট্রি মুছবেন?', 'Delete this entry?')}
             </h2>
             <p className="text-sm text-ink-muted">
               {deleteTarget
-                ? `${deleteTarget.note ?? deleteTarget.category} · ${bnTaka(deleteTarget.amount)}। `
+                ? t(
+                    `${deleteTarget.note ?? categoryLabel(deleteTarget.category)} · ${fmt.taka(deleteTarget.amount)}। `,
+                    `${deleteTarget.note ?? categoryLabel(deleteTarget.category)} · ${fmt.taka(deleteTarget.amount)}. `,
+                  )
                 : ''}
-              এই এন্ট্রি স্থায়ীভাবে মুছে যাবে।
+              {t(
+                'এই এন্ট্রি স্থায়ীভাবে মুছে যাবে।',
+                'This entry will be permanently deleted.',
+              )}
             </p>
           </div>
         </div>
@@ -543,7 +589,7 @@ export default function IncomeExpenseList() {
             onClick={() => setDeleteTarget(null)}
             className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </button>
           <button
             type="button"
@@ -552,7 +598,7 @@ export default function IncomeExpenseList() {
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
           >
             <TrashIcon />
-            মুছে ফেলুন
+            {t('মুছে ফেলুন', 'Delete')}
           </button>
         </div>
       </Sheet>

@@ -4,7 +4,7 @@ import { useRepository } from '../app/repository';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
-import { bnMonth } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 
 /**
  * Screen 27 — নতুন এন্ট্রি (design-output/screens/27-add-income-expense.html).
@@ -18,9 +18,29 @@ import { bnMonth } from '../lib/format';
 
 type Kind = 'income' | 'expense';
 
-const CATEGORIES: Record<Kind, string[]> = {
-  income: ['ভাড়া', 'পার্কিং', 'পেনাল্টি', 'সার্ভিস চার্জ'],
-  expense: ['মেরামত', 'বিদ্যুৎ বিল', 'ওয়েস্ট', 'স্টাফ বেতন'],
+/** A message kept in both languages, so a language switch keeps it in sync. */
+interface Message {
+  bn: string;
+  en: string;
+}
+
+/**
+ * Category options. `bn` is the stored value — FinanceEntry.category is a
+ * Bangla label by contract — so only the displayed name follows the language.
+ */
+const CATEGORIES: Record<Kind, { bn: string; en: string }[]> = {
+  income: [
+    { bn: 'ভাড়া', en: 'Rent' },
+    { bn: 'পার্কিং', en: 'Parking' },
+    { bn: 'পেনাল্টি', en: 'Penalty' },
+    { bn: 'সার্ভিস চার্জ', en: 'Service charge' },
+  ],
+  expense: [
+    { bn: 'মেরামত', en: 'Repair' },
+    { bn: 'বিদ্যুৎ বিল', en: 'Electricity bill' },
+    { bn: 'ওয়েস্ট', en: 'Waste' },
+    { bn: 'স্টাফ বেতন', en: 'Staff salary' },
+  ],
 };
 
 const SELECT_CLASS =
@@ -29,15 +49,16 @@ const SELECT_CLASS =
 export default function AddIncomeExpense() {
   const repo = useRepository();
   const navigate = useNavigate();
+  const { t, fmt } = useI18n();
 
   const [propertyName, setPropertyName] = useState('');
   const [month, setMonth] = useState('');
   const [kind, setKind] = useState<Kind>('income');
-  const [category, setCategory] = useState(CATEGORIES.income[0]);
+  const [category, setCategory] = useState(CATEGORIES.income[0].bn);
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
-  const [error, setError] = useState<string | undefined>();
+  const [error, setError] = useState<Message | undefined>();
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -59,13 +80,16 @@ export default function AddIncomeExpense() {
   const chooseKind = (value: string) => {
     const next = value as Kind;
     setKind(next);
-    setCategory(CATEGORIES[next][0]);
+    setCategory(CATEGORIES[next][0].bn);
   };
 
   const save = async () => {
     const parsed = Number(amount);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('১ টাকার বেশি পরিমাণ লিখুন।');
+      setError({
+        bn: '১ টাকার বেশি পরিমাণ লিখুন।',
+        en: 'Enter an amount above ৳1.',
+      });
       return;
     }
     setError(undefined);
@@ -87,53 +111,56 @@ export default function AddIncomeExpense() {
   return (
     <>
       <PageHeader
-        title="নতুন এন্ট্রি"
-        subtitle={month ? `${propertyName} · ${bnMonth(month)}` : propertyName}
+        title={t('নতুন এন্ট্রি', 'New entry')}
+        subtitle={month ? `${propertyName} · ${fmt.month(month)}` : propertyName}
         backTo="/finance"
-        backLabel="ফিরে যান"
+        backLabel={t('ফিরে যান', 'Go back')}
       />
 
       <div className="mx-auto w-full max-w-3xl">
         {/* ধরন */}
         <section
           className="mt-4 rounded-card border border-border bg-surface-raised px-5 py-4"
-          aria-label="এন্ট্রির ধরন"
+          aria-label={t('এন্ট্রির ধরন', 'Entry type')}
         >
-          <h2 className="text-sm font-semibold text-ink">ধরন</h2>
-          <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="এন্ট্রির ধরন">
+          <h2 className="text-sm font-semibold text-ink">{t('ধরন', 'Type')}</h2>
+          <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('এন্ট্রির ধরন', 'Entry type')}>
             <RadioCard
               name="finance-kind"
               value="income"
               checked={kind === 'income'}
               onChange={chooseKind}
-              title="আয়"
+              title={t('আয়', 'Income')}
             />
             <RadioCard
               name="finance-kind"
               value="expense"
               checked={kind === 'expense'}
               onChange={chooseKind}
-              title="ব্যয়"
+              title={t('ব্যয়', 'Expense')}
             />
           </div>
           <p className="mt-2 text-xs text-ink-faint">
-            আয় = ভাড়া/পার্কিং/পেনাল্টি · ব্যয় = মেরামত/বিল/বেতন
+            {t(
+              'আয় = ভাড়া/পার্কিং/পেনাল্টি · ব্যয় = মেরামত/বিল/বেতন',
+              'Income = rent/parking/penalty · Expense = repair/bill/salary',
+            )}
           </p>
         </section>
 
         {/* বিবরণ */}
         <section
           className="mt-4 rounded-card border border-border bg-surface-raised px-5 py-4"
-          aria-label="এন্ট্রির বিবরণ"
+          aria-label={t('এন্ট্রির বিবরণ', 'Entry details')}
         >
-          <h2 className="text-sm font-semibold text-ink">বিবরণ</h2>
+          <h2 className="text-sm font-semibold text-ink">{t('বিবরণ', 'Details')}</h2>
           <div className="mt-3 space-y-4">
             <div>
               <label
                 htmlFor="finance-category"
                 className="mb-1.5 block text-sm font-medium text-ink"
               >
-                খাত
+                {t('খাত', 'Category')}
               </label>
               <div className="relative">
                 <select
@@ -143,8 +170,8 @@ export default function AddIncomeExpense() {
                   className={SELECT_CLASS}
                 >
                   {CATEGORIES[kind].map((option) => (
-                    <option key={option} value={option}>
-                      {option}
+                    <option key={option.bn} value={option.bn}>
+                      {t(option.bn, option.en)}
                     </option>
                   ))}
                 </select>
@@ -166,14 +193,14 @@ export default function AddIncomeExpense() {
             </div>
 
             <Input
-              label="পরিমাণ"
+              label={t('পরিমাণ', 'Amount')}
               prefix="৳"
               type="number"
               inputMode="decimal"
               min="0"
-              placeholder="০"
+              placeholder={fmt.digits(0)}
               value={amount}
-              error={error}
+              error={error ? t(error.bn, error.en) : undefined}
               onChange={(event) => {
                 setError(undefined);
                 setAmount(event.target.value);
@@ -181,7 +208,7 @@ export default function AddIncomeExpense() {
             />
 
             <Input
-              label="তারিখ"
+              label={t('তারিখ', 'Date')}
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
@@ -189,12 +216,15 @@ export default function AddIncomeExpense() {
 
             <div>
               <label htmlFor="finance-note" className="mb-1.5 block text-sm font-medium text-ink">
-                নোট
+                {t('নোট', 'Note')}
               </label>
               <textarea
                 id="finance-note"
                 rows={3}
-                placeholder="ইচ্ছা হলে — যেমন কোন রুম বা বিলের বিবরণ"
+                placeholder={t(
+                  'ইচ্ছা হলে — যেমন কোন রুম বা বিলের বিবরণ',
+                  'Optional — e.g. which room or which bill',
+                )}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
@@ -209,7 +239,7 @@ export default function AddIncomeExpense() {
             to="/finance"
             className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:w-auto"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </Link>
           <button
             type="button"
@@ -230,7 +260,7 @@ export default function AddIncomeExpense() {
             >
               <path d="M20 6 9 17l-5-5" />
             </svg>
-            সেভ করুন
+            {t('সেভ করুন', 'Save')}
           </button>
         </div>
       </div>
