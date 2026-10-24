@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '../lib/cn';
+import { useI18n, type I18n } from '../lib/i18n';
 
 /**
  * RentFlow desktop sidebar — port of design-output/components/sidebar.html.
@@ -8,6 +9,11 @@ import { cn } from '../lib/cn';
  * current property: pass real values from the repository and set `loading`
  * while they arrive — the chip then renders neutral skeleton bars, so no
  * placeholder name can ever flash.
+ *
+ * Labels are translated at render time — both languages live at the call site.
+ * For every destination that also exists in the mobile bottom nav the English
+ * is word-for-word identical (Home · Bills · Tenants · Summary · Settings) —
+ * see BottomNav.tsx.
  */
 export interface SidebarProps {
   ownerName?: string;
@@ -17,7 +23,8 @@ export interface SidebarProps {
 }
 
 interface NavItem {
-  label: string;
+  /** the label in the active language — both strings live at the call site */
+  label: (t: I18n['t']) => string;
   to: string;
   icon: ReactNode;
   isActive: (pathname: string) => boolean;
@@ -43,7 +50,7 @@ function StrokeIcon({ size = 20, children }: { size?: number; children: ReactNod
 
 const ITEMS: NavItem[] = [
   {
-    label: 'ড্যাশবোর্ড',
+    label: (t) => t('ড্যাশবোর্ড', 'Home'),
     to: '/',
     isActive: (p) => p === '/',
     icon: (
@@ -56,7 +63,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'বিল ও মিটার',
+    label: (t) => t('বিল ও মিটার', 'Bills'),
     to: '/bills/meters',
     isActive: (p) => p.startsWith('/bills'),
     icon: (
@@ -67,7 +74,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'রেন্টি',
+    label: (t) => t('রেন্টি', 'Tenants'),
     to: '/tenants',
     isActive: (p) => p.startsWith('/tenants'),
     icon: (
@@ -80,7 +87,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'সারাংশ',
+    label: (t) => t('সারাংশ', 'Summary'),
     to: '/summary',
     isActive: (p) => p.startsWith('/summary'),
     icon: (
@@ -93,7 +100,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'লোন',
+    label: (t) => t('লোন', 'Loans'),
     to: '/loans',
     isActive: (p) => p.startsWith('/loans'),
     icon: (
@@ -106,7 +113,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'ফিনান্স',
+    label: (t) => t('ফিনান্স', 'Finance'),
     to: '/finance',
     isActive: (p) => p.startsWith('/finance'),
     icon: (
@@ -118,7 +125,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
-    label: 'সেটিংস',
+    label: (t) => t('সেটিংস', 'Settings'),
     to: '/more',
     isActive: (p) => p === '/more' || p.startsWith('/settings') || p === '/profile',
     icon: (
@@ -132,11 +139,12 @@ const ITEMS: NavItem[] = [
 
 export default function Sidebar({ ownerName, propertyName, loading = false }: SidebarProps) {
   const { pathname } = useLocation();
+  const { t } = useI18n();
 
   return (
     <aside
       className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-border bg-surface-raised lg:flex"
-      aria-label="সাইডবার"
+      aria-label={t('সাইডবার', 'Sidebar')}
     >
       <div className="flex items-center gap-3 border-b border-border px-5 py-5">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
@@ -147,7 +155,9 @@ export default function Sidebar({ ownerName, propertyName, loading = false }: Si
         </span>
         <div className="min-w-0">
           <p className="truncate text-base font-bold tracking-tight text-ink">RentFlow</p>
-          <p className="truncate text-xs text-ink-faint">ভাড়া ও বিল ব্যবস্থাপনা</p>
+          <p className="truncate text-xs text-ink-faint">
+            {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
+          </p>
         </div>
       </div>
 
@@ -167,7 +177,7 @@ export default function Sidebar({ ownerName, propertyName, loading = false }: Si
               aria-current={active ? 'page' : undefined}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span>{item.label(t)}</span>
             </Link>
           );
         })}

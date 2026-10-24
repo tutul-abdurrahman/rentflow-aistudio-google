@@ -17,7 +17,7 @@ export interface KpiTrend {
 
 export interface KpiCardProps {
   label: string;
-  /** preformatted display string, e.g. bnTaka(52800) */
+  /** preformatted display string, e.g. fmt.taka(52800) — the screen formats it */
   value: string;
   /** plain muted context line (use when there is no trend) */
   context?: string;

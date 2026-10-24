@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
+import { useI18n } from '../lib/i18n';
 
 /**
  * RentFlow bottom sheet / modal — EXACT recipe from handoff §7 and
@@ -28,10 +29,11 @@ export interface SheetProps {
 export default function Sheet({
   open,
   onClose,
-  ariaLabel = 'শিট',
+  ariaLabel,
   className,
   children,
 }: SheetProps) {
+  const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -100,7 +102,7 @@ export default function Sheet({
         className={cn(PANEL_CLASS, !open && 'hidden', className)}
         role="dialog"
         aria-modal="true"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? t('শিট', 'Sheet')}
         tabIndex={-1}
       >
         <div className="mx-auto h-1.5 w-12 rounded-(--radius-pill) bg-(--color-border) md:hidden" />

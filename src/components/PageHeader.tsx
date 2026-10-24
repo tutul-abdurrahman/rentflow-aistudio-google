@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../lib/cn';
+import { useI18n } from '../lib/i18n';
 
 /**
  * RentFlow page header — port of design-output/components/page-header.html.
@@ -14,7 +15,7 @@ export interface PageHeaderProps {
   backTo?: string;
   /** renders the ghost back circle as a button (dynamic parents) */
   onBack?: () => void;
-  /** aria-label for the back control */
+  /** aria-label for the back control (defaults to a localized "Go back") */
   backLabel?: string;
   /** right-aligned slot (actions) at md+ */
   action?: ReactNode;
@@ -47,11 +48,15 @@ export default function PageHeader({
   subtitle,
   backTo,
   onBack,
-  backLabel = 'পেছনে যান',
+  backLabel,
   action,
   className,
 }: PageHeaderProps) {
+  const { t } = useI18n();
   const hasBack = Boolean(backTo || onBack);
+  // The caller may pass its own back label; otherwise the default one follows
+  // the language.
+  const backAriaLabel = backLabel ?? t('পেছনে যান', 'Go back');
 
   return (
     <header className={cn('pt-5 lg:pt-8', className)}>
@@ -65,11 +70,11 @@ export default function PageHeader({
         <div className={cn('flex min-w-0 items-center gap-2.5')}>
           {hasBack ? (
             backTo ? (
-              <Link to={backTo} className={BACK_CLASS} aria-label={backLabel}>
+              <Link to={backTo} className={BACK_CLASS} aria-label={backAriaLabel}>
                 <BackIcon />
               </Link>
             ) : (
-              <button type="button" onClick={onBack} className={BACK_CLASS} aria-label={backLabel}>
+              <button type="button" onClick={onBack} className={BACK_CLASS} aria-label={backAriaLabel}>
                 <BackIcon />
               </button>
             )

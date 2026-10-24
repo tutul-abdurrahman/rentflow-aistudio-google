@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
-import { bnMonth } from '../lib/format'
+import { useI18n } from '../lib/i18n'
 import { CalendarIcon, CheckIcon, ChevronDownIcon } from './Icons'
 
 /**
@@ -35,6 +35,7 @@ export default function MonthSelect({
 }: MonthSelectProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const { t, fmt } = useI18n()
 
   const close = () => {
     setOpen(false)
@@ -73,12 +74,12 @@ export default function MonthSelect({
         type="button"
         onClick={() => setOpen((current) => !current)}
         className={TRIGGER_CLASS}
-        aria-label="মাস পরিবর্তন করুন"
+        aria-label={t('মাস পরিবর্তন করুন', 'Change month')}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <CalendarIcon size={16} />
-        {bnMonth(value)}
+        {fmt.month(value)}
         <ChevronDownIcon size={16} />
       </button>
 
@@ -93,7 +94,7 @@ export default function MonthSelect({
 
           <div
             role="listbox"
-            aria-label="মাস"
+            aria-label={t('মাস', 'Month')}
             className={cn(
               PANEL_CLASS,
               align === 'right' ? 'right-0' : 'left-0',
@@ -115,7 +116,7 @@ export default function MonthSelect({
                       : 'font-medium text-ink-muted hover:bg-surface-soft',
                   )}
                 >
-                  <span>{bnMonth(month)}</span>
+                  <span>{fmt.month(month)}</span>
                   {isCurrent ? (
                     <CheckIcon size={14} className="shrink-0 text-primary" />
                   ) : null}
