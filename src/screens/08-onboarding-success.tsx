@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRepository } from '../app/repository';
-import { bnDigits, bnTaka } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import type { Property, Room } from '../lib/types';
 
 /**
@@ -11,6 +11,8 @@ import type { Property, Room } from '../lib/types';
  */
 
 function BrandLockup() {
+  const { t } = useI18n();
+
   return (
     <div className="flex flex-col items-center text-center">
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary">
@@ -30,7 +32,9 @@ function BrandLockup() {
         </svg>
       </span>
       <p className="mt-3 text-xl font-bold tracking-tight text-ink">RentFlow</p>
-      <p className="mt-0.5 text-sm text-ink-faint">ভাড়া ও বিল ব্যবস্থাপনা</p>
+      <p className="mt-0.5 text-sm text-ink-faint">
+        {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
+      </p>
     </div>
   );
 }
@@ -71,6 +75,7 @@ function SummaryRow({
 
 export default function OnboardingSuccess() {
   const repo = useRepository();
+  const { t, fmt } = useI18n();
   const [property, setProperty] = useState<Property | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +102,7 @@ export default function OnboardingSuccess() {
       <div
         className="flex min-h-dvh items-center justify-center"
         role="status"
-        aria-label="লোড হচ্ছে"
+        aria-label={t('লোড হচ্ছে', 'Loading…')}
       >
         <span
           className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary"
@@ -130,10 +135,13 @@ export default function OnboardingSuccess() {
               </svg>
             </span>
             <h1 className="mt-5 text-xl font-bold text-ink">
-              সব ঠিক আছে, রফিক ভাই!
+              {t('সব ঠিক আছে, রফিক ভাই!', 'All set, Rafiq bhai!')}
             </h1>
             <p className="mt-1.5 text-sm text-ink-muted">
-              বাড়ি সেটআপ শেষ। এবার থেকে বিল আর আদায় সব এক জায়গায়।
+              {t(
+                'বাড়ি সেটআপ শেষ। এবার থেকে বিল আর আদায় সব এক জায়গায়।',
+                'Setup is complete. From now on, bills and collections stay in one place.',
+              )}
             </p>
 
             <div className="mt-6 w-full overflow-hidden rounded-md border border-border">
@@ -154,7 +162,7 @@ export default function OnboardingSuccess() {
                     <path d="M5 9.5V21h14V9.5" />
                   </svg>
                 }
-                label="বাড়ি"
+                label={t('বাড়ি', 'Property')}
                 value={property.name}
                 truncateValue
               />
@@ -176,8 +184,8 @@ export default function OnboardingSuccess() {
                     <path d="M3 12h18M12 3v18" />
                   </svg>
                 }
-                label="রুম"
-                value={`${bnDigits(rooms.length)}টি রুম`}
+                label={t('রুম', 'Room')}
+                value={t(`${fmt.digits(String(rooms.length))}টি রুম`, `${rooms.length} rooms`)}
               />
               <SummaryRow
                 divided
@@ -196,8 +204,11 @@ export default function OnboardingSuccess() {
                     <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
                   </svg>
                 }
-                label="বিদ্যুৎ রেট"
-                value={`৳${bnDigits(String(property.electricityRate))}/ইউনিট`}
+                label={t('বিদ্যুৎ রেট', 'Electricity rate')}
+                value={t(
+                  `৳${fmt.digits(String(property.electricityRate))}/ইউনিট`,
+                  `৳${fmt.digits(String(property.electricityRate))}/unit`,
+                )}
               />
               <SummaryRow
                 divided
@@ -218,8 +229,11 @@ export default function OnboardingSuccess() {
                     <path d="M9 4a3 3 0 0 1 6 0" />
                   </svg>
                 }
-                label="ওয়েস্ট ফি"
-                value={`${bnTaka(property.wasteFee)}/রুম/মাস`}
+                label={t('ওয়েস্ট ফি', 'Waste fee')}
+                value={t(
+                  `${fmt.taka(property.wasteFee)}/রুম/মাস`,
+                  `${fmt.taka(property.wasteFee)}/room/month`,
+                )}
               />
             </div>
 
@@ -241,7 +255,7 @@ export default function OnboardingSuccess() {
                 <path d="M3 10.5 12 3l9 7.5" />
                 <path d="M5 9.5V21h14V9.5" />
               </svg>
-              ড্যাশবোর্ডে যান
+              {t('ড্যাশবোর্ডে যান', 'Go to dashboard')}
             </Link>
 
             <Link
@@ -262,7 +276,7 @@ export default function OnboardingSuccess() {
                 <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              সেটিংস দেখুন
+              {t('সেটিংস দেখুন', 'View settings')}
             </Link>
           </div>
         </div>

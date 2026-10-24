@@ -9,6 +9,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import Input from '../components/Input'
+import { useI18n, type I18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 
 /**
@@ -19,31 +20,54 @@ import { supabase } from '../lib/supabase'
  */
 
 const OTP_LENGTH = 6
-const OTP_LABELS = [
-  'ওটিপি প্রথম সংখ্যা',
-  'ওটিপি দ্বিতীয় সংখ্যা',
-  'ওটিপি তৃতীয় সংখ্যা',
-  'ওটিপি চতুর্থ সংখ্যা',
-  'ওটিপি পঞ্চম সংখ্যা',
-  'ওটিপি ষষ্ঠ সংখ্যা',
-]
-const STEP_LABELS = ['ইমেইল', 'ওটিপি', 'নতুন পাসওয়ার্ড']
 
-function authErrorMessage(message: string): string {
+/** OTP box labels — one per digit, in both languages. */
+function otpLabels(t: I18n['t']): string[] {
+  return [
+    t('ওটিপি প্রথম সংখ্যা', 'OTP first digit'),
+    t('ওটিপি দ্বিতীয় সংখ্যা', 'OTP second digit'),
+    t('ওটিপি তৃতীয় সংখ্যা', 'OTP third digit'),
+    t('ওটিপি চতুর্থ সংখ্যা', 'OTP fourth digit'),
+    t('ওটিপি পঞ্চম সংখ্যা', 'OTP fifth digit'),
+    t('ওটিপি ষষ্ঠ সংখ্যা', 'OTP sixth digit'),
+  ]
+}
+
+/** The three step names shown in the progress header. */
+function stepLabels(t: I18n['t']): string[] {
+  return [
+    t('ইমেইল', 'Email'),
+    t('ওটিপি', 'OTP'),
+    t('নতুন পাসওয়ার্ড', 'New password'),
+  ]
+}
+
+function authErrorMessage(message: string, t: I18n['t']): string {
   const lower = message.toLowerCase()
   if (lower.includes('rate limit') || lower.includes('too many')) {
-    return 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+    return t(
+      'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+      'Too many attempts. Please try again in a few minutes.',
+    )
   }
   if (lower.includes('password')) {
-    return 'পাসওয়ার্ড দুর্বল। অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।'
+    return t(
+      'পাসওয়ার্ড দুর্বল। অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।',
+      'The password is too weak. Use at least 6 characters.',
+    )
   }
   if (lower.includes('email')) {
-    return 'ইমেইল ঠিকানা সঠিক নয়।'
+    return t('ইমেইল ঠিকানা সঠিক নয়।', 'The email address is not valid.')
   }
-  return 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।'
+  return t(
+    'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।',
+    'Something went wrong. Please try again.',
+  )
 }
 
 function BrandLockup() {
+  const { t } = useI18n()
+
   return (
     <div className="flex flex-col items-center text-center">
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary">
@@ -63,7 +87,9 @@ function BrandLockup() {
         </svg>
       </span>
       <p className="mt-3 text-xl font-bold tracking-tight text-ink">RentFlow</p>
-      <p className="mt-0.5 text-sm text-ink-faint">ভাড়া ও বিল ব্যবস্থাপনা</p>
+      <p className="mt-0.5 text-sm text-ink-faint">
+        {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
+      </p>
     </div>
   )
 }
@@ -149,6 +175,9 @@ const OTP_BOX_CLASS =
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
+  const { t, fmt } = useI18n()
+  const otpLabelList = otpLabels(t)
+  const stepLabelList = stepLabels(t)
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [email, setEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -214,7 +243,7 @@ export default function ForgotPassword() {
     if (submitting) return
     setFormError(null)
     if (!email.trim()) {
-      setFormError('ইমেইল দিন।')
+      setFormError(t('ইমেইল দিন।', 'Enter your email.'))
       return
     }
     setSubmitting(true)
@@ -225,7 +254,7 @@ export default function ForgotPassword() {
     })
     setSubmitting(false)
     if (error) {
-      setFormError(authErrorMessage(error.message))
+      setFormError(authErrorMessage(error.message, t))
       return
     }
     setStep(2)
@@ -270,7 +299,7 @@ export default function ForgotPassword() {
     if (submitting) return
     const token = otp.join('')
     if (token.length !== OTP_LENGTH) {
-      setOtpError('৬ সংখ্যার ওটিপি দিন।')
+      setOtpError(t('৬ সংখ্যার ওটিপি দিন।', 'Enter the 6-digit OTP.'))
       return
     }
     setSubmitting(true)
@@ -281,7 +310,7 @@ export default function ForgotPassword() {
     })
     setSubmitting(false)
     if (error) {
-      setOtpError('ওটিপি মিলছে না। আবার চেষ্টা করুন।')
+      setOtpError(t('ওটিপি মিলছে না। আবার চেষ্টা করুন।', 'The OTP does not match. Try again.'))
       return
     }
     setStep(3)
@@ -294,7 +323,7 @@ export default function ForgotPassword() {
       redirectTo: `${window.location.origin}/forgot-password`,
     })
     if (error) {
-      setOtpError(authErrorMessage(error.message))
+      setOtpError(authErrorMessage(error.message, t))
       return
     }
     setOtp(Array(OTP_LENGTH).fill(''))
@@ -308,11 +337,18 @@ export default function ForgotPassword() {
     setFormError(null)
 
     if (newPassword.length < 6) {
-      setFormError('অন্তত ৬টি অক্ষরের পাসওয়ার্ড দিন।')
+      setFormError(
+        t('অন্তত ৬টি অক্ষরের পাসওয়ার্ড দিন।', 'Use a password of at least 6 characters.'),
+      )
       return
     }
     if (newPassword !== confirm) {
-      setFormError('দুটো পাসওয়ার্ড এক নয়, আবার লিখুন।')
+      setFormError(
+        t(
+          'দুটো পাসওয়ার্ড এক নয়, আবার লিখুন।',
+          'The two passwords do not match. Type them again.',
+        ),
+      )
       return
     }
 
@@ -320,7 +356,7 @@ export default function ForgotPassword() {
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     if (error) {
       setSubmitting(false)
-      setFormError(authErrorMessage(error.message))
+      setFormError(authErrorMessage(error.message, t))
       return
     }
     // Recovery session done — sign out so the owner logs in with the new password.
@@ -339,10 +375,11 @@ export default function ForgotPassword() {
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-ink-faint">
-                  ধাপ <span>{['১', '২', '৩'][step - 1]}</span>/৩
+                  {t('ধাপ', 'Step')} <span>{fmt.digits(['1', '2', '3'][step - 1])}</span>/
+                  {fmt.digits('3')}
                 </span>
                 <span className="text-xs font-semibold text-ink">
-                  {STEP_LABELS[step - 1]}
+                  {stepLabelList[step - 1]}
                 </span>
               </div>
               <div className="mt-2 flex gap-1.5">
@@ -359,20 +396,26 @@ export default function ForgotPassword() {
           {step === 1 ? (
             <section className="mt-6">
               <h1 className="text-lg font-semibold text-ink">
-                পাসওয়ার্ড ভুলে গেছেন?
+                {t('পাসওয়ার্ড ভুলে গেছেন?', 'Forgot your password?')}
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                চিন্তার কিছু নেই। ইমেইল দিয়ে নতুন পাসওয়ার্ড সেট করুন।
+                {t(
+                  'চিন্তার কিছু নেই। ইমেইল দিয়ে নতুন পাসওয়ার্ড সেট করুন।',
+                  'No need to worry. Set a new password with your email address.',
+                )}
               </p>
 
               <form className="mt-5" onSubmit={handleSendOtp} noValidate>
                 <Input
-                  label="ইমেইল"
+                  label={t('ইমেইল', 'Email')}
                   type="email"
                   inputMode="email"
                   autoComplete="email"
                   placeholder="you@example.com"
-                  helper="এই ইমেইলে ওটিপি পাঠানো হবে।"
+                  helper={t(
+                    'এই ইমেইলে ওটিপি পাঠানো হবে।',
+                    'We will send the OTP to this email address.',
+                  )}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                 />
@@ -387,7 +430,9 @@ export default function ForgotPassword() {
                   leadingIcon={<SendIcon />}
                   className="mt-5"
                 >
-                  {submitting ? 'ওটিপি পাঠানো হচ্ছে…' : 'ওটিপি পাঠান'}
+                  {submitting
+                    ? t('ওটিপি পাঠানো হচ্ছে…', 'Sending OTP…')
+                    : t('ওটিপি পাঠান', 'Send OTP')}
                 </Button>
               </form>
             </section>
@@ -395,17 +440,22 @@ export default function ForgotPassword() {
 
           {step === 2 ? (
             <section className="mt-6">
-              <h1 className="text-lg font-semibold text-ink">ওটিপি দিন</h1>
+              <h1 className="text-lg font-semibold text-ink">
+                {t('ওটিপি দিন', 'Enter the OTP')}
+              </h1>
               <p className="mt-1 text-sm text-ink-muted">
                 <span className="font-semibold text-ink">{email.trim()}</span>{' '}
-                ঠিকানায় পাঠানো ৬ সংখ্যার ওটিপি লিখুন।
+                {t(
+                  'ঠিকানায় পাঠানো ৬ সংখ্যার ওটিপি লিখুন।',
+                  'Enter the 6-digit OTP sent to that address.',
+                )}
               </p>
 
               <form className="mt-5" onSubmit={handleVerify} noValidate>
                 <div className="grid grid-cols-6 gap-2">
                   {otp.map((value, index) => (
                     <input
-                      key={OTP_LABELS[index]}
+                      key={`otp-${index}`}
                       ref={(element) => {
                         otpRefs.current[index] = element
                       }}
@@ -416,7 +466,7 @@ export default function ForgotPassword() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={OTP_LENGTH}
-                      aria-label={OTP_LABELS[index]}
+                      aria-label={otpLabelList[index]}
                       aria-invalid={otpError ? true : undefined}
                       className={`${OTP_BOX_CLASS} ${otpError ? 'border-danger' : 'border-border'}`}
                     />
@@ -432,22 +482,24 @@ export default function ForgotPassword() {
                   disabled={submitting}
                   className="mt-4"
                 >
-                  {submitting ? 'যাচাই হচ্ছে…' : 'ওটিপি যাচাই করুন'}
+                  {submitting
+                    ? t('যাচাই হচ্ছে…', 'Verifying…')
+                    : t('ওটিপি যাচাই করুন', 'Verify OTP')}
                 </Button>
 
                 <p className="mt-4 text-center text-sm text-ink-muted">
-                  ওটিপি পাননি?{' '}
+                  {t('ওটিপি পাননি?', 'Did not get the OTP?')}{' '}
                   <button
                     type="button"
                     onClick={handleResend}
                     className="font-semibold text-primary transition-colors hover:text-primary-hover"
                   >
-                    আবার পাঠান
+                    {t('আবার পাঠান', 'Send again')}
                   </button>
                 </p>
                 {resendNote ? (
                   <p className="mt-2 text-center text-xs text-success">
-                    নতুন ওটিপি পাঠানো হয়েছে।
+                    {t('নতুন ওটিপি পাঠানো হয়েছে।', 'A new OTP has been sent.')}
                   </p>
                 ) : null}
               </form>
@@ -457,10 +509,13 @@ export default function ForgotPassword() {
           {step === 3 ? (
             <section className="mt-6">
               <h1 className="text-lg font-semibold text-ink">
-                নতুন পাসওয়ার্ড
+                {t('নতুন পাসওয়ার্ড', 'New password')}
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                অ্যাকাউন্টে ঢোকার জন্য নতুন পাসওয়ার্ড দিন।
+                {t(
+                  'অ্যাকাউন্টে ঢোকার জন্য নতুন পাসওয়ার্ড দিন।',
+                  'Enter a new password to access your account.',
+                )}
               </p>
 
               <form className="mt-5" onSubmit={handleReset} noValidate>
@@ -468,7 +523,7 @@ export default function ForgotPassword() {
                   htmlFor="new-pass"
                   className="block text-sm font-medium text-ink"
                 >
-                  নতুন পাসওয়ার্ড
+                  {t('নতুন পাসওয়ার্ড', 'New password')}
                 </label>
                 <div className="relative mt-1.5">
                   <input
@@ -483,7 +538,7 @@ export default function ForgotPassword() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
-                    aria-label="পাসওয়ার্ড দেখান/লুকান"
+                    aria-label={t('পাসওয়ার্ড দেখান/লুকান', 'Show/hide password')}
                     aria-pressed={showPassword}
                     className="absolute inset-y-0 right-3 flex items-center text-ink-faint transition-colors hover:text-ink-muted"
                   >
@@ -495,7 +550,7 @@ export default function ForgotPassword() {
                   htmlFor="new-pass-2"
                   className="mt-4 block text-sm font-medium text-ink"
                 >
-                  পাসওয়ার্ড আবার দিন
+                  {t('পাসওয়ার্ড আবার দিন', 'Repeat password')}
                 </label>
                 <div className="relative mt-1.5">
                   <input
@@ -510,7 +565,7 @@ export default function ForgotPassword() {
                   <button
                     type="button"
                     onClick={() => setShowConfirm((value) => !value)}
-                    aria-label="পাসওয়ার্ড দেখান/লুকান"
+                    aria-label={t('পাসওয়ার্ড দেখান/লুকান', 'Show/hide password')}
                     aria-pressed={showConfirm}
                     className="absolute inset-y-0 right-3 flex items-center text-ink-faint transition-colors hover:text-ink-muted"
                   >
@@ -519,7 +574,10 @@ export default function ForgotPassword() {
                 </div>
 
                 <p className="mt-2 text-xs text-ink-faint">
-                  অন্তত ৬টি অক্ষর। সহজে মনে রাখা যায় এমন পাসওয়ার্ড দিন।
+                  {t(
+                    'অন্তত ৬টি অক্ষর। সহজে মনে রাখা যায় এমন পাসওয়ার্ড দিন।',
+                    'At least 6 characters. Use a password you can remember easily.',
+                  )}
                 </p>
                 {formError ? (
                   <p className="mt-2 text-xs text-danger">{formError}</p>
@@ -531,7 +589,9 @@ export default function ForgotPassword() {
                   disabled={submitting}
                   className="mt-5"
                 >
-                  {submitting ? 'বদলানো হচ্ছে…' : 'পাসওয়ার্ড বদলান'}
+                  {submitting
+                    ? t('বদলানো হচ্ছে…', 'Changing…')
+                    : t('পাসওয়ার্ড বদলান', 'Change password')}
                 </Button>
               </form>
             </section>
@@ -556,10 +616,13 @@ export default function ForgotPassword() {
                   </svg>
                 </span>
                 <h1 className="mt-4 text-lg font-semibold text-ink">
-                  পাসওয়ার্ড বদলানো হয়েছে
+                  {t('পাসওয়ার্ড বদলানো হয়েছে', 'Password changed')}
                 </h1>
                 <p className="mt-1.5 text-sm text-ink-muted">
-                  নতুন পাসওয়ার্ড দিয়ে আবার লগ ইন করুন।
+                  {t(
+                    'নতুন পাসওয়ার্ড দিয়ে আবার লগ ইন করুন।',
+                    'Log in again with your new password.',
+                  )}
                 </p>
                 <Button
                   fullWidth
@@ -567,7 +630,7 @@ export default function ForgotPassword() {
                   leadingIcon={<RefreshIcon />}
                   onClick={() => navigate('/login')}
                 >
-                  লগ ইন করুন
+                  {t('লগ ইন করুন', 'Log in')}
                 </Button>
               </div>
             </section>
@@ -592,7 +655,7 @@ export default function ForgotPassword() {
             >
               <path d="M19 12H5M11 18l-6-6 6-6" />
             </svg>
-            লগ ইন এ ফিরে যান
+            {t('লগ ইন এ ফিরে যান', 'Back to log in')}
           </Link>
         </p>
       </div>
