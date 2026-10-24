@@ -231,8 +231,8 @@ export default function OnboardingSuccess() {
                 }
                 label={t('ওয়েস্ট ফি', 'Waste fee')}
                 value={t(
-                  `${fmt.taka(property.wasteFee)}/রুম/মাস`,
-                  `${fmt.taka(property.wasteFee)}/room/month`,
+                  `৳${fmt.digits(String(property.wasteFee))}/রুম/মাস`,
+                  `৳${fmt.digits(String(property.wasteFee))}/room/month`,
                 )}
               />
             </div>

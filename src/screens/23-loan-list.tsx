@@ -131,7 +131,7 @@ export default function LoanList() {
           onClick={() => setFilter('closed')}
           className={cn(CHIP_BASE, filter === 'closed' ? CHIP_ACTIVE : CHIP_IDLE)}
         >
-          {`${t('বন্ধ', 'Closed')} ${fmt.digits(closedCount)}`}
+          {`${loanStatusLabel(lang, 'cancelled')} ${fmt.digits(closedCount)}`}
         </button>
       </div>
 

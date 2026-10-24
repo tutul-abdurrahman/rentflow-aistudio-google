@@ -75,7 +75,7 @@ function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?
           </p>
           {outstanding > 0 ? (
             <MiniChip tone={bill?.status === 'due' ? 'overdue' : 'due'}>
-              {`${fmt.taka(outstanding)} ${t('বাকি', 'remaining')}`}
+              {`${fmt.taka(outstanding)} ${t('বাকি', 'Remaining')}`}
             </MiniChip>
           ) : null}
         </div>

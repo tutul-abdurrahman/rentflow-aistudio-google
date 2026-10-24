@@ -881,12 +881,12 @@ export default function Dashboard() {
           className="mt-3 flex flex-col rounded-card border border-border bg-surface-raised xl:col-span-2 xl:mt-0"
           aria-label={t(
             'গত ৬ মাসের আয়-ব্যয় চার্ট',
-            'Income and expenses chart for the last 6 months',
+            'Income & expense chart for the last 6 months',
           )}
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5">
             <h2 className="text-base font-semibold text-ink">
-              {t('আয়-ব্যয় (গত ৬ মাস)', 'Income and expenses (last 6 months)')}
+              {t('আয়-ব্যয় (গত ৬ মাস)', 'Income & expense (last 6 months)')}
             </h2>
             <div className="flex shrink-0 items-center gap-4">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
@@ -1150,7 +1150,7 @@ export default function Dashboard() {
                 <WalletIcon />
               </span>
               <p className="mt-3 text-sm font-semibold text-ink">
-                {t('আয়-ব্যয়', 'Income and expenses')}
+                {t('আয়-ব্যয়', 'Income & expense')}
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">
                 {`${t('এই মাসে নিট', 'Net this month')} ${netText}`}

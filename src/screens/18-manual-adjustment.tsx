@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
 import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
+import { ADJUSTMENT_TYPE_LABELS, adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
 import type { Adjustment, Bill, Property, Room, Tenant } from '../lib/types';
 
@@ -21,25 +22,7 @@ import type { Adjustment, Bill, Property, Room, Tenant } from '../lib/types';
  * keeps it instead of treating it as a transfer.
  */
 
-type AdjustmentType = 'units' | 'charge' | 'prev_due';
-
-/**
- * The stored adjustment label — repository.adjustBill() writes it into the
- * bill line `detail`, so it stays Bangla and is NEVER rewritten. The English
- * name below is only what the owner reads on screen.
- */
-const TYPE_LABELS: Record<AdjustmentType, string> = {
-  units: 'অতিরিক্ত ইউনিট',
-  charge: 'এককালীন চার্জ',
-  prev_due: 'আগের বাকি',
-};
-
-/** Screen name of each adjustment type — the stored label stays Bangla. */
-const TYPE_LABELS_EN: Record<AdjustmentType, string> = {
-  units: 'Extra units',
-  charge: 'One-time charge',
-  prev_due: 'Previous due',
-};
+type AdjustmentType = keyof typeof ADJUSTMENT_TYPE_LABELS;
 
 /** A message kept in both languages, so a language switch keeps it in sync. */
 interface Message {
@@ -108,7 +91,7 @@ const initials = (name: string): string => name.trim().slice(0, 2);
 
 export default function ManualAdjustment() {
   const repo = useRepository();
-  const { t, fmt } = useI18n();
+  const { lang, t, fmt } = useI18n();
   const [searchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -209,13 +192,12 @@ export default function ManualAdjustment() {
     setNote('');
   };
 
-  /** The stored label is one of the three type labels; anything else is data. */
-  const typeLabel = (label: string): string => {
-    const found = (Object.keys(TYPE_LABELS) as AdjustmentType[]).find(
-      (key) => TYPE_LABELS[key] === label,
-    );
-    return found ? t(TYPE_LABELS[found], TYPE_LABELS_EN[found]) : label;
-  };
+  /**
+   * The stored label is one of the three type labels; anything else is data.
+   * The English name comes from the one shared table (src/lib/i18n/common.ts),
+   * so this screen and the printed slip can never disagree.
+   */
+  const typeLabel = (label: string): string => adjustmentTypeLabel(lang, label);
 
   const onSubmit = async () => {
     setError(null);
@@ -243,7 +225,7 @@ export default function ManualAdjustment() {
         month,
         roomId,
         {
-          label: TYPE_LABELS[type],
+          label: ADJUSTMENT_TYPE_LABELS[type],
           amount,
           note: note.trim(),
         },
@@ -564,8 +546,8 @@ export default function ManualAdjustment() {
             ) : (
               <div className="mt-2 divide-y divide-border rounded-card border border-border bg-surface-raised">
                 {adjustments.map((adjustment) => {
-                  const isUnits = adjustment.label === TYPE_LABELS.units;
-                  const isPrevDue = adjustment.label === TYPE_LABELS.prev_due;
+                  const isUnits = adjustment.label === ADJUSTMENT_TYPE_LABELS.units;
+                  const isPrevDue = adjustment.label === ADJUSTMENT_TYPE_LABELS.prev_due;
                   return (
                     <div key={adjustment.id} className="flex items-start gap-3 p-4">
                       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">

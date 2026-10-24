@@ -4,6 +4,10 @@ Bangla-first rent & bill admin for a single Bangladesh property — meter-based
 utility splitting, tenant & lease management, a loan sub-module, and
 income/expense tracking. Built from the approved "Paper & Ink" design system.
 
+The app is **bilingual**: Bangla is the default and English is a full alternate
+— screens, the printed bill and the receipt all follow the selected language.
+See `LANGUAGE.md` for the glossary, the `t()` pattern and the shared labels.
+
 ## Stack
 
 - React 19 + TypeScript + Vite
@@ -53,6 +57,14 @@ npx tsx --env-file=.env scripts/seed-demo.mts        # §9 demo data (idempotent
   ১০২–১০৭, tenants incl. the archived শামীম, the July opening cycle + August
   papers, meters, loan, expenses). It uses the `service_role` key server-side
   and skips when the owner already has a property — it never duplicates data.
+- `scripts/backfill-archived-room.mjs` recovers the room of a tenant archived
+  before the final-month billing fix, so their last month is billed. It is a
+  dry run unless `--apply` is passed, and it is idempotent:
+
+```bash
+node --env-file=.env scripts/backfill-archived-room.mjs          # dry run
+node --env-file=.env scripts/backfill-archived-room.mjs --apply  # writes
+```
 
 Read-only live check (signs in with the anon key and asserts the August
 figures through the repository):
@@ -85,12 +97,15 @@ src/
 ├── components/     # design-system components (button, sheet, chips…)
 ├── lib/
 │   ├── engine/     # pure calc functions + unit tests (source of truth)
+│   ├── i18n/       # the language layer (provider, formatter, shared labels)
 │   ├── repository/ # RentFlowRepository interface + memory + Supabase impl
 │   ├── seed/       # §9 canonical demo dataset
 │   └── supabase.ts # Supabase client
 ├── screens/        # one component per screen (01…33, design numbering)
 └── theme/          # tokens.css (@theme port) + print CSS
 supabase/           # schema.sql
-scripts/            # apply-schema.mjs, create-owner.mjs, seed-demo.mts,
-                    # smoke-live.mts, verify-fks.mjs
+scripts/            # apply-schema.mjs, backfill-archived-room.mjs,
+                    # create-owner.mjs, seed-demo.mts, smoke-live.mts,
+                    # verify-fks.mjs
+LANGUAGE.md          # the Bangla + English guide (glossary, t() pattern)
 ```

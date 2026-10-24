@@ -6,8 +6,8 @@
  * site as `t('বাংলা', 'Bangla')` so parallel screen workers never collide on a
  * shared catalogue.
  *
- * Bangla is the default; English is the alternate. See docs/project/language.md
- * for the pattern, the glossary and the migration checklist.
+ * Bangla is the default; English is the alternate. See LANGUAGE.md at the repo
+ * root for the pattern, the glossary and the migration checklist.
  */
 
 /** The two supported UI languages. Bangla is the default. */

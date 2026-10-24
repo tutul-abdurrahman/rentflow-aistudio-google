@@ -30,7 +30,7 @@ import type {
   Tenant,
   TenantId,
 } from '../types';
-import { BILL_LABELS, buildMonthBills, toTenancies } from '../engine';
+import { BILL_LABELS, buildMonthBills, monthTenantByRoom, toTenancies } from '../engine';
 
 export const DEMO_PROPERTY_ID = 'prop-mirpur10';
 /** আগস্ট ২০২৬ */
@@ -384,19 +384,27 @@ export function buildDemoState(): DemoState {
   }
 
   // Active add-to-bill loans fold into the tenant's room paper.
+  const tenancies = toTenancies(tenants);
+  const monthTenants = monthTenantByRoom(tenancies, DEMO_MONTH);
   const loanInstallmentByRoom = new Map<string, number>();
   for (const loan of loans) {
     if (loan.status !== 'active' || !loan.addToBill) continue;
     if (loan.paidInstallments >= loan.installmentCount) continue;
     const tenant = tenants.find((t) => t.id === loan.tenantId);
-    if (tenant?.roomId) loanInstallmentByRoom.set(tenant.roomId, loan.installmentAmount);
+    if (!tenant?.roomId) continue;
+    // The installment is the LOAN TENANT's debt: it may only ride on that
+    // tenant's own paper for this month. Without this guard an archived
+    // tenant's installment would land on the next tenant's bill once the
+    // room is re-let. The same guard lives in both repositories.
+    if (monthTenants.get(tenant.roomId)?.id !== tenant.id) continue;
+    loanInstallmentByRoom.set(tenant.roomId, loan.installmentAmount);
   }
 
   const augustBills = buildMonthBills({
     month: DEMO_MONTH,
     property,
     rooms,
-    tenancies: toTenancies(tenants),
+    tenancies,
     meterEntry: meterEntries.get(DEMO_MONTH)!,
     adjustmentsByRoom: new Map(),
     prevDueByRoom,

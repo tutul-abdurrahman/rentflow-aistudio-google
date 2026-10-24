@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import { adjustmentTypeLabel } from '../lib/i18n/common';
 import { pick, useI18n, type Lang } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import type { Bill, BillLine, Property, Room, Tenant } from '../lib/types';
@@ -298,7 +299,10 @@ export interface SlipLine {
  * Merged slip lines: electricity + water are one 'বিদ্যুৎ ও পানি' row.
  *
  * The labels follow the active language. `line.detail` on an adjustment is the
- * owner's own text (screen 18) — it is never translated, only the prefix is.
+ * adjustment TYPE name that screen 18 stored ('অতিরিক্ত ইউনিট' …) — it is
+ * data, so it is translated for display only, through the one shared table in
+ * src/lib/i18n/common.ts. The owner's own text is `adjustment.note`, never the
+ * line detail, and an unknown detail passes through unchanged.
  */
 export function slipLines(lang: Lang, bill: Bill): SlipLine[] {
   const rows: SlipLine[] = [
@@ -312,7 +316,7 @@ export function slipLines(lang: Lang, bill: Bill): SlipLine[] {
   for (const line of bill.lines.filter((item) => item.kind === 'adjustment')) {
     rows.push({
       label: line.detail
-        ? `${pick(lang, 'সমন্বয়', 'Adjustment')} · ${line.detail}`
+        ? `${pick(lang, 'সমন্বয়', 'Adjustment')} · ${adjustmentTypeLabel(lang, line.detail)}`
         : pick(lang, 'সমন্বয়', 'Adjustment'),
       amount: line.amount,
       danger: line.amount < 0,
