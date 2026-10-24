@@ -5,8 +5,9 @@ import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
+import { useI18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
-import { asciiDigits, bnDigits } from '../lib/format';
+import { asciiDigits } from '../lib/format';
 
 /**
  * Screen 32 — প্রোফাইল (design-output/screens/32-profile.html).
@@ -44,11 +45,6 @@ function PasswordIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-function formatPhone(phone: string): string {
-  const digits = bnDigits(phone);
-  return digits.length >= 6 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
-}
-
 interface SwitchProps {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -82,6 +78,7 @@ function Switch({ checked, onChange, label, disabled = false }: SwitchProps) {
 export default function Profile() {
   const repo = useRepository();
   const navigate = useNavigate();
+  const { lang, setLang, t, fmt } = useI18n();
 
   const [ownerName, setOwnerName] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
@@ -101,7 +98,7 @@ export default function Profile() {
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   // ui-only preferences (no persistence surface in the foundation)
-  // language: বাংলা-only for now — the English option is disabled (no i18n yet)
+  // language: the profile toggle drives the app-wide provider (bn | en)
   const [notifyDue, setNotifyDue] = useState(true);
   const [notifyBill, setNotifyBill] = useState(true);
   const [notifyCollection, setNotifyCollection] = useState(false);
@@ -135,7 +132,7 @@ export default function Profile() {
 
   const sendOtp = async () => {
     if (!pwEmail.trim()) {
-      setPwError('ইমেইল লিখুন।');
+      setPwError(t('ইমেইল লিখুন।', 'Enter your email.'));
       return;
     }
     setBusy(true);
@@ -144,7 +141,7 @@ export default function Profile() {
     try {
       const { error } = await supabase.auth.signInWithOtp({ email: pwEmail.trim() });
       if (error) {
-        setPwError('ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।');
+        setPwError(t('ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।', 'Could not send the OTP. Try again.'));
         return;
       }
       setOtp(Array.from({ length: 6 }, () => ''));
@@ -159,7 +156,7 @@ export default function Profile() {
   const verifyOtp = async () => {
     const token = otp.join('');
     if (token.length !== 6) {
-      setOtpError('৬ সংখ্যার ওটিপি দিন।');
+      setOtpError(t('৬ সংখ্যার ওটিপি দিন।', 'Enter the 6-digit OTP.'));
       return;
     }
     setBusy(true);
@@ -171,7 +168,7 @@ export default function Profile() {
         type: 'email',
       });
       if (error) {
-        setOtpError('ওটিপি মেলেনি বা মেয়াদ শেষ হয়েছে।');
+        setOtpError(t('ওটিপি মেলেনি বা মেয়াদ শেষ হয়েছে।', 'The OTP does not match or has expired.'));
         return;
       }
       setPwStep('password');
@@ -186,11 +183,11 @@ export default function Profile() {
     try {
       const { error } = await supabase.auth.signInWithOtp({ email: pwEmail.trim() });
       if (error) {
-        setOtpError('আবার পাঠানো যায়নি।');
+        setOtpError(t('আবার পাঠানো যায়নি।', 'Could not send it again.'));
         return;
       }
       setOtp(Array.from({ length: 6 }, () => ''));
-      setPwMessage('নতুন ওটিপি পাঠানো হয়েছে।');
+      setPwMessage(t('নতুন ওটিপি পাঠানো হয়েছে।', 'A new OTP has been sent.'));
     } finally {
       setBusy(false);
     }
@@ -198,11 +195,11 @@ export default function Profile() {
 
   const changePassword = async () => {
     if (newPassword.length < 6) {
-      setPwError('কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।');
+      setPwError(t('কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।', 'Enter a new password with at least 6 characters.'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPwError('দুই জায়গায় একই পাসওয়ার্ড লিখুন।');
+      setPwError(t('দুই জায়গায় একই পাসওয়ার্ড লিখুন।', 'Enter the same password in both fields.'));
       return;
     }
     setBusy(true);
@@ -210,13 +207,13 @@ export default function Profile() {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
-        setPwError('পাসওয়ার্ড বদলানো যায়নি। আবার চেষ্টা করুন।');
+        setPwError(t('পাসওয়ার্ড বদলানো যায়নি। আবার চেষ্টা করুন।', 'Could not change the password. Try again.'));
         return;
       }
       setNewPassword('');
       setConfirmPassword('');
       setPwStep('done');
-      setPwMessage('পাসওয়ার্ড বদলানো হয়েছে।');
+      setPwMessage(t('পাসওয়ার্ড বদলানো হয়েছে।', 'The password has been changed.'));
     } finally {
       setBusy(false);
     }
@@ -253,7 +250,7 @@ export default function Profile() {
 
   return (
     <>
-      <PageHeader title="প্রোফাইল" backTo="/more" backLabel="পেছনে" />
+      <PageHeader title={t('প্রোফাইল', 'Profile')} backTo="/more" backLabel={t('পেছনে', 'Back')} />
 
       <div className="mx-auto w-full max-w-3xl">
         {/* profile header */}
@@ -262,16 +259,16 @@ export default function Profile() {
             {ownerName ? ownerName.charAt(0) : 'র'}
           </span>
           <h1 className="mt-3 text-xl font-bold text-ink">{ownerName || '—'}</h1>
-          <p className="text-sm font-medium text-ink-muted">মালিক</p>
-          <p className="text-xs text-ink-faint">{ownerPhone ? formatPhone(ownerPhone) : '—'}</p>
+          <p className="text-sm font-medium text-ink-muted">{t('মালিক', 'Owner')}</p>
+          <p className="text-xs text-ink-faint">{ownerPhone ? fmt.phone(ownerPhone) : '—'}</p>
         </div>
 
         {/* প্রোফাইল তথ্য */}
-        <section className={SECTION} aria-label="প্রোফাইল তথ্য">
-          <h2 className="text-base font-semibold text-ink">প্রোফাইল তথ্য</h2>
+        <section className={SECTION} aria-label={t('প্রোফাইল তথ্য', 'Profile details')}>
+          <h2 className="text-base font-semibold text-ink">{t('প্রোফাইল তথ্য', 'Profile details')}</h2>
           <div className="mt-4 space-y-4">
             <Input
-              label="নাম"
+              label={t('নাম', 'Name')}
               type="text"
               value={ownerName}
               onChange={(event) => {
@@ -280,7 +277,7 @@ export default function Profile() {
               }}
             />
             <Input
-              label="মোবাইল"
+              label={t('মোবাইল', 'Mobile')}
               type="tel"
               inputMode="numeric"
               value={ownerPhone}
@@ -290,31 +287,34 @@ export default function Profile() {
               }}
             />
             <Input
-              label="ইমেইল (ইচ্ছা হলে)"
+              label={t('ইমেইল (ইচ্ছা হলে)', 'Email (optional)')}
               type="email"
               value={authEmail}
               readOnly
-              helper="অ্যাকাউন্টের ইমেইল — এখান থেকে বদলানো যাবে না।"
+              helper={t(
+                'অ্যাকাউন্টের ইমেইল — এখান থেকে বদলানো যাবে না।',
+                'Your account email — it cannot be changed here.',
+              )}
             />
             <button
               type="button"
               onClick={saveInfo}
               className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-transparent bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active sm:w-auto"
             >
-              সেভ করুন
+              {t('সেভ করুন', 'Save')}
             </button>
-            {infoSaved ? <p className="text-xs text-success">সেভ হয়েছে।</p> : null}
+            {infoSaved ? <p className="text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
           </div>
         </section>
 
         {/* পাসওয়ার্ড পরিবর্তন */}
-        <section className={SECTION} aria-label="পাসওয়ার্ড পরিবর্তন">
-          <h2 className="text-base font-semibold text-ink">পাসওয়ার্ড পরিবর্তন</h2>
+        <section className={SECTION} aria-label={t('পাসওয়ার্ড পরিবর্তন', 'Change password')}>
+          <h2 className="text-base font-semibold text-ink">{t('পাসওয়ার্ড পরিবর্তন', 'Change password')}</h2>
 
           <div className="mt-4 space-y-4">
             <div>
               <label htmlFor="pw-email" className="mb-1.5 block text-sm font-medium text-ink">
-                ইমেইল
+                {t('ইমেইল', 'Email')}
               </label>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <input
@@ -331,18 +331,23 @@ export default function Profile() {
                   disabled={busy}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
                 >
-                  ওটিপি পাঠান
+                  {t('ওটিপি পাঠান', 'Send OTP')}
                 </button>
               </div>
-              <p className="mt-1.5 text-xs text-ink-faint">ওটিপি ছাড়া পাসওয়ার্ড বদলাবে না।</p>
+              <p className="mt-1.5 text-xs text-ink-faint">
+                {t('ওটিপি ছাড়া পাসওয়ার্ড বদলাবে না।', 'The password cannot be changed without an OTP.')}
+              </p>
             </div>
 
             {pwStep !== 'request' ? (
               <div className="border-t border-border pt-4">
-                <h3 className="text-sm font-semibold text-ink">ওটিপি দিন</h3>
+                <h3 className="text-sm font-semibold text-ink">{t('ওটিপি দিন', 'Enter the OTP')}</h3>
                 <p className="mt-1 text-sm text-ink-muted">
-                  <span className="font-semibold text-ink">{pwEmail}</span> ইমেইলে পাঠানো ৬ সংখ্যার
-                  ওটিপি লিখুন।
+                  <span className="font-semibold text-ink">{pwEmail}</span>{' '}
+                  {t(
+                    'ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি লিখুন।',
+                    '— enter the 6-digit OTP sent to this address.',
+                  )}
                 </p>
 
                 <div className="mt-4 grid grid-cols-6 gap-2">
@@ -359,7 +364,7 @@ export default function Profile() {
                       disabled={pwStep !== 'verify'}
                       onChange={(event) => handleOtpChange(index, event.target.value)}
                       onKeyDown={(event) => handleOtpKeyDown(index, event.key)}
-                      aria-label={`ওটিপি ${bnDigits(index + 1)} নম্বর সংখ্যা`}
+                      aria-label={`${t('ওটিপি', 'OTP')} ${fmt.digits(String(index + 1))} ${t('নম্বর সংখ্যা', 'digit')}`}
                       className={`w-full rounded-input border bg-surface-raised py-3 text-center text-md text-ink transition-colors focus:border-border-focus ${
                         otpError ? 'border-danger' : 'border-border'
                       }`}
@@ -377,17 +382,17 @@ export default function Profile() {
                       disabled={busy}
                       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
                     >
-                      ওটিপি যাচাই করুন
+                      {t('ওটিপি যাচাই করুন', 'Verify OTP')}
                     </button>
                     <p className="mt-3 text-center text-sm text-ink-muted">
-                      ওটিপি পাননি?{' '}
+                      {t('ওটিপি পাননি?', 'Didn’t get the OTP?')}{' '}
                       <button
                         type="button"
                         onClick={resendOtp}
                         disabled={busy}
                         className="font-semibold text-primary transition-colors hover:text-primary-hover"
                       >
-                        আবার পাঠান
+                        {t('আবার পাঠান', 'Resend')}
                       </button>
                     </p>
                   </>
@@ -398,9 +403,9 @@ export default function Profile() {
                     {pwStep === 'password' ? (
                       <>
                         <Input
-                          label="নতুন পাসওয়ার্ড"
+                          label={t('নতুন পাসওয়ার্ড', 'New password')}
                           type="password"
-                          placeholder="নতুন পাসওয়ার্ড দিন"
+                          placeholder={t('নতুন পাসওয়ার্ড দিন', 'Enter a new password')}
                           value={newPassword}
                           onChange={(event) => {
                             setPwError(undefined);
@@ -408,9 +413,9 @@ export default function Profile() {
                           }}
                         />
                         <Input
-                          label="নতুন পাসওয়ার্ড আবার দিন"
+                          label={t('নতুন পাসওয়ার্ড আবার দিন', 'Enter the new password again')}
                           type="password"
-                          placeholder="নতুন পাসওয়ার্ড আবার লিখুন"
+                          placeholder={t('নতুন পাসওয়ার্ড আবার লিখুন', 'Enter the new password again')}
                           value={confirmPassword}
                           onChange={(event) => {
                             setPwError(undefined);
@@ -423,13 +428,13 @@ export default function Profile() {
                           disabled={busy}
                           className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
                         >
-                          পাসওয়ার্ড বদলান
+                          {t('পাসওয়ার্ড বদলান', 'Change password')}
                         </button>
                       </>
                     ) : (
                       <p className="flex items-center gap-2 text-sm font-semibold text-success">
                         <PasswordIcon size={18} />
-                        পাসওয়ার্ড বদলানো হয়েছে।
+                        {t('পাসওয়ার্ড বদলানো হয়েছে।', 'The password has been changed.')}
                       </p>
                     )}
                   </div>
@@ -446,31 +451,44 @@ export default function Profile() {
         </section>
 
         {/* ভাষা */}
-        <section className={SECTION} aria-label="ভাষা">
-          <h2 className="text-base font-semibold text-ink">ভাষা</h2>
+        <section className={SECTION} aria-label={t('ভাষা', 'Language')}>
+          <h2 className="text-base font-semibold text-ink">{t('ভাষা', 'Language')}</h2>
           <div className="mt-4 grid grid-cols-2 gap-1 rounded-md bg-surface-soft p-1">
             <button
               type="button"
-              aria-pressed={true}
-              className="rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop"
+              aria-pressed={lang === 'bn'}
+              onClick={() => setLang('bn')}
+              className={
+                lang === 'bn'
+                  ? 'rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop'
+                  : 'rounded-md px-4 py-2 text-sm font-medium text-ink-faint'
+              }
             >
               বাংলা
             </button>
             <button
               type="button"
-              aria-pressed={false}
-              aria-disabled="true"
-              disabled
-              className="rounded-md px-4 py-2 text-sm font-medium text-ink-faint opacity-60"
+              aria-pressed={lang === 'en'}
+              onClick={() => setLang('en')}
+              className={
+                lang === 'en'
+                  ? 'rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop'
+                  : 'rounded-md px-4 py-2 text-sm font-medium text-ink-faint'
+              }
             >
-              English · শীঘ্রই
+              English
             </button>
           </div>
         </section>
 
         {/* নোটিফিকেশন */}
-        <section className="mt-4 rounded-card border border-border bg-surface-raised" aria-label="নোটিফিকেশন">
-          <h2 className="px-4 pt-4 text-base font-semibold text-ink">নোটিফিকেশন</h2>
+        <section
+          className="mt-4 rounded-card border border-border bg-surface-raised"
+          aria-label={t('নোটিফিকেশন', 'Notifications')}
+        >
+          <h2 className="px-4 pt-4 text-base font-semibold text-ink">
+            {t('নোটিফিকেশন', 'Notifications')}
+          </h2>
           <div className="mt-1 divide-y divide-border">
             <div className="flex items-center gap-3 px-4 py-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
@@ -490,16 +508,26 @@ export default function Profile() {
                 </svg>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">বকেয়া রিমাইন্ডার</p>
-                <p className="truncate text-xs text-ink-muted">কারও বাকি থাকলে আপনাকে মনে করিয়ে দেবে</p>
+                <p className="text-sm font-semibold text-ink">
+                  {t('বকেয়া রিমাইন্ডার', 'Due reminder')}
+                </p>
+                <p className="truncate text-xs text-ink-muted">
+                  {t(
+                    'কারও বাকি থাকলে আপনাকে মনে করিয়ে দেবে',
+                    'We will remind you if anyone has money due',
+                  )}
+                </p>
               </div>
               <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                শীঘ্রই
+                {t('শীঘ্রই', 'Coming soon')}
               </span>
               <Switch
                 checked={notifyDue}
                 onChange={setNotifyDue}
-                label="বকেয়া রিমাইন্ডার চালু বা বন্ধ (শীঘ্রই আসছে)"
+                label={t(
+                  'বকেয়া রিমাইন্ডার চালু বা বন্ধ (শীঘ্রই আসছে)',
+                  'Turn the due reminder on or off (coming soon)',
+                )}
                 disabled
               />
             </div>
@@ -522,16 +550,21 @@ export default function Profile() {
                 </svg>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">বিল তৈরি</p>
-                <p className="truncate text-xs text-ink-muted">নতুন বিল তৈরি হলে জানাবে</p>
+                <p className="text-sm font-semibold text-ink">{t('বিল তৈরি', 'Bill created')}</p>
+                <p className="truncate text-xs text-ink-muted">
+                  {t('নতুন বিল তৈরি হলে জানাবে', 'We will let you know when a new bill is created')}
+                </p>
               </div>
               <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                শীঘ্রই
+                {t('শীঘ্রই', 'Coming soon')}
               </span>
               <Switch
                 checked={notifyBill}
                 onChange={setNotifyBill}
-                label="বিল তৈরি নোটিফিকেশন চালু বা বন্ধ (শীঘ্রই আসছে)"
+                label={t(
+                  'বিল তৈরি নোটিফিকেশন চালু বা বন্ধ (শীঘ্রই আসছে)',
+                  'Turn the bill-created notification on or off (coming soon)',
+                )}
                 disabled
               />
             </div>
@@ -554,16 +587,21 @@ export default function Profile() {
                 </svg>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">আদায়</p>
-                <p className="truncate text-xs text-ink-muted">আদায় বা নতুন লেনদেনের খবর</p>
+                <p className="text-sm font-semibold text-ink">{t('আদায়', 'Collection')}</p>
+                <p className="truncate text-xs text-ink-muted">
+                  {t('আদায় বা নতুন লেনদেনের খবর', 'Collection or new transaction updates')}
+                </p>
               </div>
               <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                শীঘ্রই
+                {t('শীঘ্রই', 'Coming soon')}
               </span>
               <Switch
                 checked={notifyCollection}
                 onChange={setNotifyCollection}
-                label="আদায় নোটিফিকেশন চালু বা বন্ধ (শীঘ্রই আসছে)"
+                label={t(
+                  'আদায় নোটিফিকেশন চালু বা বন্ধ (শীঘ্রই আসছে)',
+                  'Turn the collection notification on or off (coming soon)',
+                )}
                 disabled
               />
             </div>
@@ -596,8 +634,10 @@ export default function Profile() {
                 </svg>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-danger">লগআউট</span>
-                <span className="block truncate text-xs text-ink-muted">এই অ্যাকাউন্ট থেকে বের হন</span>
+                <span className="block text-sm font-semibold text-danger">{t('লগআউট', 'Log out')}</span>
+                <span className="block truncate text-xs text-ink-muted">
+                  {t('এই অ্যাকাউন্ট থেকে বের হন', 'Sign out of this account')}
+                </span>
               </span>
               <svg
                 className="shrink-0 text-ink-faint"
@@ -621,7 +661,7 @@ export default function Profile() {
       <Sheet
         open={logoutOpen}
         onClose={() => setLogoutOpen(false)}
-        ariaLabel="লগআউট নিশ্চিত করুন"
+        ariaLabel={t('লগআউট নিশ্চিত করুন', 'Confirm log out')}
       >
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
@@ -642,9 +682,14 @@ export default function Profile() {
             </svg>
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">সত্যিই লগআউট করবেন?</h2>
+            <h2 className="text-lg font-semibold text-ink">
+              {t('সত্যিই লগআউট করবেন?', 'Do you really want to log out?')}
+            </h2>
             <p className="text-sm text-ink-muted">
-              সব তথ্য থেকে যাবে — আবার লগ ইন করলেই সব ফিরে পাবেন।
+              {t(
+                'সব তথ্য থেকে যাবে — আবার লগ ইন করলেই সব ফিরে পাবেন।',
+                'All your data stays — log in again and everything will be back.',
+              )}
             </p>
           </div>
         </div>
@@ -655,7 +700,7 @@ export default function Profile() {
             onClick={() => setLogoutOpen(false)}
             className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </button>
           <button
             type="button"
@@ -678,7 +723,7 @@ export default function Profile() {
               <path d="M16 17l5-5-5-5" />
               <path d="M21 12H9" />
             </svg>
-            লগআউট
+            {t('লগআউট', 'Log out')}
           </button>
         </div>
       </Sheet>
