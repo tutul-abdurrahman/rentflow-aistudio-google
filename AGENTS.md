@@ -9,6 +9,8 @@ income/expense tracking.
 - `README.md` — run guide, stack, Supabase setup, repo layout.
 - `PRODUCTION.md` — deployment, backup, maintenance, and the **locked business
   rules** (§4.1). Authoritative for what must not change.
+- `LANGUAGE.md` — the Bangla/English layer: API, glossary, and the per-screen
+  migration pattern.
 - `docs/` — internal design notes and briefs. Gitignored on purpose: not published.
 
 ## Stack
@@ -70,7 +72,7 @@ Read `PRODUCTION.md` §4.1 before touching money logic. The locked rules:
 - One component per screen, numbered by the design. Shared components live in
   `src/components`.
 - English is supported alongside Bangla via `src/lib/i18n` — see
-  `docs/project/language.md` for the pattern and the key list.
+  `LANGUAGE.md` for the pattern and the key list.
 
 ## Skills (.github/skills)
 
