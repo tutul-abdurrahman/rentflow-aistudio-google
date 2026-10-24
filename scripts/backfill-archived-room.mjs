@@ -206,15 +206,23 @@ const lastBillRoom = async (tenantId) => {
 };
 
 /**
- * Room changes on record for a tenant. `tenant_events` only ever holds
- * 'রুম বদল' rows (the room-change history), so an event dated on or after
- * the tenant's last billed month means the recovered room may be stale.
+ * Room changes on record for a tenant.
+ *
+ * `tenant_events` holds five kinds of row — 'রুম যোগদান' (move-in),
+ * 'মাসিক বিল' (monthly bill), 'পেমেন্ট' (payment), 'রুম বদল' (room change) and
+ * 'মুভ-আউট' (move-out) — so the query MUST filter on the room-change label.
+ * A monthly-bill event is dated from the bill's `created_at`, which is routinely
+ * a month later than the bill itself; treating every event as a room change
+ * would flag every candidate as ambiguous and the backfill would write nothing.
  */
+const ROOM_CHANGE_LABEL = 'রুম বদল';
+
 const tenantRoomChanges = async (tenantId) => {
   const { data, error } = await admin
     .from('tenant_events')
     .select('date, label')
     .eq('tenant_id', tenantId)
+    .eq('label', ROOM_CHANGE_LABEL)
     .eq('property_id', propertyId);
   if (error) throw error;
   return data ?? [];
