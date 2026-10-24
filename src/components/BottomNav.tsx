@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '../lib/cn';
+import { useI18n, type I18n } from '../lib/i18n';
 
 /**
  * RentFlow bottom navigation — port of design-output/components/bottom-nav.html.
  * Order: বিল · রেন্টি · হোম · সারাংশ · আরও. Visible below lg only, centered at
  * max-w-md (md:max-w-3xl so it matches the tablet column). হোম is the raised
  * 56px circle: saffron + tint ring when active, paper + strong border otherwise.
+ *
+ * Labels are translated at render time — both languages live at the call site.
+ * The English wording is identical to the desktop sidebar for the same
+ * destination (Home · Bills · Tenants · Summary · Settings) — see Sidebar.tsx.
  */
 export type BottomNavVariant = 'default' | 'no-bills' | 'no-more';
 
@@ -24,7 +29,8 @@ type TabKey = 'bills' | 'tenants' | 'home' | 'summary' | 'more';
 
 interface Tab {
   key: TabKey;
-  label: string;
+  /** the label in the active language — both strings live at the call site */
+  label: (t: I18n['t']) => string;
   to: string;
   icon: ReactNode;
 }
@@ -50,7 +56,7 @@ function StrokeIcon({ size = 24, children }: { size?: number; children: ReactNod
 const TABS: Tab[] = [
   {
     key: 'bills',
-    label: 'বিল',
+    label: (t) => t('বিল', 'Bills'),
     to: '/bills/preview',
     icon: (
       <StrokeIcon>
@@ -61,7 +67,7 @@ const TABS: Tab[] = [
   },
   {
     key: 'tenants',
-    label: 'রেন্টি',
+    label: (t) => t('রেন্টি', 'Tenants'),
     to: '/tenants',
     icon: (
       <StrokeIcon>
@@ -74,7 +80,7 @@ const TABS: Tab[] = [
   },
   {
     key: 'home',
-    label: 'হোম',
+    label: (t) => t('হোম', 'Home'),
     to: '/',
     icon: (
       <StrokeIcon size={28}>
@@ -85,7 +91,7 @@ const TABS: Tab[] = [
   },
   {
     key: 'summary',
-    label: 'সারাংশ',
+    label: (t) => t('সারাংশ', 'Summary'),
     to: '/summary',
     icon: (
       <StrokeIcon>
@@ -98,7 +104,7 @@ const TABS: Tab[] = [
   },
   {
     key: 'more',
-    label: 'আরও',
+    label: (t) => t('আরও', 'Settings'),
     to: '/more',
     icon: (
       <StrokeIcon>
@@ -130,6 +136,7 @@ function activeKey(pathname: string): TabKey | null {
 
 export default function BottomNav({ variant = 'default' }: BottomNavProps) {
   const { pathname } = useLocation();
+  const { t } = useI18n();
   const current = activeKey(pathname);
 
   const tabs = TABS.filter((tab) => {
@@ -141,11 +148,12 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[28rem] border-t border-border bg-surface-raised px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-[48rem] lg:hidden"
-      aria-label="প্রধান নেভিগেশন"
+      aria-label={t('প্রধান নেভিগেশন', 'Main navigation')}
     >
       <div className={tabs.length === 4 ? 'grid grid-cols-4' : 'grid grid-cols-5'}>
         {tabs.map((tab) => {
           const isCurrent = current === tab.key;
+          const label = tab.label(t);
 
           if (tab.key === 'home') {
             return (
@@ -158,7 +166,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
                     ? 'text-ink'
                     : 'text-ink-faint transition-colors hover:text-ink-muted',
                 )}
-                aria-label={tab.label}
+                aria-label={label}
                 aria-current={isCurrent ? 'page' : undefined}
               >
                 <span
@@ -172,7 +180,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
                   {tab.icon}
                 </span>
                 <span className={cn('mt-1 text-xs', isCurrent && 'font-semibold')}>
-                  {tab.label}
+                  {label}
                 </span>
               </Link>
             );
@@ -188,7 +196,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
                   ? 'text-primary'
                   : 'text-ink-faint transition-colors hover:text-ink-muted',
               )}
-              aria-label={tab.label}
+              aria-label={label}
               aria-current={isCurrent ? 'page' : undefined}
             >
               <span
@@ -200,7 +208,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
                 {tab.icon}
               </span>
               <span className={cn('text-xs', isCurrent && 'font-semibold')}>
-                {tab.label}
+                {label}
               </span>
             </Link>
           );

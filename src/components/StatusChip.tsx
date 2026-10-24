@@ -1,16 +1,21 @@
 import type { ReactNode } from 'react'
 import { cn } from '../lib/cn'
+import { useI18n, type I18n } from '../lib/i18n'
 
 /**
  * RentFlow status chip — port of design-output/components/status-chip.html.
  * Tint background + small dot + label. Semantic mapping:
  * paid=green · partial=amber · due=amber tin+ink · overdue=vermillion · loan=teal.
+ *
+ * The default label comes from the variant (both languages live here). A
+ * `label` prop or children override it — the caller owns that string, so it is
+ * never translated twice.
  */
 export type StatusChipVariant = 'paid' | 'partial' | 'due' | 'overdue' | 'loan'
 
 export interface StatusChipProps {
   variant: StatusChipVariant
-  /** override the default Bangla label for the variant */
+  /** override the default label for the variant (the caller owns the string) */
   label?: string
   children?: ReactNode
   className?: string
@@ -32,12 +37,12 @@ const DOTS: Record<StatusChipVariant, string> = {
   loan: 'bg-info',
 }
 
-const LABELS: Record<StatusChipVariant, string> = {
-  paid: 'পরিশোধিত',
-  partial: 'আংশিক',
-  due: 'বাকি',
-  overdue: 'বকেয়া',
-  loan: 'লোন',
+const LABELS: Record<StatusChipVariant, (t: I18n['t']) => string> = {
+  paid: (t) => t('পরিশোধিত', 'Paid'),
+  partial: (t) => t('আংশিক', 'Partial'),
+  due: (t) => t('বাকি', 'Due'),
+  overdue: (t) => t('বকেয়া', 'Overdue'),
+  loan: (t) => t('লোন', 'Loan'),
 }
 
 export default function StatusChip({
@@ -46,6 +51,8 @@ export default function StatusChip({
   children,
   className,
 }: StatusChipProps) {
+  const { t } = useI18n()
+
   return (
     <span
       className={cn(
@@ -58,7 +65,7 @@ export default function StatusChip({
         className={cn('h-1.5 w-1.5 rounded-full', DOTS[variant])}
         aria-hidden="true"
       />
-      {children ?? label ?? LABELS[variant]}
+      {children ?? label ?? LABELS[variant](t)}
     </span>
   )
 }
