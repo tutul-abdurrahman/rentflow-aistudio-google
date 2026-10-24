@@ -56,7 +56,11 @@ export interface Tenant {
   name: string
   /** ASCII digits — display via format.ts */
   phone: string
-  /** null when moved out */
+  /**
+   * The room the tenant occupies. A tenant who has moved out KEEPS their last
+   * room — `moveOutDate` bounds the tenancy interval, so the engine can still
+   * bill their final month. `null` means there is no room to bill.
+   */
   roomId: RoomId | null
   status: TenantStatus
   /** ISO date */
