@@ -1,10 +1,8 @@
-import type { LoanStatus, Tenant } from './types';
-import type { MoveOutInput } from './repository/types';
-import { bnDigits } from './format';
+import type { Tenant } from './types';
 
 /**
  * Small display helpers shared by the tenant + loan screens. Pure functions,
- * no IO. Money/number formatting still goes through format.ts.
+ * no IO. Money/number formatting goes through the language layer's `fmt.*`.
  */
 
 /** 'রাহাত হোসেন' → 'রা' — avatar initials, matching the design canvas. */
@@ -16,31 +14,6 @@ export function initials(name: string): string {
 export function openAmount(total: number, paid: number): number {
   return Math.max(0, total - paid);
 }
-
-/** '01712111002' → '০১৭১২-১১১০০২' */
-export function formatPhone(phone: string): string {
-  const digits = bnDigits(phone);
-  return digits.length === 11 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
-}
-
-/** Move-out resolution copy — handoff §10, canvas wording on 14. */
-export const RESOLUTION_LABELS: Record<MoveOutInput['resolution'], string> = {
-  refund: 'রিফান্ড',
-  hold: 'হোল্ড',
-  adjust: 'বকেয়ার সাথে সমন্বয়',
-};
-
-export const RESOLUTION_DESCRIPTIONS: Record<MoveOutInput['resolution'], string> = {
-  refund: 'নগদে ফেরত দেওয়া হবে',
-  hold: 'জমা টাকা পরের রুমে চলে যাবে',
-  adjust: 'বকেয়া কেটে বাকি টাকা ফেরত',
-};
-
-export const LOAN_STATUS_LABELS: Record<LoanStatus, string> = {
-  active: 'চলমান',
-  completed: 'সম্পন্ন',
-  cancelled: 'বন্ধ',
-};
 
 /** '2026-08' + (−1) → '2026-07' */
 export function addMonths(month: string, delta: number): string {
@@ -62,9 +35,4 @@ export function tenantNameByRoom(tenants: Tenant[]): Map<string, string> {
     if (tenant.roomId) map.set(tenant.roomId, tenant.name);
   }
   return map;
-}
-
-/** Installment count as a Bengali fraction, e.g. '২/৫ কিস্তি'. */
-export function installmentFraction(paid: number, total: number): string {
-  return `${bnDigits(paid)}/${bnDigits(total)} কিস্তি`;
 }

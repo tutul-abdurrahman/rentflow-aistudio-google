@@ -4,10 +4,33 @@
  * Usage: node --env-file=.env scripts/apply-schema.mjs
  * Tries the direct db host first, then the IPv4 session pooler.
  * Idempotent: schema.sql uses create-if-not-exists + drop-if-exists policies.
+ *
+ * The script asserts what it applied: the 11 public tables and the 11 RLS
+ * policies must both be there afterwards, otherwise it exits non-zero — a
+ * half-applied schema used to print a cheerful "schema applied." and protect
+ * nothing.
  */
 
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
+
+/** The tables the app needs. */
+const EXPECTED_TABLES = [
+  'adjustments',
+  'bills',
+  'finance_entries',
+  'ledger_entries',
+  'loans',
+  'meter_readings',
+  'profiles',
+  'properties',
+  'rooms',
+  'tenant_events',
+  'tenants',
+];
+
+/** One "for all" RLS policy per table. */
+const EXPECTED_POLICIES = EXPECTED_TABLES.length;
 
 const ref = process.env.SUPABASE_PROJECT_REF;
 const password = process.env.SUPABASE_DB_PASSWORD;
@@ -67,5 +90,30 @@ const pol = await client.query(
   `select count(*)::int as n from pg_policies where schemaname = 'public'`,
 );
 console.log(`policies: ${pol.rows[0].n}`);
+
+// ---- assert what was applied ----
+const found = rows.map((r) => r.table_name);
+const missing = EXPECTED_TABLES.filter((table) => !found.includes(table));
+const unexpected = found.filter((table) => !EXPECTED_TABLES.includes(table));
+const policyCount = pol.rows[0].n;
+
+const failures = [];
+if (missing.length > 0) failures.push(`missing tables: ${missing.join(', ')}`);
+if (unexpected.length > 0) failures.push(`unexpected tables: ${unexpected.join(', ')}`);
+if (found.length !== EXPECTED_TABLES.length) {
+  failures.push(`expected ${EXPECTED_TABLES.length} tables, found ${found.length}`);
+}
+if (policyCount !== EXPECTED_POLICIES) {
+  failures.push(`expected ${EXPECTED_POLICIES} RLS policies, found ${policyCount}`);
+}
+
 await client.end();
+
+if (failures.length > 0) {
+  console.error('');
+  console.error('schema check FAILED:');
+  for (const failure of failures) console.error(`  ${failure}`);
+  process.exit(1);
+}
+
 console.log('schema applied.');
