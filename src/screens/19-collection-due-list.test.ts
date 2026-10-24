@@ -24,8 +24,6 @@
  * `collected` = Σ bill.paidAmount.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { cycleTotal } from '../lib/engine';
@@ -40,9 +38,17 @@ const CASH_MONTH = '2026-09';
 /** The scenario figure from the brief. */
 const TOTAL = 10175;
 
-const SCREEN_SOURCE = fileURLToPath(
-  new URL('./19-collection-due-list.tsx', import.meta.url),
-);
+/**
+ * The screen's own source, imported raw through Vite's glob so the guard needs
+ * no Node types — `tsconfig.json` allows `vite/client` only.
+ */
+const rawSources = import.meta.glob('./*.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const SCREEN_SOURCE = rawSources['./19-collection-due-list.tsx'] ?? '';
 
 interface CollectionTotals {
   billed: number;
@@ -184,7 +190,7 @@ describe('screen 19 — the collection summary uses the bill it belongs to', () 
   });
 
   it('the screen no longer reads the cash-month figure from the dashboard', () => {
-    const code = codeOnly(readFileSync(SCREEN_SOURCE, 'utf8'));
+    const code = codeOnly(SCREEN_SOURCE);
     expect(code).not.toContain('collectedTotal');
     expect(code).not.toContain('getDashboard');
   });
