@@ -252,7 +252,7 @@ export default function MoveOut() {
         ariaLabel={t('মুভ আউট নিশ্চিত করুন', 'Confirm move-out')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
             <LogOutIcon size={22} />
           </span>
           <div>

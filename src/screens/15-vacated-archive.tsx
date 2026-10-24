@@ -215,7 +215,7 @@ export default function VacatedArchive() {
         ariaLabel={t('রেকর্ড মুছুন নিশ্চিত করুন', 'Confirm deleting the record')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
             <TrashIcon size={22} />
           </span>
           <div>
