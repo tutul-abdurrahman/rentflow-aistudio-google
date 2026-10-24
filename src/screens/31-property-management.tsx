@@ -3,6 +3,7 @@ import { useRepository } from '../app/repository';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
+import { useI18n } from '../lib/i18n';
 
 /**
  * Screen 31 — বাড়ির তথ্য + রেট + নিয়ম (design-output/screens/31-*.html).
@@ -19,6 +20,7 @@ const SAVE_BUTTON =
 
 export default function PropertyManagement() {
   const repo = useRepository();
+  const { t } = useI18n();
 
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState('');
@@ -67,12 +69,12 @@ export default function PropertyManagement() {
     const parsedRate = Number(rate);
     const parsedWaste = Number(waste);
     if (!Number.isFinite(parsedRate) || parsedRate <= 0) {
-      setRateError('বিদ্যুৎ রেট লিখুন।');
+      setRateError(t('বিদ্যুৎ রেট লিখুন।', 'Enter the electricity rate.'));
       return;
     }
     if (waste === '' || !Number.isFinite(parsedWaste) || parsedWaste < 0) {
       setRateError(undefined);
-      setWasteError('ওয়েস্ট ফি লিখুন।');
+      setWasteError(t('ওয়েস্ট ফি লিখুন।', 'Enter the waste fee.'));
       return;
     }
     setRateError(undefined);
@@ -94,17 +96,24 @@ export default function PropertyManagement() {
 
   return (
     <>
-      <PageHeader title="বাড়ির তথ্য" subtitle={name} backTo="/more" backLabel="পেছনে" />
+      <PageHeader
+        title={t('বাড়ির তথ্য', 'Property details')}
+        subtitle={name}
+        backTo="/more"
+        backLabel={t('পেছনে', 'Back')}
+      />
 
       <div className="mx-auto w-full max-w-3xl">
         {/* বাড়ির তথ্য */}
-        <section className={SECTION} aria-label="বাড়ির তথ্য ফর্ম">
-          <h2 className="text-base font-semibold text-ink">বাড়ির তথ্য</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">বিল ও রিসিটে এই তথ্য দেখানো হবে।</p>
+        <section className={SECTION} aria-label={t('বাড়ির তথ্য ফর্ম', 'Property details form')}>
+          <h2 className="text-base font-semibold text-ink">{t('বাড়ির তথ্য', 'Property details')}</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            {t('বিল ও রিসিটে এই তথ্য দেখানো হবে।', 'This information will be shown on bills and receipts.')}
+          </p>
 
           <div className="mt-4 space-y-4">
             <Input
-              label="বাড়ির নাম"
+              label={t('বাড়ির নাম', 'Property name')}
               type="text"
               value={name}
               onChange={(event) => {
@@ -115,7 +124,7 @@ export default function PropertyManagement() {
 
             <div>
               <label htmlFor="property-address" className="mb-1.5 block text-sm font-medium text-ink">
-                ঠিকানা
+                {t('ঠিকানা', 'Address')}
               </label>
               <textarea
                 id="property-address"
@@ -130,7 +139,7 @@ export default function PropertyManagement() {
             </div>
 
             <Input
-              label="মালিকের নাম"
+              label={t('মালিকের নাম', 'Owner name')}
               type="text"
               value={ownerName}
               onChange={(event) => {
@@ -140,7 +149,7 @@ export default function PropertyManagement() {
             />
 
             <Input
-              label="মোবাইল"
+              label={t('মোবাইল', 'Mobile')}
               type="tel"
               inputMode="numeric"
               value={ownerPhone}
@@ -151,20 +160,22 @@ export default function PropertyManagement() {
             />
 
             <button type="button" onClick={saveInfo} disabled={!loaded || saving} className={SAVE_BUTTON}>
-              সেভ করুন
+              {t('সেভ করুন', 'Save')}
             </button>
-            {infoSaved ? <p className="text-xs text-success">সেভ হয়েছে।</p> : null}
+            {infoSaved ? <p className="text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
           </div>
         </section>
 
         {/* রেট ও ফি */}
-        <section className={SECTION} aria-label="রেট ও ফি">
-          <h2 className="text-base font-semibold text-ink">রেট ও ফি</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">বিল হিসাবে এই রেট ব্যবহার হবে।</p>
+        <section className={SECTION} aria-label={t('রেট ও ফি', 'Rates and fees')}>
+          <h2 className="text-base font-semibold text-ink">{t('রেট ও ফি', 'Rates and fees')}</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            {t('বিল হিসাবে এই রেট ব্যবহার হবে।', 'These rates will be used in the bill calculation.')}
+          </p>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Input
-              label="বিদ্যুৎ রেট (৳/ইউনিট)"
+              label={t('বিদ্যুৎ রেট (৳/ইউনিট)', 'Electricity rate (৳/unit)')}
               prefix="৳"
               type="text"
               inputMode="decimal"
@@ -177,7 +188,7 @@ export default function PropertyManagement() {
               }}
             />
             <Input
-              label="ওয়েস্ট ফি (৳/রুম/মাস)"
+              label={t('ওয়েস্ট ফি (৳/রুম/মাস)', 'Waste fee (৳/room/month)')}
               prefix="৳"
               type="text"
               inputMode="numeric"
@@ -192,17 +203,17 @@ export default function PropertyManagement() {
           </div>
 
           <button type="button" onClick={saveRates} disabled={!loaded || saving} className={`${SAVE_BUTTON} mt-4`}>
-            সেভ করুন
+            {t('সেভ করুন', 'Save')}
           </button>
-          {ratesSaved ? <p className="mt-2 text-xs text-success">সেভ হয়েছে।</p> : null}
+          {ratesSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
         </section>
 
         {/* পানির ভাগের নিয়ম — LOCKED, read-only */}
-        <section className={SECTION} aria-label="পানির ভাগের নিয়ম">
+        <section className={SECTION} aria-label={t('পানির ভাগের নিয়ম', 'Water split rule')}>
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">পানির ভাগের নিয়ম</h2>
+            <h2 className="text-base font-semibold text-ink">{t('পানির ভাগের নিয়ম', 'Water split rule')}</h2>
             <span className="shrink-0 rounded-pill bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink-faint">
-              লক করা
+              {t('লক করা', 'Locked')}
             </span>
           </div>
           <div className="mt-3 flex items-center gap-3 rounded-input border border-border bg-surface-soft px-4 py-3">
@@ -221,28 +232,46 @@ export default function PropertyManagement() {
               <rect x="4" y="11" width="16" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
-            <p className="text-sm font-semibold text-ink">ব্যবহৃত ইউনিট ÷ (ব্যবহৃত রুম + ১)</p>
+            <p className="text-sm font-semibold text-ink">
+              {t(
+                'ব্যবহৃত ইউনিট ÷ (ব্যবহৃত রুম + ১)',
+                'Used units ÷ (occupied rooms + 1)',
+              )}
+            </p>
           </div>
           <p className="mt-2 text-xs text-ink-faint">
-            ভাড়া থাকা রুমের সংখ্যা অনুযায়ী পানির বিল ভাগ হয় — এই নিয়ম বদলানো যাবে না।
+            {t(
+              'ভাড়া থাকা রুমের সংখ্যা অনুযায়ী পানির বিল ভাগ হয় — এই নিয়ম বদলানো যাবে না।',
+              'The water bill is split by the number of occupied rooms — this rule cannot be changed.',
+            )}
           </p>
         </section>
 
         {/* মাসের মাঝে ভাড়ার নিয়ম */}
-        <section className={SECTION} aria-label="মাসের মাঝে ভাড়ার নিয়ম">
-          <h2 className="text-base font-semibold text-ink">মাসের মাঝে ভাড়া</h2>
+        <section className={SECTION} aria-label={t('মাসের মাঝে ভাড়ার নিয়ম', 'Mid-month rent rule')}>
+          <h2 className="text-base font-semibold text-ink">{t('মাসের মাঝে ভাড়া', 'Mid-month rent')}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            মাসের মাঝখানে নতুন রেন্টি এলে ভাড়া কীভাবে হিসাব হবে।
+            {t(
+              'মাসের মাঝখানে নতুন রেন্টি এলে ভাড়া কীভাবে হিসাব হবে।',
+              'How rent is calculated when a new tenant moves in mid-month.',
+            )}
           </p>
 
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="মাসের মাঝে ভাড়ার নিয়ম">
+          <div
+            className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+            role="radiogroup"
+            aria-label={t('মাসের মাঝে ভাড়ার নিয়ম', 'Mid-month rent rule')}
+          >
             <RadioCard
               name="mid-month-rule"
               value="day_wise"
               checked={midMonthRule === 'day_wise'}
               onChange={chooseMidMonthRule}
-              title="দিনভিত্তিক"
-              description="যে দিনে উঠেছেন, সেই দিন থেকে ভাড়া"
+              title={t('দিনভিত্তিক', 'Day-wise')}
+              description={t(
+                'যে দিনে উঠেছেন, সেই দিন থেকে ভাড়া',
+                'Rent from the day they move in',
+              )}
               className="px-3.5 py-3"
             />
             <RadioCard
@@ -250,8 +279,11 @@ export default function PropertyManagement() {
               value="full_month"
               checked={midMonthRule === 'full_month'}
               onChange={chooseMidMonthRule}
-              title="পুরো মাস"
-              description="মাসের মাঝে উঠলেও পুরো মাসের ভাড়া"
+              title={t('পুরো মাস', 'Full month')}
+              description={t(
+                'মাসের মাঝে উঠলেও পুরো মাসের ভাড়া',
+                'Full month’s rent even if they move in mid-month',
+              )}
               className="px-3.5 py-3"
             />
           </div>

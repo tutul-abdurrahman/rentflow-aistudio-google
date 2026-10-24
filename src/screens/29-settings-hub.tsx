@@ -4,7 +4,7 @@ import { useRepository } from '../app/repository';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
-import { bnDigits } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import type { ReactNode } from 'react';
 
 /**
@@ -17,10 +17,6 @@ import type { ReactNode } from 'react';
 
 const GROUP_HEADING =
   'px-4 pt-4 text-xs font-semibold uppercase tracking-wide text-ink-faint';
-
-function bnRate(value: number): string {
-  return `৳${bnDigits(String(value))}`;
-}
 
 function ChevronIcon() {
   return (
@@ -75,12 +71,20 @@ const stroke = {
 export default function SettingsHub() {
   const repo = useRepository();
   const navigate = useNavigate();
+  const { lang, t, fmt } = useI18n();
 
   // null = still loading → the row keeps its '—' placeholder. Each source loads
   // on its own: a failing rooms fetch must not blank the rate caption (and the
   // other way round), which is what a single Promise.all used to do.
-  const [roomsCaption, setRoomsCaption] = useState<string | null>(null);
-  const [ratesCaption, setRatesCaption] = useState<string | null>(null);
+  const [roomsSummary, setRoomsSummary] = useState<{
+    count: number;
+    first: string;
+    last: string;
+  } | null>(null);
+  const [rates, setRates] = useState<{
+    electricityRate: number;
+    wasteFee: number;
+  } | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -90,12 +94,13 @@ export default function SettingsHub() {
       try {
         const property = await repo.getProperty();
         if (!alive) return;
-        setRatesCaption(
-          `বিদ্যুৎ ${bnRate(property.electricityRate)}/ইউনিট · ওয়েস্ট ${bnRate(property.wasteFee)}/রুম`,
-        );
+        setRates({
+          electricityRate: property.electricityRate,
+          wasteFee: property.wasteFee,
+        });
       } catch {
         // Unknown, not "no value" — leave the '—' placeholder in place.
-        if (alive) setRatesCaption('');
+        if (alive) setRates(null);
       }
     })();
     (async () => {
@@ -103,22 +108,43 @@ export default function SettingsHub() {
         const rooms = await repo.listRooms();
         if (!alive) return;
         if (rooms.length === 0) {
-          setRoomsCaption('কোনো রুম যোগ করা হয়নি');
+          setRoomsSummary({ count: 0, first: '', last: '' });
         } else {
           const first = rooms[0].number;
           const last = rooms[rooms.length - 1].number;
-          setRoomsCaption(
-            `${bnDigits(rooms.length)}টি রুম · ${bnDigits(first)}–${bnDigits(last)}`,
-          );
+          setRoomsSummary({ count: rooms.length, first, last });
         }
       } catch {
-        if (alive) setRoomsCaption('');
+        if (alive) setRoomsSummary(null);
       }
     })();
     return () => {
       alive = false;
     };
   }, [repo]);
+
+  /** Owner-entered rate — digits only, so a fractional rate keeps its decimals. */
+  const rateText = (value: number): string => `৳${fmt.digits(String(value))}`;
+
+  /** '৩টি রুম' — the Bangla word hugs the digits, English gets a space. */
+  const roomCountText = (count: number): string => {
+    const digits = fmt.digits(String(count));
+    return lang === 'en'
+      ? `${digits} ${t('রুম', 'rooms')}`
+      : `${digits}${t('টি রুম', 'rooms')}`;
+  };
+
+  const ratesCaption =
+    rates === null
+      ? '—'
+      : `${t('বিদ্যুৎ', 'Electricity')} ${rateText(rates.electricityRate)}/${t('ইউনিট', 'Unit')} · ${t('ওয়েস্ট', 'Waste')} ${rateText(rates.wasteFee)}/${t('রুম', 'Room')}`;
+
+  const roomsCaption =
+    roomsSummary === null
+      ? '—'
+      : roomsSummary.count === 0
+        ? t('কোনো রুম যোগ করা হয়নি', 'No rooms added yet')
+        : `${roomCountText(roomsSummary.count)} · ${fmt.digits(roomsSummary.first)}–${fmt.digits(roomsSummary.last)}`;
 
   const confirmLogout = async () => {
     setSigningOut(true);
@@ -132,20 +158,23 @@ export default function SettingsHub() {
 
   return (
     <>
-      <PageHeader title="সেটিংস" subtitle="লোন, ফিনান্স, বাড়ি ও অ্যাকাউন্ট" />
+      <PageHeader
+        title={t('সেটিংস', 'Settings')}
+        subtitle={t('লোন, ফিনান্স, বাড়ি ও অ্যাকাউন্ট', 'Loans, finance, property and account')}
+      />
 
       <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:items-start">
         {/* বাড়ি ও রুম */}
         <section
           className="rounded-card border border-border bg-surface-raised"
-          aria-label="বাড়ি ও রুম"
+          aria-label={t('বাড়ি ও রুম', 'Property and rooms')}
         >
-          <h2 className={GROUP_HEADING}>বাড়ি ও রুম</h2>
+          <h2 className={GROUP_HEADING}>{t('বাড়ি ও রুম', 'Property and rooms')}</h2>
           <div className="mt-1 divide-y divide-border">
             <NavRow
               to="/settings/property"
-              title="বাড়ির তথ্য"
-              subtitle="নাম, ঠিকানা ও মোবাইল"
+              title={t('বাড়ির তথ্য', 'Property details')}
+              subtitle={t('নাম, ঠিকানা ও মোবাইল', 'Name, address and mobile')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M3 21h18" />
@@ -157,8 +186,8 @@ export default function SettingsHub() {
             />
             <NavRow
               to="/settings/rooms"
-              title="রুম ব্যবস্থাপনা"
-              subtitle={roomsCaption || '—'}
+              title={t('রুম ব্যবস্থাপনা', 'Room management')}
+              subtitle={roomsCaption}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M4 21h16" />
@@ -169,8 +198,8 @@ export default function SettingsHub() {
             />
             <NavRow
               to="/settings/property"
-              title="রেট ও ফি"
-              subtitle={ratesCaption || '—'}
+              title={t('রেট ও ফি', 'Rates and fees')}
+              subtitle={ratesCaption}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
@@ -184,14 +213,14 @@ export default function SettingsHub() {
         {/* টাকা — phone/tablet only; desktop sidebar covers it */}
         <section
           className="rounded-card border border-border bg-surface-raised lg:hidden"
-          aria-label="টাকা"
+          aria-label={t('টাকা', 'Money')}
         >
-          <h2 className={GROUP_HEADING}>টাকা</h2>
+          <h2 className={GROUP_HEADING}>{t('টাকা', 'Money')}</h2>
           <div className="mt-1 divide-y divide-border">
             <NavRow
               to="/loans"
-              title="লোন"
-              subtitle="কিস্তি, বকেয়া ও মাসিক বিলে যোগ"
+              title={t('লোন', 'Loans')}
+              subtitle={t('কিস্তি, বকেয়া ও মাসিক বিলে যোগ', 'Installments, due, added to the bill')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <rect x="2" y="6" width="20" height="12" rx="2" />
@@ -201,8 +230,8 @@ export default function SettingsHub() {
             />
             <NavRow
               to="/finance"
-              title="আয়-ব্যয়"
-              subtitle="খরচ, আয় ও ক্যাশফ্লো"
+              title={t('আয়-ব্যয়', 'Income and expense')}
+              subtitle={t('খরচ, আয় ও ক্যাশফ্লো', 'Expenses, income and cash flow')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
@@ -217,14 +246,14 @@ export default function SettingsHub() {
         {/* অ্যাকাউন্ট ও অ্যাপ */}
         <section
           className="rounded-card border border-border bg-surface-raised"
-          aria-label="অ্যাকাউন্ট ও অ্যাপ"
+          aria-label={t('অ্যাকাউন্ট ও অ্যাপ', 'Account and app')}
         >
-          <h2 className={GROUP_HEADING}>অ্যাকাউন্ট ও অ্যাপ</h2>
+          <h2 className={GROUP_HEADING}>{t('অ্যাকাউন্ট ও অ্যাপ', 'Account and app')}</h2>
           <div className="mt-1 divide-y divide-border">
             <NavRow
               to="/profile"
-              title="প্রোফাইল"
-              subtitle="নাম, মোবাইল ও পাসওয়ার্ড"
+              title={t('প্রোফাইল', 'Profile')}
+              subtitle={t('নাম, মোবাইল ও পাসওয়ার্ড', 'Name, mobile and password')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -237,8 +266,8 @@ export default function SettingsHub() {
 
             <NavRow
               to="/profile"
-              title="ভাষা"
-              subtitle="অ্যাপের ভাষা"
+              title={t('ভাষা', 'Language')}
+              subtitle={t('অ্যাপের ভাষা', 'App language')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <circle cx="12" cy="12" r="9" />
@@ -248,7 +277,7 @@ export default function SettingsHub() {
               }
               trailing={
                 <span className="shrink-0 rounded-pill bg-primary-tint px-2.5 py-1 text-xs font-medium text-primary">
-                  বাংলা
+                  {lang === 'bn' ? 'বাংলা' : 'English'}
                 </span>
               }
             />
@@ -272,20 +301,24 @@ export default function SettingsHub() {
               </svg>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-danger">লগআউট</span>
-              <span className="block truncate text-xs text-ink-muted">এই অ্যাকাউন্ট থেকে বের হন</span>
+              <span className="block text-sm font-semibold text-danger">{t('লগআউট', 'Log out')}</span>
+              <span className="block truncate text-xs text-ink-muted">
+                {t('এই অ্যাকাউন্ট থেকে বের হন', 'Sign out of this account')}
+              </span>
             </span>
             <ChevronIcon />
           </button>
         </div>
 
-        <p className="mt-6 text-center text-xs text-ink-faint">RentFlow · সংস্করণ ১.০</p>
+        <p className="mt-6 text-center text-xs text-ink-faint">
+          RentFlow · {t('সংস্করণ ১.০', 'Version 1.0')}
+        </p>
       </section>
 
       <Sheet
         open={logoutOpen}
         onClose={() => setLogoutOpen(false)}
-        ariaLabel="লগআউট নিশ্চিত করুন"
+        ariaLabel={t('লগআউট নিশ্চিত করুন', 'Confirm log out')}
       >
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
@@ -296,9 +329,14 @@ export default function SettingsHub() {
             </svg>
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">সত্যিই লগআউট করবেন?</h2>
+            <h2 className="text-lg font-semibold text-ink">
+              {t('সত্যিই লগআউট করবেন?', 'Do you really want to log out?')}
+            </h2>
             <p className="text-sm text-ink-muted">
-              সব তথ্য থেকে যাবে — আবার লগ ইন করলেই সব ফিরে পাবেন।
+              {t(
+                'সব তথ্য থেকে যাবে — আবার লগ ইন করলেই সব ফিরে পাবেন।',
+                'All your data stays — log in again and everything will be back.',
+              )}
             </p>
           </div>
         </div>
@@ -309,7 +347,7 @@ export default function SettingsHub() {
             onClick={() => setLogoutOpen(false)}
             className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </button>
           <button
             type="button"
@@ -322,7 +360,7 @@ export default function SettingsHub() {
               <path d="M16 17l5-5-5-5" />
               <path d="M21 12H9" />
             </svg>
-            লগআউট
+            {t('লগআউট', 'Log out')}
           </button>
         </div>
       </Sheet>

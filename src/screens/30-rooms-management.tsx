@@ -4,7 +4,8 @@ import { useRepository } from '../app/repository';
 import EmptyState from '../components/EmptyState';
 import Input from '../components/Input';
 import Sheet from '../components/Sheet';
-import { asciiDigits, bnDigits, bnNumber } from '../lib/format';
+import { asciiDigits } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import type { Room, Tenant } from '../lib/types';
 
 /**
@@ -68,6 +69,7 @@ function RoomIcon({ size = 28 }: { size?: number }) {
 
 export default function RoomsManagement() {
   const repo = useRepository();
+  const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -129,7 +131,7 @@ export default function RoomsManagement() {
     let invalid = false;
 
     if (!number) {
-      setNumberError('রুম নম্বর লিখুন।');
+      setNumberError(t('রুম নম্বর লিখুন।', 'Enter a room number.'));
       invalid = true;
     } else {
       setNumberError(undefined);
@@ -137,7 +139,7 @@ export default function RoomsManagement() {
     // Rent 0 is legitimate (vacant / owner-occupied rooms) — reject only an
     // empty field, NaN, or a negative amount.
     if (rentText === '' || !Number.isFinite(parsedRent) || parsedRent < 0) {
-      setRentError('০ বা বেশি ভাড়া লিখুন।');
+      setRentError(t('০ বা বেশি ভাড়া লিখুন।', 'Enter a rent of 0 or more.'));
       invalid = true;
     } else {
       setRentError(undefined);
@@ -155,8 +157,11 @@ export default function RoomsManagement() {
       await load();
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      if (message === 'ROOM_EXISTS') setNumberError('এই রুম নম্বর আগে থেকেই আছে।');
-      else setNumberError('সেভ করা যায়নি। আবার চেষ্টা করুন।');
+      if (message === 'ROOM_EXISTS') {
+        setNumberError(t('এই রুম নম্বর আগে থেকেই আছে।', 'This room number already exists.'));
+      } else {
+        setNumberError(t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Try again.'));
+      }
     } finally {
       setSaving(false);
     }
@@ -167,10 +172,19 @@ export default function RoomsManagement() {
 
   const firstNumber = rooms[0]?.number;
   const lastNumber = rooms[rooms.length - 1]?.number;
+
+  /** '৩টি রুম' — the Bangla word hugs the digits, English gets a space. */
+  const roomCountText = (count: number): string => {
+    const digits = fmt.digits(String(count));
+    return lang === 'en'
+      ? `${digits} ${t('রুম', 'rooms')}`
+      : `${digits}${t('টি রুম', 'rooms')}`;
+  };
+
   const subtitle =
     rooms.length > 0
-      ? `${bnDigits(rooms.length)}টি রুম · ${bnDigits(firstNumber ?? '')}–${bnDigits(lastNumber ?? '')}`
-      : 'কোনো রুম যোগ করা হয়নি';
+      ? `${roomCountText(rooms.length)} · ${fmt.digits(firstNumber ?? '')}–${fmt.digits(lastNumber ?? '')}`
+      : t('কোনো রুম যোগ করা হয়নি', 'No rooms added yet');
 
   return (
     <>
@@ -179,7 +193,7 @@ export default function RoomsManagement() {
           <Link
             to="/more"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft"
-            aria-label="পেছনে"
+            aria-label={t('পেছনে', 'Back')}
           >
             <svg
               width="22"
@@ -192,11 +206,11 @@ export default function RoomsManagement() {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M15 6l-6 6 6 6" />
+              <path d="m15 6-6 6 6 6" />
             </svg>
           </Link>
           <div>
-            <h1 className="text-lg font-bold leading-tight text-ink">রুম</h1>
+            <h1 className="text-lg font-bold leading-tight text-ink">{t('রুম', 'Rooms')}</h1>
             <p className="text-sm text-ink-muted">{subtitle}</p>
           </div>
         </div>
@@ -219,7 +233,7 @@ export default function RoomsManagement() {
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
-            নতুন রুম
+            {t('নতুন রুম', 'Add room')}
           </button>
         </div>
       </header>
@@ -235,14 +249,17 @@ export default function RoomsManagement() {
         <div className="mt-4">
           <EmptyState
             icon={<RoomIcon />}
-            title="এখনও কোনো রুম যোগ করা হয়নি"
-            caption="প্রথমে রুম যোগ করুন, তারপর রেন্টি বসালেই বিল তৈরি শুরু হবে।"
-            actionLabel="রুম যোগ করুন"
+            title={t('এখনও কোনো রুম যোগ করা হয়নি', 'No rooms added yet')}
+            caption={t(
+              'প্রথমে রুম যোগ করুন, তারপর রেন্টি বসালেই বিল তৈরি শুরু হবে।',
+              'Add a room first — set the rent and bills will start to be generated.',
+            )}
+            actionLabel={t('রুম যোগ করুন', 'Add room')}
             onAction={openAdd}
           />
         </div>
       ) : (
-        <section className={GRID} aria-label="রুমের তালিকা">
+        <section className={GRID} aria-label={t('রুমের তালিকা', 'Room list')}>
           {rooms.map((room) => {
             const occupied = room.status === 'occupied';
             const tenantName = tenantNameFor(room.id);
@@ -253,7 +270,7 @@ export default function RoomsManagement() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-2xl font-bold leading-none tracking-tight text-ink">
-                    {bnDigits(room.number)}
+                    {fmt.digits(room.number)}
                   </span>
                   <span className={occupied ? CHIP_OCCUPIED : CHIP_VACANT}>
                     <span
@@ -262,7 +279,7 @@ export default function RoomsManagement() {
                       }`}
                       aria-hidden="true"
                     />
-                    {occupied ? 'ভাড়া হয়েছে' : 'খালি'}
+                    {occupied ? t('ভাড়া হয়েছে', 'Occupied') : t('খালি', 'Vacant')}
                   </span>
                 </div>
 
@@ -275,20 +292,25 @@ export default function RoomsManagement() {
                     to="/tenants/add"
                     className="mt-3 block truncate text-sm font-semibold text-primary"
                   >
-                    খালি — রেন্টি যোগ করুন
+                    {t('খালি — রেন্টি যোগ করুন', 'Vacant — add a tenant')}
                   </Link>
                 )}
 
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <p className="text-sm font-bold text-ink">
-                    ৳{bnNumber(room.rent)}
-                    <span className="ml-0.5 text-xs font-medium text-ink-faint">/মাস</span>
+                    {fmt.taka(room.rent)}
+                    <span className="ml-0.5 text-xs font-medium text-ink-faint">
+                      {t('/মাস', '/month')}
+                    </span>
                   </p>
                   <button
                     type="button"
                     onClick={() => openEdit(room)}
                     className={EDIT_BUTTON}
-                    aria-label={`রুম ${bnDigits(room.number)} সম্পাদনা করুন`}
+                    aria-label={t(
+                      `রুম ${fmt.digits(room.number)} সম্পাদনা করুন`,
+                      `Edit room ${fmt.digits(room.number)}`,
+                    )}
                   >
                     <PencilIcon />
                   </button>
@@ -302,7 +324,9 @@ export default function RoomsManagement() {
       <Sheet
         open={sheet !== null}
         onClose={() => setSheet(null)}
-        ariaLabel={sheet?.mode === 'edit' ? 'রুম সম্পাদনা' : 'নতুন রুম'}
+        ariaLabel={
+          sheet?.mode === 'edit' ? t('রুম সম্পাদনা', 'Edit room') : t('নতুন রুম', 'New room')
+        }
       >
         <div className="mt-4 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
@@ -310,19 +334,19 @@ export default function RoomsManagement() {
           </span>
           <div>
             <h2 className="text-lg font-semibold text-ink">
-              {sheet?.mode === 'edit' ? 'রুম সম্পাদনা' : 'নতুন রুম'}
+              {sheet?.mode === 'edit' ? t('রুম সম্পাদনা', 'Edit room') : t('নতুন রুম', 'New room')}
             </h2>
             <p className="text-sm text-ink-muted">
               {sheet?.mode === 'edit'
-                ? `রুম ${bnDigits(sheet.room.number)}`
-                : 'রুম নম্বর ও মাসিক ভাড়া দিন'}
+                ? `${t('রুম', 'Room')} ${fmt.digits(sheet.room.number)}`
+                : t('রুম নম্বর ও মাসিক ভাড়া দিন', 'Enter the room number and monthly rent')}
             </p>
           </div>
         </div>
 
         <div className="mt-4 space-y-4">
           <Input
-            label="রুম নম্বর"
+            label={t('রুম নম্বর', 'Room number')}
             type="text"
             inputMode="numeric"
             value={roomNumber}
@@ -333,7 +357,7 @@ export default function RoomsManagement() {
             }}
           />
           <Input
-            label="মাসিক ভাড়া"
+            label={t('মাসিক ভাড়া', 'Monthly rent')}
             prefix="৳"
             type="text"
             inputMode="numeric"
@@ -352,7 +376,7 @@ export default function RoomsManagement() {
             onClick={() => setSheet(null)}
             className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
-            বাতিল
+            {t('বাতিল', 'Cancel')}
           </button>
           <button
             type="button"
@@ -373,7 +397,7 @@ export default function RoomsManagement() {
             >
               <path d="m4 12 5 5L20 7" />
             </svg>
-            সেভ করুন
+            {t('সেভ করুন', 'Save')}
           </button>
         </div>
       </Sheet>
