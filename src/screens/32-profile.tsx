@@ -18,11 +18,68 @@ import { asciiDigits } from '../lib/format';
  * (updateUser). The canvas designs the OTP step against the owner's phone; the
  * brief locks the email channel, so only that copy is adapted.
  *
+ * Security: the email is BOUND to the signed-in account. It is read once on
+ * mount (supabase.auth.getUser()), shown read-only, and every OTP call uses
+ * that address with shouldCreateUser:false — the flow can never create an
+ * account and never codes a stranger's address. verifyOtp replaces the
+ * browser session, so changePasswordForOwner re-reads the session before it
+ * writes and refuses (signs the session out) unless the session's email is
+ * still the one captured at mount.
+ *
  * Warning: never fire the OTP during automated checks — the free SMTP tier is
  * limited to ~2 emails/hour.
  */
 
 type PwStep = 'request' | 'verify' | 'password' | 'done';
+
+/**
+ * The slice of the Supabase auth client the password flow needs. It is kept
+ * narrow on purpose: the password write happens in exactly one place and
+ * that place has to be checkable on its own.
+ */
+export interface PasswordAuthClient {
+  getUser: () => Promise<{
+    data: { user: { email?: string | null } | null } | null;
+    error: unknown;
+  }>;
+  updateUser: (attributes: { password: string }) => Promise<{ error: unknown }>;
+}
+
+/** Email comparison — case and surrounding spaces never matter here. */
+export function sameEmail(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * Change the password ONLY while the live session is still the account the
+ * screen was opened with.
+ *
+ * `verifyOtp` signs the browser into the verified account, so the session
+ * can be swapped between mount and this call. On a swapped session the
+ * plain `updateUser` would change a STRANGER's password, and because RLS
+ * keys on `owner_id = auth.uid()`, every later write would land in that
+ * other account's property.
+ *
+ * The check below is the backstop: no session, a failed lookup or a
+ * different email all mean "not the owner" — and then NO password is
+ * written at all. The caller signs the session out and tells the owner.
+ */
+export async function changePasswordForOwner(
+  auth: PasswordAuthClient,
+  expectedEmail: string,
+  password: string,
+): Promise<
+  { ok: true } | { ok: false; reason: 'session-changed' | 'update-failed' }
+> {
+  const { data, error } = await auth.getUser();
+  const currentEmail = data?.user?.email ?? '';
+  if (error || !currentEmail || !sameEmail(currentEmail, expectedEmail)) {
+    return { ok: false, reason: 'session-changed' };
+  }
+  const { error: updateError } = await auth.updateUser({ password });
+  if (updateError) return { ok: false, reason: 'update-failed' };
+  return { ok: true };
+}
 
 const SECTION = 'mt-4 rounded-card border border-border bg-surface-raised p-4';
 
@@ -87,7 +144,10 @@ export default function Profile() {
 
   // password change
   const [pwStep, setPwStep] = useState<PwStep>('request');
-  const [pwEmail, setPwEmail] = useState('');
+  // The signed-in account's email, read once on mount. It is NEVER typed
+  // into the form: the OTP is always sent to this address and the password
+  // is only ever written while the live session still belongs to it.
+  const [sessionEmail, setSessionEmail] = useState('');
   const [otp, setOtp] = useState<string[]>(Array.from({ length: 6 }, () => ''));
   const [otpError, setOtpError] = useState<string | undefined>();
   const [newPassword, setNewPassword] = useState('');
@@ -118,7 +178,7 @@ export default function Profile() {
       setOwnerPhone(property.ownerPhone);
       const email = data.user?.email ?? '';
       setAuthEmail(email);
-      setPwEmail(email);
+      setSessionEmail(email);
     })();
     return () => {
       alive = false;
@@ -131,7 +191,7 @@ export default function Profile() {
   };
 
   const sendOtp = async () => {
-    if (!pwEmail.trim()) {
+    if (!sessionEmail.trim()) {
       setPwError(t('ইমেইল লিখুন।', 'Enter your email.'));
       return;
     }
@@ -139,7 +199,12 @@ export default function Profile() {
     setPwError(undefined);
     setPwMessage(undefined);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: pwEmail.trim() });
+      // The session email only — never a typed one — and never a signup:
+      // shouldCreateUser:false keeps this field from creating auth users.
+      const { error } = await supabase.auth.signInWithOtp({
+        email: sessionEmail.trim(),
+        options: { shouldCreateUser: false },
+      });
       if (error) {
         setPwError(t('ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।', 'Could not send the OTP. Try again.'));
         return;
@@ -163,7 +228,7 @@ export default function Profile() {
     setOtpError(undefined);
     try {
       const { error } = await supabase.auth.verifyOtp({
-        email: pwEmail.trim(),
+        email: sessionEmail.trim(),
         token,
         type: 'email',
       });
@@ -181,7 +246,11 @@ export default function Profile() {
     setBusy(true);
     setOtpError(undefined);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: pwEmail.trim() });
+      // Same rules as the first send: the session email, no user creation.
+      const { error } = await supabase.auth.signInWithOtp({
+        email: sessionEmail.trim(),
+        options: { shouldCreateUser: false },
+      });
       if (error) {
         setOtpError(t('আবার পাঠানো যায়নি।', 'Could not send it again.'));
         return;
@@ -205,8 +274,30 @@ export default function Profile() {
     setBusy(true);
     setPwError(undefined);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) {
+      const result = await changePasswordForOwner(
+        supabase.auth,
+        sessionEmail,
+        newPassword,
+      );
+      if (!result.ok) {
+        if (result.reason === 'session-changed') {
+          // The session is not the owner's any more — drop it, clear the
+          // form and let the owner know. No password is written.
+          await supabase.auth.signOut();
+          setPwStep('request');
+          setOtp(Array.from({ length: 6 }, () => ''));
+          setOtpError(undefined);
+          setNewPassword('');
+          setConfirmPassword('');
+          setPwMessage(undefined);
+          setPwError(
+            t(
+              'সেশন পরিবর্তিত হয়েছে। পাসওয়ার্ড বদলানো হয়নি — আবার লগ ইন করুন।',
+              'The session changed, so the password was not changed. Please sign in again.',
+            ),
+          );
+          return;
+        }
         setPwError(t('পাসওয়ার্ড বদলানো যায়নি। আবার চেষ্টা করুন।', 'Could not change the password. Try again.'));
         return;
       }
@@ -321,19 +412,27 @@ export default function Profile() {
                   id="pw-email"
                   type="email"
                   inputMode="email"
-                  value={pwEmail}
-                  onChange={(event) => setPwEmail(event.target.value)}
-                  className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                  value={sessionEmail}
+                  readOnly
+                  className="w-full cursor-default select-text rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
                 />
                 <button
                   type="button"
                   onClick={sendOtp}
-                  disabled={busy}
+                  disabled={busy || !sessionEmail}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
                 >
                   {t('ওটিপি পাঠান', 'Send OTP')}
                 </button>
               </div>
+              {sessionEmail ? null : (
+                <p className="mt-1.5 text-xs text-danger">
+                  {t(
+                    'অ্যাকাউন্টের ইমেইল পাওয়া যায়নি। আবার লগ ইন করুন।',
+                    'Your account email could not be read. Please sign in again.',
+                  )}
+                </p>
+              )}
               <p className="mt-1.5 text-xs text-ink-faint">
                 {t('ওটিপি ছাড়া পাসওয়ার্ড বদলাবে না।', 'The password cannot be changed without an OTP.')}
               </p>
@@ -343,7 +442,7 @@ export default function Profile() {
               <div className="border-t border-border pt-4">
                 <h3 className="text-sm font-semibold text-ink">{t('ওটিপি দিন', 'Enter the OTP')}</h3>
                 <p className="mt-1 text-sm text-ink-muted">
-                  <span className="font-semibold text-ink">{pwEmail}</span>{' '}
+                  <span className="font-semibold text-ink">{sessionEmail}</span>{' '}
                   {t(
                     'ইমেইলে পাঠানো ৬ সংখ্যার ওটিপি লিখুন।',
                     '— enter the 6-digit OTP sent to this address.',
