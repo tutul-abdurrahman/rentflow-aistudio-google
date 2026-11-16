@@ -386,7 +386,7 @@ export default function MeterEntry() {
     try {
       await persistDraft()
       await repo.calculatePapers(month)
-      navigate(`/bills/ready?month=${month}`)
+      navigate(`/bills/preview?month=${month}`)
     } catch (error) {
       setFormError(
         error instanceof Error

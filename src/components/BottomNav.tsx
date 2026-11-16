@@ -5,27 +5,26 @@ import { useI18n, type I18n } from '../lib/i18n';
 
 /**
  * RentFlow bottom navigation — port of design-output/components/bottom-nav.html.
- * Order: বিল · রেন্টি · হোম · সারাংশ · আরও. Visible below lg only, centered at
- * max-w-md (md:max-w-3xl so it matches the tablet column). হোম is the raised
- * 56px circle: saffron + tint ring when active, paper + strong border otherwise.
+ * Order: হোম · বিল · রেন্টি · আরও — four equal tabs (brief 26). Visible below lg
+ * only, centered at max-w-md (md:max-w-3xl so it matches the tablet column).
+ * হোম used to be the raised 56px middle circle of a five-tab bar; with four
+ * tabs there is no middle, so every tab renders at the same size.
  *
  * Labels are translated at render time — both languages live at the call site.
  * The English wording is identical to the desktop sidebar for the same
- * destination (Home · Bills · Tenants · Summary · Settings) — see Sidebar.tsx.
+ * destination (Home · Bills · Tenants · Ledger · Settings) — see Sidebar.tsx.
  */
 export type BottomNavVariant = 'default' | 'no-bills' | 'no-more';
 
 export interface BottomNavProps {
   /**
    * 'no-bills' drops the বিল tab, 'no-more' drops the আরও tab (handoff §14).
-   * NOTE: the approved screen HTML keeps all five tabs on 03 and 26 and the
-   * raised হোম tab relies on a 5-slot grid, so every current route uses
-   * 'default'. Kept as an opt-in for shells that need the narrower bar.
+   * Kept as an opt-in for shells that need the narrower bar.
    */
   variant?: BottomNavVariant;
 }
 
-type TabKey = 'bills' | 'tenants' | 'home' | 'summary' | 'more';
+type TabKey = 'bills' | 'tenants' | 'home' | 'more';
 
 interface Tab {
   key: TabKey;
@@ -55,9 +54,22 @@ function StrokeIcon({ size = 24, children }: { size?: number; children: ReactNod
 
 const TABS: Tab[] = [
   {
+    key: 'home',
+    label: (t) => t('হোম', 'Home'),
+    to: '/',
+    icon: (
+      <StrokeIcon>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+      </StrokeIcon>
+    ),
+  },
+  {
     key: 'bills',
     label: (t) => t('বিল', 'Bills'),
-    to: '/bills/preview',
+    // The month starts at the meter entry, and the desktop sidebar already
+    // points here — both navs must open the same screen.
+    to: '/bills/meters',
     icon: (
       <StrokeIcon>
         <path d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22V2z" />
@@ -79,30 +91,6 @@ const TABS: Tab[] = [
     ),
   },
   {
-    key: 'home',
-    label: (t) => t('হোম', 'Home'),
-    to: '/',
-    icon: (
-      <StrokeIcon size={28}>
-        <path d="M3 10.5 12 3l9 7.5" />
-        <path d="M5 9.5V21h14V9.5" />
-      </StrokeIcon>
-    ),
-  },
-  {
-    key: 'summary',
-    label: (t) => t('সারাংশ', 'Summary'),
-    to: '/summary',
-    icon: (
-      <StrokeIcon>
-        <path d="M3 3v18h18" />
-        <path d="M8 17v-5" />
-        <path d="M13 17V7" />
-        <path d="M18 17v-8" />
-      </StrokeIcon>
-    ),
-  },
-  {
     key: 'more',
     label: (t) => t('আরও', 'Settings'),
     to: '/more',
@@ -116,18 +104,25 @@ const TABS: Tab[] = [
   },
 ];
 
-/** which tab is the current page for */
+/**
+ * Which tab is the current page for. Every app route must highlight exactly
+ * one tab or none — `/collection` and `/summary` belong to বিল, which is where
+ * the owner reaches them from.
+ */
 function activeKey(pathname: string): TabKey | null {
   if (pathname === '/') return 'home';
+  if (
+    pathname.startsWith('/bills') ||
+    pathname.startsWith('/collection') ||
+    pathname.startsWith('/summary')
+  ) {
+    return 'bills';
+  }
   if (pathname.startsWith('/tenants')) return 'tenants';
-  if (pathname.startsWith('/summary')) return 'summary';
-  if (pathname.startsWith('/bills')) return 'bills';
   if (
     pathname === '/more' ||
     pathname === '/profile' ||
-    pathname.startsWith('/settings') ||
-    pathname.startsWith('/loans') ||
-    pathname.startsWith('/finance')
+    pathname.startsWith('/settings')
   ) {
     return 'more';
   }
@@ -154,37 +149,6 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
         {tabs.map((tab) => {
           const isCurrent = current === tab.key;
           const label = tab.label(t);
-
-          if (tab.key === 'home') {
-            return (
-              <Link
-                key={tab.key}
-                to={tab.to}
-                className={cn(
-                  'flex flex-col items-center pt-1',
-                  isCurrent
-                    ? 'text-ink'
-                    : 'text-ink-faint transition-colors hover:text-ink-muted',
-                )}
-                aria-label={label}
-                aria-current={isCurrent ? 'page' : undefined}
-              >
-                <span
-                  className={cn(
-                    '-mt-6 flex h-14 w-14 items-center justify-center rounded-full shadow-float',
-                    isCurrent
-                      ? 'bg-primary text-on-primary ring-4 ring-primary-tint'
-                      : 'border-2 border-border-strong bg-surface-raised text-ink',
-                  )}
-                >
-                  {tab.icon}
-                </span>
-                <span className={cn('mt-1 text-xs', isCurrent && 'font-semibold')}>
-                  {label}
-                </span>
-              </Link>
-            );
-          }
 
           return (
             <Link
