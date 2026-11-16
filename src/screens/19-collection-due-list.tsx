@@ -36,6 +36,35 @@ interface DueView {
   status: BillStatus;
 }
 
+/**
+ * The collection summary for one cycle — billed, collected, remaining, percent.
+ *
+ * BOTH sides of the comparison use the same basis: the bills of this cycle.
+ * `collected` is the money collected AGAINST those papers (Σ bill.paidAmount),
+ * not the money that changed hands in this calendar month.
+ *
+ * The screen used to mix the two: `billed` came from the bill month while
+ * `collected` came from `getDashboard(month).collectedTotal`, which the engine
+ * filters by `paidAt` — the CASH month. A tenant who paid on the 5th of the
+ * following month was shown as 0% collected with the full amount due, while
+ * the row underneath said paid. Screen 17 already uses this bill basis.
+ */
+export function collectionTotals(bills: Bill[]): {
+  billed: number;
+  collected: number;
+  remaining: number;
+  percent: number;
+} {
+  const billed = cycleTotal(bills);
+  const collected = bills.reduce((sum, bill) => sum + bill.paidAmount, 0);
+  return {
+    billed,
+    collected,
+    remaining: Math.max(0, billed - collected),
+    percent: billed > 0 ? Math.round((collected / billed) * 100) : 0,
+  };
+}
+
 function BanknoteIcon() {
   return (
     <svg
@@ -91,7 +120,6 @@ export default function CollectionDueList() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
-  const [collected, setCollected] = useState(0);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
@@ -102,12 +130,11 @@ export default function CollectionDueList() {
     let alive = true;
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
-      const [prop, roomList, tenantList, billList, snapshot] = await Promise.all([
+      const [prop, roomList, tenantList, billList] = await Promise.all([
         repo.getProperty(),
         repo.listRooms(),
         repo.listTenants(),
         repo.listBills(resolvedMonth),
-        repo.getDashboard(resolvedMonth),
       ]);
       if (!alive) return;
       setMonth(resolvedMonth);
@@ -115,7 +142,6 @@ export default function CollectionDueList() {
       setRooms(roomList);
       setTenants(tenantList);
       setBills(billList);
-      setCollected(snapshot.collectedTotal);
       setLoading(false);
     })().catch(() => {
       if (alive) setLoading(false);
@@ -157,9 +183,7 @@ export default function CollectionDueList() {
     [bills, roomNumber, tenantName],
   );
 
-  const billed = useMemo(() => cycleTotal(bills), [bills]);
-  const remaining = Math.max(0, billed - collected);
-  const percent = billed > 0 ? Math.round((collected / billed) * 100) : 0;
+  const { billed, collected, remaining, percent } = useMemo(() => collectionTotals(bills), [bills]);
   const openCount = views.filter((view) => view.due > 0).length;
   const paidCount = views.length - openCount;
 
