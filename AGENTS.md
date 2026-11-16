@@ -55,6 +55,10 @@ Read `PRODUCTION.md` §4.1 before touching money logic. The locked rules:
 - Per-room electricity = current − previous; negative is rejected.
 - Bill = rent + (elec + water share) × rate + waste fee + adjustments +
   prev due + optional loan installment.
+- Overpayment on a room is a credit in that room's next bill (negative
+  `prev_due`, unclamped carry) — never a refund, never another room's relief.
+- Rent belongs to the room, not the tenant; a rent change applies from the next
+  calculation and never rewrites stored papers.
 - "Occupied" means occupied **during the billed month** (tenancy intervals),
   never today's room status. Vacant rooms get no waste/water/electricity bill.
 - Mid-month move-in rent is day-wise by default (property setting).
