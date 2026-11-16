@@ -4,15 +4,20 @@ import { useRepository } from '../app/repository';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
+import { isOn } from '../lib/features';
 import { useI18n } from '../lib/i18n';
 import type { ReactNode } from 'react';
 
 /**
  * Screen 29 — সেটিংস হাব (design-output/screens/29-settings-hub.html).
  *
- * The টাকা group is lg:hidden — the desktop sidebar already exposes লোন and
- * ফিনান্স. Logout is a
- * confirm sheet that clears the Supabase session through src/lib/auth.ts.
+ * One row per destination: বাড়ির তথ্য ও রেট and প্রোফাইল ও ভাষা each merge two
+ * former rows that pointed at the same screen (brief 26).
+ *
+ * The টাকা group is lg:hidden — it carries খাতা on a phone now that the ledger
+ * has no bottom-nav tab, plus the লোন / ফিন্যান্স rows while their flags are on
+ * (src/lib/features.ts). Logout is a confirm sheet that clears the Supabase
+ * session through src/lib/auth.ts.
  */
 
 const GROUP_HEADING =
@@ -160,7 +165,7 @@ export default function SettingsHub() {
     <>
       <PageHeader
         title={t('সেটিংস', 'Settings')}
-        subtitle={t('লোন, ফিনান্স, বাড়ি ও অ্যাকাউন্ট', 'Loans, finance, property and account')}
+        subtitle={t('বাড়ি, রুম ও অ্যাকাউন্ট', 'Property, rooms & account')}
       />
 
       <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:items-start">
@@ -173,8 +178,8 @@ export default function SettingsHub() {
           <div className="mt-1 divide-y divide-border">
             <NavRow
               to="/settings/property"
-              title={t('বাড়ির তথ্য', 'Property details')}
-              subtitle={t('নাম, ঠিকানা ও মোবাইল', 'Name, address and mobile')}
+              title={t('বাড়ির তথ্য ও রেট', 'Property & rates')}
+              subtitle={ratesCaption}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M3 21h18" />
@@ -196,17 +201,6 @@ export default function SettingsHub() {
                 </svg>
               }
             />
-            <NavRow
-              to="/settings/property"
-              title={t('রেট ও ফি', 'Rates and fees')}
-              subtitle={ratesCaption}
-              icon={
-                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                  <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
-                  <circle cx="7.5" cy="7.5" r="1.5" />
-                </svg>
-              }
-            />
           </div>
         </section>
 
@@ -218,28 +212,45 @@ export default function SettingsHub() {
           <h2 className={GROUP_HEADING}>{t('টাকা', 'Money')}</h2>
           <div className="mt-1 divide-y divide-border">
             <NavRow
-              to="/loans"
-              title={t('লোন', 'Loans')}
-              subtitle={t('কিস্তি, বকেয়া ও মাসিক বিলে যোগ', 'Installments, due, added to the bill')}
+              to="/summary"
+              title={t('খাতা', 'Ledger')}
+              subtitle={t('মাসিক সারাংশ ও প্রিন্ট', 'Monthly summary and print')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                  <rect x="2" y="6" width="20" height="12" rx="2" />
-                  <circle cx="12" cy="12" r="2.5" />
+                  <path d="M3 3v18h18" />
+                  <path d="M8 17v-5" />
+                  <path d="M13 17V7" />
+                  <path d="M18 17v-8" />
                 </svg>
               }
             />
-            <NavRow
-              to="/finance"
-              title={t('আয়-ব্যয়', 'Income and expense')}
-              subtitle={t('খরচ, আয় ও ক্যাশফ্লো', 'Expenses, income and cash flow')}
-              icon={
-                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                  <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
-                  <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
-                  <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
-                </svg>
-              }
-            />
+            {isOn('loans') ? (
+              <NavRow
+                to="/loans"
+                title={t('লোন', 'Loans')}
+                subtitle={t('কিস্তি, বকেয়া ও মাসিক বিলে যোগ', 'Installments, due, added to the bill')}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <rect x="2" y="6" width="20" height="12" rx="2" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                }
+              />
+            ) : null}
+            {isOn('finance') ? (
+              <NavRow
+                to="/finance"
+                title={t('আয়-ব্যয়', 'Income and expense')}
+                subtitle={t('খরচ, আয় ও ক্যাশফ্লো', 'Expenses, income and cash flow')}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
+                    <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
+                    <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
+                  </svg>
+                }
+              />
+            ) : null}
           </div>
         </section>
 
@@ -252,7 +263,7 @@ export default function SettingsHub() {
           <div className="mt-1 divide-y divide-border">
             <NavRow
               to="/profile"
-              title={t('প্রোফাইল', 'Profile')}
+              title={t('প্রোফাইল ও ভাষা', 'Profile & language')}
               subtitle={t('নাম, মোবাইল ও পাসওয়ার্ড', 'Name, mobile and password')}
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
@@ -260,19 +271,6 @@ export default function SettingsHub() {
                   <circle cx="9" cy="7" r="4" />
                   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              }
-            />
-
-            <NavRow
-              to="/profile"
-              title={t('ভাষা', 'Language')}
-              subtitle={t('অ্যাপের ভাষা', 'App language')}
-              icon={
-                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M3 12h18" />
-                  <path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z" />
                 </svg>
               }
               trailing={

@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
+import { isOn } from '../lib/features';
 import { useI18n } from '../lib/i18n';
 import { adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
@@ -408,7 +409,8 @@ export default function BillPreview() {
                       t('বিদ্যুৎ ও পানি', 'Electricity and water'),
                       t('ওয়েস্ট', 'Waste'),
                       t('আগের বাকি', 'Previous due'),
-                      t('লোন', 'Loan'),
+                      // The loan installment is only a column while loans are on.
+                      ...(isOn('loans') ? [t('লোন', 'Loan')] : []),
                     ].map((head) => (
                       <th
                         key={head}
@@ -457,26 +459,28 @@ export default function BillPreview() {
                       >
                         {fmt.taka(view.prevDue)}
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
-                        {view.loan > 0 ? (
-                          <>
-                            <span className="block font-semibold text-ink">{fmt.taka(view.loan)}</span>
-                            {view.loanRecord ? (
-                              <span className="block text-[10px] text-ink-faint">
-                                {t(
-                                  `কিস্তি ${fmt.digits(view.loanRecord.paidInstallments)}/${fmt.digits(view.loanRecord.installmentCount)}`,
-                                  fmt.installment(
-                                    view.loanRecord.paidInstallments,
-                                    view.loanRecord.installmentCount,
-                                  ),
-                                )}
-                              </span>
-                            ) : null}
-                          </>
-                        ) : (
-                          <span className="text-ink-faint">—</span>
-                        )}
-                      </td>
+                      {isOn('loans') ? (
+                        <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
+                          {view.loan > 0 ? (
+                            <>
+                              <span className="block font-semibold text-ink">{fmt.taka(view.loan)}</span>
+                              {view.loanRecord ? (
+                                <span className="block text-[10px] text-ink-faint">
+                                  {t(
+                                    `কিস্তি ${fmt.digits(view.loanRecord.paidInstallments)}/${fmt.digits(view.loanRecord.installmentCount)}`,
+                                    fmt.installment(
+                                      view.loanRecord.paidInstallments,
+                                      view.loanRecord.installmentCount,
+                                    ),
+                                  )}
+                                </span>
+                              ) : null}
+                            </>
+                          ) : (
+                            <span className="text-ink-faint">—</span>
+                          )}
+                        </td>
+                      ) : null}
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
                         <span className="block font-bold text-ink">{fmt.taka(view.bill.total)}</span>
                         {view.adjustments !== 0 ? (

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { isOn, type FeatureFlag } from '../lib/features';
 import Dashboard from '../screens/02-dashboard';
 import Login from '../screens/01-login';
 import Signup from '../screens/05-signup';
@@ -41,14 +42,22 @@ export interface AppRoute {
   path: string;
   Component: ComponentType;
   shell: ShellKind;
+  /**
+   * When set, the route only exists while that feature is switched on
+   * (src/lib/features.ts). An unknown path still redirects to '/' (App.tsx).
+   */
+  flag?: FeatureFlag;
 }
 
 /**
  * Route table — handoff §15 screen index.
  * `bare` = no nav (auth / onboarding / print / success); everything else uses
  * the sidebar + bottom-nav shell. Unknown paths redirect to '/'.
+ *
+ * Screens behind a switched-off flag keep their files and imports — they are
+ * unrendered, not deleted, so one flag flip brings them back.
  */
-export const routes: AppRoute[] = [
+const ALL_ROUTES: AppRoute[] = [
   { path: '/', Component: Dashboard, shell: 'app' },
 
   // auth / onboarding
@@ -64,7 +73,7 @@ export const routes: AppRoute[] = [
   { path: '/bills/print', Component: ReceiptGridPrint, shell: 'bare' },
   { path: '/bills/reprint/:tenantId?', Component: SingleReceipt, shell: 'bare' },
   { path: '/bills/adjustments', Component: ManualAdjustment, shell: 'app' },
-  { path: '/bills/ready', Component: BillCreated, shell: 'bare' },
+  { path: '/bills/ready', Component: BillCreated, shell: 'bare', flag: 'billReady' },
   { path: '/collection', Component: CollectionDueList, shell: 'app' },
   { path: '/collection/success', Component: PaymentSuccess, shell: 'bare' },
 
@@ -79,14 +88,14 @@ export const routes: AppRoute[] = [
   { path: '/tenants/:id/history', Component: TenantHistory, shell: 'app' },
 
   // loan
-  { path: '/loans', Component: LoanList, shell: 'app' },
-  { path: '/loans/add', Component: AddLoan, shell: 'app' },
-  { path: '/loans/:id', Component: LoanDetail, shell: 'app' },
+  { path: '/loans', Component: LoanList, shell: 'app', flag: 'loans' },
+  { path: '/loans/add', Component: AddLoan, shell: 'app', flag: 'loans' },
+  { path: '/loans/:id', Component: LoanDetail, shell: 'app', flag: 'loans' },
 
   // finance
-  { path: '/finance', Component: IncomeExpenseList, shell: 'app' },
-  { path: '/finance/add', Component: AddIncomeExpense, shell: 'app' },
-  { path: '/finance/cashflow', Component: CashflowSummary, shell: 'app' },
+  { path: '/finance', Component: IncomeExpenseList, shell: 'app', flag: 'finance' },
+  { path: '/finance/add', Component: AddIncomeExpense, shell: 'app', flag: 'finance' },
+  { path: '/finance/cashflow', Component: CashflowSummary, shell: 'app', flag: 'finance' },
 
   // summary
   { path: '/summary', Component: MonthlySummaryLedger, shell: 'app' },
@@ -97,3 +106,13 @@ export const routes: AppRoute[] = [
   { path: '/settings/property', Component: PropertyManagement, shell: 'app' },
   { path: '/profile', Component: Profile, shell: 'app' },
 ];
+
+/**
+ * The route table the app actually mounts: a flagged route exists only while
+ * its feature is on. App.tsx then splits this list by `shell` — the split is
+ * untouched by the filter, so a flag flip never moves a screen to the wrong
+ * chrome.
+ */
+export const routes: AppRoute[] = ALL_ROUTES.filter(
+  (route) => !route.flag || isOn(route.flag),
+);

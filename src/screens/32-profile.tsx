@@ -102,36 +102,6 @@ function PasswordIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-interface SwitchProps {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}
-
-function Switch({ checked, onChange, label, disabled = false }: SwitchProps) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-disabled={disabled}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-pill transition-colors ${
-        checked ? 'bg-primary' : 'bg-border'
-      } ${disabled ? 'opacity-60' : ''}`}
-    >
-      <span
-        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface-raised shadow-pop transition-transform ${
-          checked ? 'translate-x-5' : ''
-        }`}
-      />
-    </button>
-  );
-}
-
 export default function Profile() {
   const repo = useRepository();
   const navigate = useNavigate();
@@ -159,10 +129,6 @@ export default function Profile() {
 
   // ui-only preferences (no persistence surface in the foundation)
   // language: the profile toggle drives the app-wide provider (bn | en)
-  const [notifyDue, setNotifyDue] = useState(true);
-  const [notifyBill, setNotifyBill] = useState(true);
-  const [notifyCollection, setNotifyCollection] = useState(false);
-
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -577,133 +543,6 @@ export default function Profile() {
             >
               English
             </button>
-          </div>
-        </section>
-
-        {/* নোটিফিকেশন */}
-        <section
-          className="mt-4 rounded-card border border-border bg-surface-raised"
-          aria-label={t('নোটিফিকেশন', 'Notifications')}
-        >
-          <h2 className="px-4 pt-4 text-base font-semibold text-ink">
-            {t('নোটিফিকেশন', 'Notifications')}
-          </h2>
-          <div className="mt-1 divide-y divide-border">
-            <div className="flex items-center gap-3 px-4 py-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-                </svg>
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">
-                  {t('বকেয়া রিমাইন্ডার', 'Due reminder')}
-                </p>
-                <p className="truncate text-xs text-ink-muted">
-                  {t(
-                    'কারও বাকি থাকলে আপনাকে মনে করিয়ে দেবে',
-                    'We will remind you if anyone has money due',
-                  )}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                {t('শীঘ্রই', 'Coming soon')}
-              </span>
-              <Switch
-                checked={notifyDue}
-                onChange={setNotifyDue}
-                label={t(
-                  'বকেয়া রিমাইন্ডার চালু বা বন্ধ (শীঘ্রই আসছে)',
-                  'Turn the due reminder on or off (coming soon)',
-                )}
-                disabled
-              />
-            </div>
-
-            <div className="flex items-center gap-3 px-4 py-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-info-tint text-info">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22V2z" />
-                  <path d="M9 7h6M9 11h6M9 15h4" />
-                </svg>
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">{t('বিল তৈরি', 'Bill created')}</p>
-                <p className="truncate text-xs text-ink-muted">
-                  {t('নতুন বিল তৈরি হলে জানাবে', 'We will let you know when a new bill is created')}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                {t('শীঘ্রই', 'Coming soon')}
-              </span>
-              <Switch
-                checked={notifyBill}
-                onChange={setNotifyBill}
-                label={t(
-                  'বিল তৈরি নোটিফিকেশন চালু বা বন্ধ (শীঘ্রই আসছে)',
-                  'Turn the bill-created notification on or off (coming soon)',
-                )}
-                disabled
-              />
-            </div>
-
-            <div className="flex items-center gap-3 px-4 py-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success-tint text-success">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v10M15 9.5c-.5-1-1.6-1.5-3-1.5-1.6 0-3 .8-3 2.2 0 3 6 1.3 6 4.3 0 1.4-1.4 2.2-3 2.2-1.4 0-2.5-.5-3-1.5" />
-                </svg>
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">{t('আদায়', 'Collection')}</p>
-                <p className="truncate text-xs text-ink-muted">
-                  {t('আদায় বা নতুন লেনদেনের খবর', 'Collection or new transaction updates')}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                {t('শীঘ্রই', 'Coming soon')}
-              </span>
-              <Switch
-                checked={notifyCollection}
-                onChange={setNotifyCollection}
-                label={t(
-                  'আদায় নোটিফিকেশন চালু বা বন্ধ (শীঘ্রই আসছে)',
-                  'Turn the collection notification on or off (coming soon)',
-                )}
-                disabled
-              />
-            </div>
           </div>
         </section>
 

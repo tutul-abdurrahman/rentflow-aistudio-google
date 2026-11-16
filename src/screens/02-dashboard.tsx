@@ -1,32 +1,35 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { addMonths } from '../lib/view'
 import { useRepository } from '../app/repository'
 import EmptyState from '../components/EmptyState'
-import KpiCard, { type KpiTrend } from '../components/KpiCard'
+import KpiCard from '../components/KpiCard'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
 import { cn } from '../lib/cn'
-import { useI18n, type Formatter } from '../lib/i18n'
+import { useI18n } from '../lib/i18n'
 import { isMonthKey } from '../lib/screen-month'
 import type {
   Bill,
   CashflowRow,
   DashboardSnapshot,
   LedgerEntry,
-  Loan,
   MeterEntry,
   Property,
   Room,
 } from '../lib/types'
 
 /**
- * 02 — হোম / ড্যাশবোর্ড. Every number is recomputed from the repository:
- * the viewed month (?month= → latest billed → active) → getDashboard(month) +
- * getCashflow(...) + listBills/rooms/loans/ledger. No canvas figures are
- * hardcoded. Loading and first-month empty are real states (§13 debt 4), not
- * the annotated design previews.
+ * 02 — হোম / ড্যাশবোর্ড. Every number is recomputed from the repository.
+ *
+ * ONE month (brief 26): the month whose papers this screen shows. It resolves
+ * as ?month= → latest stored papers → this calendar month, and every card,
+ * link, sheet and list on the screen carries that same month — there is no
+ * second "cash month" any more. The three KPI cards sum the month's stored
+ * bills (listBills(month)); no per-bill figure is re-derived here.
+ *
+ * Loading and first-month empty are real states (§13 debt 4), not the
+ * annotated design previews.
  */
 
 /* ---------- date / axis helpers ---------- */
@@ -43,28 +46,6 @@ function lastMonths(month: string, count: number): string[] {
     months.push(shiftMonth(month, -index))
   }
   return months
-}
-
-function niceStep(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 1
-  const power = 10 ** Math.floor(Math.log10(value))
-  const normalized = value / power
-  const factor =
-    normalized <= 1
-      ? 1
-      : normalized <= 2
-        ? 2
-        : normalized <= 2.5
-          ? 2.5
-          : normalized <= 5
-            ? 5
-            : 10
-  return factor * power
-}
-
-/** Chart axis tick: the month name only, in the active language. */
-function shortMonth(month: string, fmt: Formatter): string {
-  return fmt.month(month).split(' ')[0]
 }
 
 /* ---------- icons (inline stroke SVG, no emoji) ---------- */
@@ -152,27 +133,16 @@ const BoltIcon = ({ size = 18 }: { size?: number }) => (
   </StrokeIcon>
 )
 
-const CreditCardIcon = ({ size = 18 }: { size?: number }) => (
-  <StrokeIcon size={size}>
-    <rect x="2" y="6" width="20" height="12" rx="2" />
-    <circle cx="12" cy="12" r="2.5" />
-  </StrokeIcon>
-)
-
 /* ---------- data shape ---------- */
 
 interface DashboardData {
-  /** cash month — the month the owner is standing in (collections + expenses of this month) */
+  /** the one month this screen shows — its papers, its dues, its collection */
   month: string
-  /** bill cycle month = month − 1 (its bills/dues/meter the owner works with this month) */
-  billMonth: string
   property: Property
   dashboard: DashboardSnapshot
-  previous: DashboardSnapshot
   cashflow: CashflowRow[]
   bills: Bill[]
   rooms: Room[]
-  loans: Loan[]
   ledger: LedgerEntry[]
   meter: MeterEntry | null
 }
@@ -197,16 +167,16 @@ const PAY_METHODS = [
 function DashboardHeader({
   property,
   month,
-  billMonth,
+  hasDues,
   monthOptions,
   onPickMonth,
   onOpenNotifications,
 }: {
   property: Property
   month: string
-  /** the bill cycle month being worked on (month − 1) */
-  billMonth: string
-  /** selectable cash months (derived: previous month has bills) */
+  /** true when the shown month still has open dues — the bell's red dot */
+  hasDues: boolean
+  /** selectable months (derived: months with stored papers + this month) */
   monthOptions: string[]
   onPickMonth: (month: string) => void
   onOpenNotifications: () => void
@@ -230,10 +200,7 @@ function DashboardHeader({
 
       <div className="mt-4 flex items-center justify-end gap-2 lg:mt-0 lg:gap-3">
         <span className="text-xs text-ink-faint">
-          {`${fmt.month(billMonth)}${t('-এর বিল', ' bills')} · ${fmt.month(month)}${t(
-            '-এর আয়-ব্যয়',
-            ' income and expenses',
-          )}`}
+          {`${fmt.month(month)}${t('-এর বিল', ' bills')}`}
         </span>
         <MonthSelect
           value={month}
@@ -248,7 +215,9 @@ function DashboardHeader({
           aria-label={t('নোটিফিকেশন', 'Notifications')}
         >
           <BellIcon />
-          <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" />
+          {hasDues ? (
+            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" />
+          ) : null}
         </button>
       </div>
     </header>
@@ -310,10 +279,10 @@ function DashboardSkeleton() {
         <div className="skeleton mt-2 h-3 w-28" />
       </div>
       <div
-        className="mt-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4"
+        className="mt-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3"
         aria-hidden="true"
       >
-        {[0, 1, 2, 3].map((index) => (
+        {[0, 1, 2].map((index) => (
           <div key={index} className={CONTENT_CLASS}>
             <div className="skeleton h-3 w-20" />
             <div className="skeleton mt-3 h-6 w-24" />
@@ -349,8 +318,8 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   /**
-   * anchor = the latest billed month (the picker window anchors here);
-   * chosen = the month the owner picked to view, null → anchor.
+   * anchor = the month the screen opens on (latest stored papers → this
+   * calendar month); chosen = the month the owner picked to view, null → anchor.
    */
   const [months, setMonths] = useState<{
     anchor: string | null
@@ -380,45 +349,32 @@ export default function Dashboard() {
     ;(async () => {
       const now = new Date()
       const deviceMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-      const anchor = months.anchor ?? deviceMonth
+      // Never open on an empty month: the papers that exist are what the owner
+      // works with. This calendar month is only the fallback for a fresh owner.
+      const anchor =
+        months.anchor ?? (await repo.getLatestBilledMonth()) ?? deviceMonth
       const month = months.chosen ?? anchor
       if (!alive) return
       if (!months.anchor) setMonths((current) => ({ ...current, anchor }))
-      /** bill cycle worked on during `month` = the previous month's papers. */
-      const billMonth = shiftMonth(month, -1)
       const window = lastMonths(month, 6)
-      const [
-        property,
-        dashboard,
-        previous,
-        cashflow,
-        bills,
-        rooms,
-        loans,
-        ledger,
-        meter,
-      ] = await Promise.all([
-        repo.getProperty(),
-        repo.getDashboard(billMonth),
-        repo.getDashboard(shiftMonth(billMonth, -1)),
-        repo.getCashflow(window),
-        repo.listBills(billMonth),
-        repo.listRooms(),
-        repo.listLoans(),
-        repo.listLedger(),
-        repo.getMeterEntry(billMonth),
-      ])
+      const [property, dashboard, cashflow, bills, rooms, ledger, meter] =
+        await Promise.all([
+          repo.getProperty(),
+          repo.getDashboard(month),
+          repo.getCashflow(window),
+          repo.listBills(month),
+          repo.listRooms(),
+          repo.listLedger(month),
+          repo.getMeterEntry(month),
+        ])
       if (!alive) return
       setData({
         month,
-        billMonth,
         property,
         dashboard,
-        previous,
         cashflow,
         bills,
         rooms,
-        loans,
         ledger,
         meter,
       })
@@ -441,55 +397,44 @@ export default function Dashboard() {
     return <DashboardSkeleton />
   }
 
-  const {
-    month,
-    billMonth,
-    property,
-    dashboard,
-    previous,
-    cashflow,
-    bills,
-    rooms,
-    loans,
-    ledger,
-    meter,
-  } = data
+  const { month, property, dashboard, cashflow, bills, rooms, ledger, meter } =
+    data
 
-  /** Dropdown = cash months whose previous month has papers (bill generated).
-   * Current device month qualifies only when its bill-month has bills —
-   * “bill generate korle then ei mas asbe”. */
-  const nowNow = new Date()
-  const deviceNow = `${nowNow.getFullYear()}-${String(nowNow.getMonth() + 1).padStart(2, '0')}`
+  /** Dropdown = the months that hold stored papers, plus the month on screen
+   * (a month with no data is never offered). Newest first; MonthSelect keeps
+   * the selected month on top. */
   const billedHere = new Set(
     cashflow.filter((row) => row.billed > 0).map((row) => row.month),
   )
-  const monthOptions = [
-    ...new Set([
-      month,
-      ...[...billedHere]
-        .map((m) => addMonths(m, 1))
-        .filter((m) => m <= deviceNow),
-    ]),
-  ]
-    .filter((m) => billedHere.has(shiftMonth(m, -1)) || m === month)
+  const monthOptions = [...new Set([month, ...billedHere])]
+    .filter((m) => m === month || billedHere.has(m))
     .sort((a, b) => b.localeCompare(a))
 
+  /** The month's own money, summed from the stored papers — nothing re-derived.
+   * `বাকি` clamps per bill: an overpayment on one room never cancels another
+   * room's due (same basis as the ledger and DashboardSnapshot.dueTotal). */
+  const billedTotal = bills.reduce((sum, bill) => sum + bill.total, 0)
+  const paidTotal = bills.reduce((sum, bill) => sum + bill.paidAmount, 0)
+  const openTotal = bills.reduce(
+    (sum, bill) => sum + Math.max(0, bill.total - bill.paidAmount),
+    0,
+  )
+
   if (bills.length === 0) {
-    // বিল-সাইকেল মাসের কোনো কাগজ নেই — শুধু এই ক্যাশ মাসের আয়-ব্যয় দেখাই।
-    const cash = cashflow.find((row) => row.month === month)
+    // এই মাসের কোনো কাগজ নেই — বিল বানালেই হিসাব এখানে আসবে।
     return (
       <>
         <DashboardHeader
           property={property}
           month={month}
-          billMonth={billMonth}
+          hasDues={false}
           monthOptions={monthOptions}
           onPickMonth={pickMonth}
           onOpenNotifications={() => setNotifyOpen(true)}
         />
         <EmptyState
           className="mt-4"
-          title={`${fmt.month(billMonth)}${t(
+          title={`${fmt.month(month)}${t(
             '-এর বিল এখনো হয়নি',
             ' bills have not been made yet',
           )}`}
@@ -500,80 +445,9 @@ export default function Dashboard() {
           actionLabel={t('বিল তৈরি করুন', 'Create bill')}
           onAction={() => navigate('/bills/meters')}
         />
-        {cash && (cash.income > 0 || cash.expenses > 0) ? (
-          <section
-            className="mt-3 rounded-card border border-border bg-surface-raised p-4"
-            aria-label={t('এই মাসের আয়-ব্যয়', 'This month’s income and expenses')}
-          >
-            <h2 className="text-base font-semibold text-ink">
-              {`${fmt.month(month)}${t('-এর আয়-ব্যয়', ' income and expenses')}`}
-            </h2>
-            <div className="mt-3 grid grid-cols-3 divide-x divide-border text-center">
-              <div>
-                <p className="text-xs text-ink-faint">{t('আয়', 'Income')}</p>
-                <p className="mt-1 text-lg font-bold text-success">
-                  {fmt.taka(cash.income)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-ink-faint">{t('ব্যয়', 'Expense')}</p>
-                <p className="mt-1 text-lg font-bold text-ink">
-                  {fmt.taka(cash.expenses)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-ink-faint">{t('নিট', 'Net')}</p>
-                <p className="mt-1 text-lg font-bold text-ink">
-                  {cash.net < 0 ? '−' : '+'}
-                  {fmt.taka(Math.abs(cash.net))}
-                </p>
-              </div>
-            </div>
-          </section>
-        ) : null}
       </>
     )
   }
-  /** Below this base a Δ% is noise; show taka instead. */
-  const MIN_TREND_BASE = 1000
-  let dueTrend: KpiTrend
-  if (previous.dueTotal <= 0) {
-    dueTrend = { text: t('গত মাসে বকেয়া ছিল না', 'No due last month'), tone: 'muted' }
-  } else if (previous.dueTotal < MIN_TREND_BASE) {
-    const delta = dashboard.dueTotal - previous.dueTotal
-    dueTrend = {
-      text: `${t('গত মাসের চেয়ে', 'Compared to last month')} ${
-        delta >= 0 ? '+' : '−'
-      }${fmt.taka(Math.abs(delta))}`,
-      tone: delta >= 0 ? 'warning' : 'success',
-    }
-  } else {
-    const change = Math.round(
-      ((dashboard.dueTotal - previous.dueTotal) / previous.dueTotal) * 100,
-    )
-    const up = change >= 0
-    dueTrend = {
-      text: `${t('গত মাসের চেয়ে', 'Compared to last month')} ${
-        up ? '+' : '−'
-      }${fmt.number(Math.abs(change))}%`,
-      tone: up ? 'warning' : 'success',
-    }
-  }
-
-  const monthCashflow = cashflow.find((row) => row.month === month)
-  /* ---- chart geometry (viewBox 0 0 560 232, same as canvas) ---- */
-  const BASE_Y = 206
-  const TOP_Y = 15.5
-  const PLOT_H = BASE_Y - TOP_Y
-  const rawMax = Math.max(
-    1,
-    ...cashflow.flatMap((row) => [row.income, row.expenses]),
-  )
-  const axisMax = niceStep(rawMax / 3) * 3
-  const guideRows = [3, 2, 1, 0].map((step) => ({
-    y: BASE_Y - (PLOT_H * step) / 3,
-    value: (axisMax * step) / 3,
-  }))
 
   /* ---- due list ---- */
   const billByTenant = new Map(bills.map((bill) => [bill.tenantId, bill]))
@@ -588,30 +462,7 @@ export default function Dashboard() {
     Boolean,
   ).length
 
-  /* ---- loans ---- */
-  const activeLoans = loans.filter((loan) => loan.status === 'active')
-  const loanRemaining = activeLoans.reduce(
-    (sum, loan) =>
-      sum +
-      Math.max(
-        0,
-        loan.totalAmount - loan.paidInstallments * loan.installmentAmount,
-      ),
-    0,
-  )
-  const loanCaption =
-    activeLoans.length > 0
-      ? `${fmt.number(activeLoans.length)}${t(
-          'টি চলমান',
-          activeLoans.length === 1 ? ' active loan' : ' active loans',
-        )} · ${t('বাকি', 'Remaining')} ${fmt.taka(loanRemaining)}`
-      : t('কোনো চলমান লোন নেই', 'No active loans')
-
-  /* ---- finance ---- */
-  const net = monthCashflow?.net ?? 0
-  const netText = net >= 0 ? `+${fmt.taka(net)}` : `−${fmt.taka(Math.abs(net))}`
-
-  /* ---- recent activity ---- */
+  /* ---- recent activity — this month only ---- */
   type Activity = {
     key: string
     date: string
@@ -626,12 +477,12 @@ export default function Dashboard() {
   if (meter) {
     activities.push({
       key: 'meter',
-      date: `${billMonth}-01`,
+      date: `${month}-01`,
       tone: 'primary',
       icon: <BoltIcon />,
-      title: `${fmt.month(billMonth)} ${t('মিটার এন্ট্রি', 'meter entry')}`,
+      title: `${fmt.month(month)} ${t('মিটার এন্ট্রি', 'meter entry')}`,
       detail: t('খসড়া সেভ হয়েছে', 'Draft saved'),
-      time: fmt.date(`${billMonth}-01`),
+      time: fmt.date(`${month}-01`),
     })
   }
   for (const bill of bills) {
@@ -680,7 +531,7 @@ export default function Dashboard() {
       <DashboardHeader
         property={property}
         month={month}
-        billMonth={billMonth}
+        hasDues={dashboard.dueList.length > 0}
         monthOptions={monthOptions}
         onPickMonth={pickMonth}
         onOpenNotifications={() => setNotifyOpen(true)}
@@ -818,11 +669,12 @@ export default function Dashboard() {
                     setPayFor(null)
                     setPayBusy(false)
                     setReloadKey((key) => key + 1)
-                  } catch (caught) {
+                  } catch {
                     setPayError(
-                      caught instanceof Error
-                        ? caught.message
-                        : t('আদায় লেখা যায়নি', 'Could not record the collection'),
+                      t(
+                        'আদায় রেকর্ড করা যায়নি। আবার চেষ্টা করুন।',
+                        'Could not record the collection. Please try again.',
+                      ),
                     )
                     setPayBusy(false)
                   }
@@ -840,155 +692,44 @@ export default function Dashboard() {
         open={notifyOpen}
         onClose={() => setNotifyOpen(false)}
         dashboard={dashboard}
-        month={billMonth}
+        month={month}
       />
 
-      {/* মডেল নোট: বিল/বকেয়া = আগের মাসের কাগজ; আয়-ব্যয় = এই মাসের ক্যাশ */}
-
-      {/* KPI — বকেয়া/বিল = বিল-মাসের (আগের মাস); আদায়/ব্যয় = এই মাসের ক্যাশ */}
-      <section className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:gap-4 lg:grid-cols-4">
+      {/* KPI — three cards, all summed from this month's stored papers */}
+      <section className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:gap-4 lg:grid-cols-3">
         <KpiCard
-          label={`${fmt.month(billMonth)}${t('-এর বকেয়া', ' due')}`}
-          value={fmt.taka(dashboard.dueTotal)}
-          trend={dueTrend}
+          label={t('মোট বিল', 'Total billed')}
+          value={fmt.taka(billedTotal)}
+          context={`${fmt.number(bills.length)}${t('টি বিল', ' bills')}`}
         />
         <KpiCard
-          label={t('এই মাসে আদায়', 'Collected this month')}
-          value={fmt.taka(monthCashflow?.collected ?? 0)}
-          trend={{
-            text: `${fmt.month(month)}${t('-এ ক্যাশ আদায়', ' cash collected')}`,
-            tone: 'success',
-          }}
+          label={t('আদায়', 'Collected')}
+          value={fmt.taka(paidTotal)}
         />
         <KpiCard
-          label={t('এই মাসের ব্যয়', 'Expenses this month')}
-          value={fmt.taka(monthCashflow?.expenses ?? 0)}
-          context={t('বিল + মেরামত', 'Bills + repairs')}
-        />
-        <KpiCard
-          label={t('খালি রুম', 'Vacant rooms')}
-          value={`${fmt.digits(dashboard.vacantRooms)}/${fmt.digits(dashboard.totalRooms)}`}
-          context={`${fmt.number(dashboard.totalRooms - dashboard.vacantRooms)} ${t(
-            'রুম ভাড়া আছে',
-            'rooms rented',
+          label={t('বাকি', 'Due')}
+          value={fmt.taka(openTotal)}
+          context={`${fmt.number(dashboard.dueList.length)} ${t(
+            'জনের বাকি',
+            'tenants have dues',
           )}`}
         />
       </section>
 
-      {/* chart + due list */}
-      <div className="xl:mt-4 xl:grid xl:grid-cols-3 xl:gap-4">
-        <section
-          className="mt-3 flex flex-col rounded-card border border-border bg-surface-raised xl:col-span-2 xl:mt-0"
-          aria-label={t(
-            'গত ৬ মাসের আয়-ব্যয় চার্ট',
-            'Income & expense chart for the last 6 months',
-          )}
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5">
-            <h2 className="text-base font-semibold text-ink">
-              {t('আয়-ব্যয় (গত ৬ মাস)', 'Income & expense (last 6 months)')}
-            </h2>
-            <div className="flex shrink-0 items-center gap-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-                {t('আয়', 'Income')}
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                <span className="h-2.5 w-2.5 rounded-full bg-info" />
-                {t('ব্যয়', 'Expenses')}
-              </span>
-            </div>
-          </div>
-
-          <svg
-            className="mt-1 w-full flex-1 px-1 pb-3"
-            viewBox="-24 0 580 226"
-            role="img"
-            aria-label={t(
-              'শেষ ছয় মাসের প্রতি মাসের আয়-ব্যয়ের গ্রুপড কলাম চার্ট',
-              'Grouped column chart of the monthly income and expenses for the last six months',
-            )}
+      {/* due list */}
+      <section className="mt-3 rounded-card border border-border bg-surface-raised p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-ink">
+            {t('বকেয়া তালিকা', 'Due list')}
+          </h2>
+          <Link
+            to={`/collection?month=${month}`}
+            className="text-sm font-medium text-primary"
           >
-            {guideRows.map((guide) => (
-              <line
-                key={guide.y}
-                x1="44"
-                y1={guide.y}
-                x2="548"
-                y2={guide.y}
-                stroke="var(--color-border)"
-                strokeDasharray="2 4"
-              />
-            ))}
-            {guideRows.map((guide) => (
-              <text
-                key={`label-${guide.y}`}
-                x="38"
-                y={guide.y + 4}
-                textAnchor="end"
-                fontSize="11"
-                fontWeight="500"
-                fill="var(--color-ink-faint)"
-              >
-                {fmt.taka(guide.value)}
-              </text>
-            ))}
-            {cashflow.map((row, index) => {
-              const centerX = 86 + index * 84
-              const incomeHeight = (row.income / axisMax) * PLOT_H
-              const expenseHeight = (row.expenses / axisMax) * PLOT_H
-              return (
-                <g key={row.month}>
-                  <rect
-                    x={centerX - 26}
-                    y={BASE_Y - incomeHeight}
-                    width="24"
-                    height={incomeHeight}
-                    rx="2.5"
-                    fill="var(--color-primary)"
-                  />
-                  <rect
-                    x={centerX + 2}
-                    y={BASE_Y - expenseHeight}
-                    width="24"
-                    height={expenseHeight}
-                    rx="2.5"
-                    fill="var(--color-info)"
-                  />
-                </g>
-              )
-            })}
-            {cashflow.map((row, index) => (
-              <text
-                key={`month-${row.month}`}
-                x={86 + index * 84}
-                y="224"
-                textAnchor="middle"
-                fontSize="11.5"
-                fontWeight="500"
-                fill="var(--color-ink-muted)"
-              >
-                {index === cashflow.length - 1
-                  ? fmt.month(row.month)
-                  : shortMonth(row.month, fmt)}
-              </text>
-            ))}
-          </svg>
-        </section>
-
-        <section className="mt-3 rounded-card border border-border bg-surface-raised p-4 xl:col-span-1 xl:mt-0">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink">
-              {t('বকেয়া তালিকা', 'Due list')}
-            </h2>
-            <Link
-              to={`/collection?month=${billMonth}`}
-              className="text-sm font-medium text-primary"
-            >
-              {t('সব দেখুন', 'See all')}
-            </Link>
-          </div>
-          <div className="mt-2 divide-y divide-border">
+            {t('সব দেখুন', 'See all')}
+          </Link>
+        </div>
+        <div className="mt-2 divide-y divide-border">
             {dashboard.dueList.length === 0 ? (
               <p className="py-6 text-center text-sm text-ink-muted">
                 {t('এই মাসে কোনো বকেয়া নেই।', 'No dues this month.')}
@@ -1056,7 +797,6 @@ export default function Dashboard() {
             )}
           </div>
         </section>
-      </div>
 
       {/* monthly cycle + quick access + recent activity */}
       <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:gap-4">
@@ -1085,7 +825,7 @@ export default function Dashboard() {
               icon={<GaugeIcon />}
             />
             <CycleTile
-              to={`/bills/preview?month=${billMonth}`}
+              to={`/bills/preview?month=${month}`}
               done={tile2Done}
               step={fmt.digits(2)}
               title={t('বিল দেখুন', 'View bills')}
@@ -1100,7 +840,7 @@ export default function Dashboard() {
               icon={<BillIcon />}
             />
             <CycleTile
-              to={`/bills/print?month=${billMonth}`}
+              to={`/bills/print?month=${month}`}
               done={tile3Done}
               step={fmt.digits(3)}
               title={t('প্রিন্ট করুন', 'Print')}
@@ -1108,7 +848,7 @@ export default function Dashboard() {
               icon={<PrinterIcon />}
             />
             <CycleTile
-              to={`/collection?month=${billMonth}`}
+              to={`/collection?month=${month}`}
               done={tile4Done}
               step={fmt.digits(4)}
               title={t('কালেকশন', 'Collection')}
@@ -1122,40 +862,6 @@ export default function Dashboard() {
               }
               icon={<WalletIcon />}
             />
-          </div>
-        </section>
-
-        <section
-          className="mt-4 lg:order-3 lg:col-span-2 lg:mt-0"
-          aria-label={t('লোন ও আয়-ব্যয়', 'Loans and income and expenses')}
-        >
-          <div className="grid grid-cols-2 gap-3 md:gap-4">
-            <Link
-              to="/loans"
-              className="rounded-card border border-border bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-info-tint text-info">
-                <CreditCardIcon />
-              </span>
-              <p className="mt-3 text-sm font-semibold text-ink">
-                {t('লোন', 'Loan')}
-              </p>
-              <p className="mt-0.5 text-xs text-ink-muted">{loanCaption}</p>
-            </Link>
-            <Link
-              to="/finance"
-              className="rounded-card border border-border bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-success-tint text-success">
-                <WalletIcon />
-              </span>
-              <p className="mt-3 text-sm font-semibold text-ink">
-                {t('আয়-ব্যয়', 'Income & expense')}
-              </p>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                {`${t('এই মাসে নিট', 'Net this month')} ${netText}`}
-              </p>
-            </Link>
           </div>
         </section>
 
