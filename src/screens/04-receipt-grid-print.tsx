@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { adjustmentTypeLabel } from '../lib/i18n/common';
 import { pick, useI18n, type Lang } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
@@ -341,6 +342,8 @@ export default function ReceiptGridPrint() {
   const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [month, setMonth] = useState('');
   const [property, setProperty] = useState<Property | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -349,6 +352,8 @@ export default function ReceiptGridPrint() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
       const [prop, roomList, tenantList, billList] = await Promise.all([
@@ -365,13 +370,15 @@ export default function ReceiptGridPrint() {
       setBills(billList);
       setLoading(false);
     })().catch(() => {
-      if (alive) setLoading(false);
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const printedOn = useMemo(() => {
     const date = new Date();
@@ -401,6 +408,19 @@ export default function ReceiptGridPrint() {
     }
     return result;
   }, [bills]);
+
+  if (loadError) {
+    return (
+      <div className="min-h-dvh bg-surface text-ink">
+        <div className="mx-auto max-w-3xl px-5 py-10">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (loading || !property) {
     return (

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
+import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import MonthSelect from '../components/MonthSelect'
 import PageHeader from '../components/PageHeader'
 import { useRepository } from '../app/repository'
@@ -90,6 +91,10 @@ export default function MeterEntry() {
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  /** the load itself failed — the page shows ErrorState, never a stuck skeleton */
+  const [loadError, setLoadError] = useState(false)
+  /** bump to re-run both load effects — the retry button */
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [month, setMonth] = useState('')
   const [monthOptions, setMonthOptions] = useState<string[]>([])
@@ -108,6 +113,8 @@ export default function MeterEntry() {
   // Opening month + picker options + property/rooms/tenancies (once).
   useEffect(() => {
     let alive = true
+    setLoadError(false)
+    setLoading(true)
     ;(async () => {
       const requested = searchParams.get('month')
       const [activeMonth, prop, roomList, tenantList, dataMonths] =
@@ -125,19 +132,22 @@ export default function MeterEntry() {
       setMonthOptions(monthPickerOptions(dataMonths, currentMonth()))
       setMonth(isMonthKey(requested) ? requested : activeMonth)
     })().catch(() => {
-      if (alive) setLoading(false)
+      if (!alive) return
+      setLoadError(true)
+      setLoading(false)
     })
     return () => {
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo])
+  }, [repo, reloadKey])
 
   // Selected month: load its saved draft (or open an empty one) + its papers.
   useEffect(() => {
     if (!month) return
     let alive = true
     setLoading(true)
+    setLoadError(false)
     setSaved(false)
     setFormError(null)
     ;(async () => {
@@ -186,19 +196,15 @@ export default function MeterEntry() {
       setRate(String(property?.electricityRate ?? 0))
       setWaste(String(property?.wasteFee ?? 0))
       setLoading(false)
-    })().catch((error: unknown) => {
+    })().catch(() => {
       if (!alive) return
-      setFormError(
-        error instanceof Error
-          ? error.message
-          : t('তথ্য লোড করা যায়নি', 'Could not load the data'),
-      )
+      setLoadError(true)
       setLoading(false)
     })
     return () => {
       alive = false
     }
-  }, [repo, month, rooms, tenancies, property])
+  }, [repo, month, rooms, tenancies, property, reloadKey])
 
   /** Papers exist → the month is a finished preview, never a draft again. */
   const readOnly = hasPapers
@@ -360,11 +366,9 @@ export default function MeterEntry() {
     try {
       await persistDraft()
       setSaved(true)
-    } catch (error) {
+    } catch {
       setFormError(
-        error instanceof Error
-          ? error.message
-          : t('সেভ করা যায়নি', 'Could not save'),
+        t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
       )
     } finally {
       setBusy(false)
@@ -387,14 +391,32 @@ export default function MeterEntry() {
       await persistDraft()
       await repo.calculatePapers(month)
       navigate(`/bills/preview?month=${month}`)
-    } catch (error) {
+    } catch {
       setFormError(
-        error instanceof Error
-          ? error.message
-          : t('বিল হিসাব করা যায়নি', 'Could not calculate the bill'),
+        t(
+          'বিল হিসাব করা যায়নি। আবার চেষ্টা করুন।',
+          'Could not calculate the bills. Please try again.',
+        ),
       )
       setBusy(false)
     }
+  }
+
+  if (loadError) {
+    return (
+      <>
+        <PageHeader
+          title={t('মিটার রিডিং', 'Meter reading')}
+          backTo="/"
+        />
+        <div className="mt-4">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </>
+    )
   }
 
   if (loading || !property || !month) {
