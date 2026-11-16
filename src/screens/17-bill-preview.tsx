@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
@@ -113,6 +114,8 @@ export default function BillPreview() {
   const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [month, setMonth] = useState('');
   const [property, setProperty] = useState<Property | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -123,6 +126,8 @@ export default function BillPreview() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
       const [prop, roomList, tenantList, loanList, billList] = await Promise.all([
@@ -141,13 +146,15 @@ export default function BillPreview() {
       setBills(billList);
       setLoading(false);
     })().catch(() => {
-      if (alive) setLoading(false);
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const roomNumber = useMemo(() => {
     const map = new Map(rooms.map((room) => [room.id, room.number]));
@@ -241,6 +248,20 @@ export default function BillPreview() {
     }
     return adjustmentTypeLabel(lang, line.detail);
   };
+
+  if (loadError) {
+    return (
+      <>
+        <PageHeader title={t('বিল', 'Bill')} backTo={metersBackTo} />
+        <div className="mt-4">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </>
+    );
+  }
 
   if (loading || !property) {
     return (

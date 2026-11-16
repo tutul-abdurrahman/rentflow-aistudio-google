@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
 import { cn } from '../lib/cn';
@@ -153,6 +154,8 @@ export default function ManualAdjustment() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Message | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [month, setMonth] = useState('');
   const [property, setProperty] = useState<Property | null>(null);
@@ -170,6 +173,8 @@ export default function ManualAdjustment() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
       const [prop, roomList, tenantList, billList, adjustmentList] = await Promise.all([
@@ -188,13 +193,15 @@ export default function ManualAdjustment() {
       setAdjustments(adjustmentList);
       setLoading(false);
     })().catch(() => {
-      if (alive) setLoading(false);
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const roomNumber = useMemo(() => {
     const map = new Map(rooms.map((room) => [room.id, room.number]));
@@ -301,12 +308,12 @@ export default function ManualAdjustment() {
       );
       setAdjustments(await repo.listAdjustments(month));
       resetInputs();
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? { bn: caught.message, en: caught.message }
-          : { bn: 'যোগ করা যায়নি', en: 'Could not add' },
-      );
+    } catch {
+      // The save pair, in the screen's own { bn, en } shape — never the raw message.
+      setError({
+        bn: t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+        en: t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+      });
     } finally {
       setBusy(false);
     }
@@ -344,6 +351,24 @@ export default function ManualAdjustment() {
         );
 
   const previewBackTo = month ? `/bills/preview?month=${month}` : '/bills/preview';
+
+  if (loadError) {
+    return (
+      <>
+        <PageHeader
+          title={t('অ্যাডজাস্টমেন্ট', 'Adjustment')}
+          backTo={previewBackTo}
+          backLabel={t('পেছনে যান', 'Go back')}
+        />
+        <div className="mx-auto mt-4 w-full max-w-3xl">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </>
+    );
+  }
 
   if (loading || !property) {
     return (

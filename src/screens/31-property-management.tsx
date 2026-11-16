@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRepository } from '../app/repository';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
@@ -23,6 +24,8 @@ export default function PropertyManagement() {
   const { t } = useI18n();
 
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [ownerName, setOwnerName] = useState('');
@@ -32,12 +35,16 @@ export default function PropertyManagement() {
   const [midMonthRule, setMidMonthRule] = useState<'day_wise' | 'full_month'>('day_wise');
   const [infoSaved, setInfoSaved] = useState(false);
   const [ratesSaved, setRatesSaved] = useState(false);
+  const [infoError, setInfoError] = useState<string | undefined>();
+  const [ratesError, setRatesError] = useState<string | undefined>();
+  const [ruleError, setRuleError] = useState<string | undefined>();
   const [rateError, setRateError] = useState<string | undefined>();
   const [wasteError, setWasteError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
     (async () => {
       const property = await repo.getProperty();
       if (!alive) return;
@@ -49,17 +56,26 @@ export default function PropertyManagement() {
       setWaste(String(property.wasteFee));
       setMidMonthRule(property.midMonthRule);
       setLoaded(true);
-    })();
+    })().catch(() => {
+      if (!alive) return;
+      setLoadError(true);
+    });
     return () => {
       alive = false;
     };
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const saveInfo = async () => {
     setSaving(true);
+    setInfoSaved(false);
+    setInfoError(undefined);
     try {
       await repo.updateProperty({ name, address, ownerName, ownerPhone });
       setInfoSaved(true);
+    } catch {
+      setInfoError(
+        t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -80,9 +96,15 @@ export default function PropertyManagement() {
     setRateError(undefined);
     setWasteError(undefined);
     setSaving(true);
+    setRatesSaved(false);
+    setRatesError(undefined);
     try {
       await repo.updateProperty({ electricityRate: parsedRate, wasteFee: parsedWaste });
       setRatesSaved(true);
+    } catch {
+      setRatesError(
+        t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -90,9 +112,37 @@ export default function PropertyManagement() {
 
   const chooseMidMonthRule = async (value: string) => {
     const next = value === 'full_month' ? 'full_month' : 'day_wise';
+    const previous = midMonthRule;
     setMidMonthRule(next);
-    await repo.updateProperty({ midMonthRule: next });
+    setRuleError(undefined);
+    try {
+      await repo.updateProperty({ midMonthRule: next });
+    } catch {
+      // The write failed — the radio goes back to what is actually stored.
+      setMidMonthRule(previous);
+      setRuleError(
+        t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+      );
+    }
   };
+
+  if (loadError) {
+    return (
+      <>
+        <PageHeader
+          title={t('বাড়ির তথ্য', 'Property details')}
+          backTo="/more"
+          backLabel={t('পেছনে', 'Back')}
+        />
+        <div className="mx-auto mt-4 w-full max-w-3xl">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -163,6 +213,7 @@ export default function PropertyManagement() {
               {t('সেভ করুন', 'Save')}
             </button>
             {infoSaved ? <p className="text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+            {infoError ? <p className="text-xs text-danger">{infoError}</p> : null}
           </div>
         </section>
 
@@ -206,6 +257,7 @@ export default function PropertyManagement() {
             {t('সেভ করুন', 'Save')}
           </button>
           {ratesSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+          {ratesError ? <p className="mt-2 text-xs text-danger">{ratesError}</p> : null}
         </section>
 
         {/* পানির ভাগের নিয়ম — LOCKED, read-only */}
@@ -287,6 +339,7 @@ export default function PropertyManagement() {
               className="px-3.5 py-3"
             />
           </div>
+          {ruleError ? <p className="mt-2 text-xs text-danger">{ruleError}</p> : null}
         </section>
       </div>
     </>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
@@ -111,6 +112,11 @@ export default function Profile() {
   const [ownerPhone, setOwnerPhone] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [infoSaved, setInfoSaved] = useState(false);
+  const [infoError, setInfoError] = useState<string | undefined>();
+  const [savingInfo, setSavingInfo] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // password change
   const [pwStep, setPwStep] = useState<PwStep>('request');
@@ -134,6 +140,8 @@ export default function Profile() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       const [property, { data }] = await Promise.all([
         repo.getProperty(),
@@ -145,15 +153,32 @@ export default function Profile() {
       const email = data.user?.email ?? '';
       setAuthEmail(email);
       setSessionEmail(email);
-    })();
+    })()
+      .catch(() => {
+        if (alive) setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const saveInfo = async () => {
-    await repo.updateProperty({ ownerName, ownerPhone });
-    setInfoSaved(true);
+    setSavingInfo(true);
+    setInfoSaved(false);
+    setInfoError(undefined);
+    try {
+      await repo.updateProperty({ ownerName, ownerPhone });
+      setInfoSaved(true);
+    } catch {
+      setInfoError(
+        t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+      );
+    } finally {
+      setSavingInfo(false);
+    }
   };
 
   const sendOtp = async () => {
@@ -305,6 +330,50 @@ export default function Profile() {
     }
   };
 
+  if (loadError) {
+    return (
+      <>
+        <PageHeader
+          title={t('প্রোফাইল', 'Profile')}
+          backTo="/more"
+          backLabel={t('পেছনে', 'Back')}
+        />
+        <div className="mx-auto mt-4 w-full max-w-3xl">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </>
+    );
+  }
+
+  if (loading) {
+    return (
+      <>
+        <PageHeader
+          title={t('প্রোফাইল', 'Profile')}
+          backTo="/more"
+          backLabel={t('পেছনে', 'Back')}
+        />
+        <div
+          className="mx-auto mt-4 w-full max-w-3xl"
+          aria-busy="true"
+          aria-label={t('লোড হচ্ছে', 'Loading')}
+        >
+          <div
+            className="rounded-card border border-border bg-surface-raised px-5 py-4"
+            aria-hidden="true"
+          >
+            <div className="skeleton h-3 w-24" />
+            <div className="skeleton mt-3 h-10 w-full rounded-input" />
+            <div className="skeleton mt-3 h-10 w-full rounded-input" />
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader title={t('প্রোফাইল', 'Profile')} backTo="/more" backLabel={t('পেছনে', 'Back')} />
@@ -356,11 +425,13 @@ export default function Profile() {
             <button
               type="button"
               onClick={saveInfo}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-transparent bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active sm:w-auto"
+              disabled={savingInfo}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-transparent bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
             >
               {t('সেভ করুন', 'Save')}
             </button>
             {infoSaved ? <p className="text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+            {infoError ? <p className="text-xs text-danger">{infoError}</p> : null}
           </div>
         </section>
 

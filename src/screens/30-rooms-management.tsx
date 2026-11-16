@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import EmptyState from '../components/EmptyState';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import Input from '../components/Input';
 import Sheet from '../components/Sheet';
 import { asciiDigits } from '../lib/format';
@@ -72,6 +73,8 @@ export default function RoomsManagement() {
   const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [sheet, setSheet] = useState<SheetMode | null>(null);
@@ -80,6 +83,9 @@ export default function RoomsManagement() {
   const [numberError, setNumberError] = useState<string | undefined>();
   const [rentError, setRentError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  /** the quiet inline line under the header: did the last save work? */
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | undefined>();
 
   const load = async () => {
     const [roomRows, activeTenants] = await Promise.all([
@@ -93,6 +99,8 @@ export default function RoomsManagement() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       const [roomRows, activeTenants] = await Promise.all([
         repo.listRooms(),
@@ -102,17 +110,23 @@ export default function RoomsManagement() {
       setRooms(roomRows);
       setTenants(activeTenants);
       setLoading(false);
-    })();
+    })().catch(() => {
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
+    });
     return () => {
       alive = false;
     };
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const openAdd = () => {
     setRoomNumber('');
     setRent('');
     setNumberError(undefined);
     setRentError(undefined);
+    setSaveError(undefined);
+    setSaved(false);
     setSheet({ mode: 'add' });
   };
 
@@ -121,6 +135,8 @@ export default function RoomsManagement() {
     setRent(String(room.rent));
     setNumberError(undefined);
     setRentError(undefined);
+    setSaveError(undefined);
+    setSaved(false);
     setSheet({ mode: 'edit', room });
   };
 
@@ -147,6 +163,8 @@ export default function RoomsManagement() {
     if (invalid || !sheet) return;
 
     setSaving(true);
+    setSaved(false);
+    setSaveError(undefined);
     try {
       if (sheet.mode === 'add') {
         await repo.addRoom({ number, rent: parsedRent });
@@ -154,13 +172,17 @@ export default function RoomsManagement() {
         await repo.updateRoom(sheet.room.id, { number, rent: parsedRent });
       }
       setSheet(null);
+      setSaved(true);
       await load();
     } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      if (message === 'ROOM_EXISTS') {
+      // 'ROOM_EXISTS' is the repository's error CODE — never shown as text.
+      const code = error instanceof Error ? error.message : '';
+      if (code === 'ROOM_EXISTS') {
         setNumberError(t('এই রুম নম্বর আগে থেকেই আছে।', 'This room number already exists.'));
       } else {
-        setNumberError(t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Try again.'));
+        setSaveError(
+          t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+        );
       }
     } finally {
       setSaving(false);
@@ -238,7 +260,18 @@ export default function RoomsManagement() {
         </div>
       </header>
 
-      {loading ? (
+      {saved ? (
+        <p className="mt-3 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p>
+      ) : null}
+
+      {loadError ? (
+        <div className="mt-4">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      ) : loading ? (
         <div className={GRID} aria-hidden="true">
           <div className="skeleton h-32 rounded-card" />
           <div className="skeleton h-32 rounded-card" />
@@ -400,6 +433,9 @@ export default function RoomsManagement() {
             {t('সেভ করুন', 'Save')}
           </button>
         </div>
+        {saveError ? (
+          <p className="mt-3 text-sm text-danger">{saveError}</p>
+        ) : null}
       </Sheet>
     </>
   );

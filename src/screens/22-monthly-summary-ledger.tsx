@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useRepository } from '../app/repository'
+import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
@@ -84,6 +85,8 @@ export default function MonthlySummaryLedger() {
   const { t, fmt } = useI18n()
 
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [month, setMonth] = useState('')
   /** every month that has data — the dropdown offers these plus the current one */
   const [dataMonths, setDataMonths] = useState<string[]>([])
@@ -102,6 +105,7 @@ export default function MonthlySummaryLedger() {
   useEffect(() => {
     let alive = true
     setLoading(true)
+    setLoadError(false)
     ;(async () => {
       const resolvedMonth = await resolveScreenMonth(
         repo,
@@ -120,12 +124,16 @@ export default function MonthlySummaryLedger() {
       setRooms(roomRows)
       setProperty(propertyRow)
       setLoading(false)
-    })()
+    })().catch(() => {
+      if (!alive) return
+      setLoadError(true)
+      setLoading(false)
+    })
     return () => {
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo])
+  }, [repo, reloadKey])
 
   /**
    * The dropdown offers the months that actually hold data plus the current
@@ -145,10 +153,17 @@ export default function MonthlySummaryLedger() {
     setSearchParams({ month: next }, { replace: true })
     setMonth(next)
     setLoading(true)
-    repo.getMonthlyLedger(next).then((ledgerRows) => {
-      setRows(ledgerRows)
-      setLoading(false)
-    })
+    setLoadError(false)
+    repo
+      .getMonthlyLedger(next)
+      .then((ledgerRows) => {
+        setRows(ledgerRows)
+        setLoading(false)
+      })
+      .catch(() => {
+        setLoadError(true)
+        setLoading(false)
+      })
   }
 
   const roomOptions = useMemo(
@@ -195,6 +210,24 @@ export default function MonthlySummaryLedger() {
 
   /** 7.5 → '৳৭.৫' (the number formatter rounds, so rates need their own) */
   const rate = (value: number): string => `৳${fmt.digits(String(value))}`
+
+  if (loadError) {
+    return (
+      <>
+        <header className="no-print pt-5 lg:pt-8">
+          <h1 className="text-xl font-bold text-ink">
+            {t('মাসিক সারাংশ', 'Monthly summary')}
+          </h1>
+        </header>
+        <div className="mt-4">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </>
+    )
+  }
 
   return (
     <>

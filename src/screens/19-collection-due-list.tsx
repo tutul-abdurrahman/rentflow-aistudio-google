@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import Button from '../components/Button';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import StatusChip from '../components/StatusChip';
@@ -114,6 +115,8 @@ export default function CollectionDueList() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [month, setMonth] = useState('');
   const [property, setProperty] = useState<Property | null>(null);
@@ -128,6 +131,8 @@ export default function CollectionDueList() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
       const [prop, roomList, tenantList, billList] = await Promise.all([
@@ -144,13 +149,15 @@ export default function CollectionDueList() {
       setBills(billList);
       setLoading(false);
     })().catch(() => {
-      if (alive) setLoading(false);
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo]);
+  }, [repo, reloadKey]);
 
   const roomNumber = useMemo(() => {
     const map = new Map(rooms.map((room) => [room.id, room.number]));
@@ -225,11 +232,33 @@ export default function CollectionDueList() {
       navigate(`/collection/success?month=${month}`, {
         state: { billId: selected.bill.id, amount: parsed, method },
       });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('আদায় লেখা যায়নি', 'Could not record the collection'));
+    } catch {
+      setError(
+        t(
+          'আদায় রেকর্ড করা যায়নি। আবার চেষ্টা করুন।',
+          'Could not record the collection. Please try again.',
+        ),
+      );
       setBusy(false);
     }
   };
+
+  if (loadError) {
+    return (
+      <div className="mx-auto w-full max-w-3xl">
+        <PageHeader
+          title={t('কালেকশন', 'Collection')}
+          backTo={previewBackTo}
+        />
+        <div className="mt-4">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (loading || !property) {
     return (

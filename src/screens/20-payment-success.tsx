@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { useI18n } from '../lib/i18n';
 import { isMonthKey } from '../lib/screen-month';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
@@ -81,6 +82,8 @@ export default function PaymentSuccess() {
   const { lang, t, fmt } = useI18n();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [bill, setBill] = useState<Bill | null>(null);
   const [property, setProperty] = useState<Property | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -95,6 +98,8 @@ export default function PaymentSuccess() {
 
   useEffect(() => {
     let alive = true;
+    setLoadError(false);
+    setLoading(true);
     (async () => {
       if (!billId) {
         setLoading(false);
@@ -113,15 +118,30 @@ export default function PaymentSuccess() {
       setTenants(tenantList);
       setLoading(false);
     })().catch(() => {
-      if (alive) setLoading(false);
+      if (!alive) return;
+      setLoadError(true);
+      setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, [repo, billId]);
+  }, [repo, billId, reloadKey]);
 
   if (!billId) {
     return <Navigate to={collectionBack} replace />;
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-dvh flex-col bg-surface text-ink">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
+          <ErrorState
+            {...loadErrorCopy(t)}
+            onRetry={() => setReloadKey((value) => value + 1)}
+          />
+        </div>
+      </div>
+    );
   }
 
   if (loading || !property) {
