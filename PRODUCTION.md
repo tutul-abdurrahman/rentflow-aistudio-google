@@ -126,6 +126,14 @@ local testing. A fresh owner sees the onboarding flow (ভাষা → বা�
    - Per-room electricity = current − previous, negative rejected.
    - Bill = rent + (elec + water share) × rate + waste fee + adjustments +
      prev due + optional loan installment.
+   - Advance / overpayment becomes a CREDIT on that room's next bill: the
+     carry is `billed − paid − transferred` per room and is NOT clamped, so a
+     negative `prev_due` reduces the next bill's total. A credit on one room
+     never cancels another room's due (`বাকি` clamps per bill at 0). There is
+     no refund flow.
+   - Rent belongs to the ROOM, not the tenant: a new tenant is billed the
+     room's rent at bill time, so a rent change takes effect from the next
+     calculation and never rewrites stored papers.
    - Mid-month move-in rent: day-wise by default (property setting).
    - Vacant rooms get no waste/water/electricity bill.
    - Print-then-collect; payments are ledger-only; no payment receipts;
