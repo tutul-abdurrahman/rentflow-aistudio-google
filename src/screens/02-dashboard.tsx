@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useRepository } from '../app/repository'
+import Button from '../components/Button'
 import EmptyState from '../components/EmptyState'
+import ErrorState, { loadErrorCopy } from '../components/ErrorState'
+import { CheckIcon, ChevronRightIcon } from '../components/Icons'
 import KpiCard from '../components/KpiCard'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
@@ -9,15 +12,7 @@ import StatusChip from '../components/StatusChip'
 import { cn } from '../lib/cn'
 import { useI18n } from '../lib/i18n'
 import { isMonthKey } from '../lib/screen-month'
-import type {
-  Bill,
-  CashflowRow,
-  DashboardSnapshot,
-  LedgerEntry,
-  MeterEntry,
-  Property,
-  Room,
-} from '../lib/types'
+import type { Bill, DashboardSnapshot, MeterEntry, Property } from '../lib/types'
 
 /**
  * 02 — হোম / ড্যাশবোর্ড. Every number is recomputed from the repository.
@@ -25,28 +20,16 @@ import type {
  * ONE month (brief 26): the month whose papers this screen shows. It resolves
  * as ?month= → latest stored papers → this calendar month, and every card,
  * link, sheet and list on the screen carries that same month — there is no
- * second "cash month" any more. The three KPI cards sum the month's stored
- * bills (listBills(month)); no per-bill figure is re-derived here.
+ * second "cash month" any more.
  *
- * Loading and first-month empty are real states (§13 debt 4), not the
- * annotated design previews.
+ * ONE job (brief 28): the screen states the single thing to do now, shows
+ * `বাকি` as the dominant number, and lists the month's four steps in order.
+ * The two small cards and the hero sum the month's stored bills
+ * (listBills(month)); no per-bill figure is re-derived here.
+ *
+ * Loading, load failure and first-month empty are real states (§13 debt 4),
+ * not the annotated design previews.
  */
-
-/* ---------- date / axis helpers ---------- */
-
-function shiftMonth(month: string, delta: number): string {
-  const [year, monthNumber] = month.split('-').map(Number)
-  const date = new Date(year, monthNumber - 1 + delta, 1)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-}
-
-function lastMonths(month: string, count: number): string[] {
-  const months: string[] = []
-  for (let index = count - 1; index >= 0; index -= 1) {
-    months.push(shiftMonth(month, -index))
-  }
-  return months
-}
 
 /* ---------- icons (inline stroke SVG, no emoji) ---------- */
 
@@ -88,48 +71,11 @@ const BellIcon = () => (
   </StrokeIcon>
 )
 
-const GaugeIcon = () => (
-  <StrokeIcon size={22}>
-    <path d="M3.5 18a8.5 8.5 0 1 1 17 0" />
-    <path d="m12 14 3-3" />
-    <circle cx="12" cy="14" r="1.4" />
-  </StrokeIcon>
-)
-
-const BillIcon = () => (
-  <StrokeIcon size={22}>
-    <path d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22V2z" />
-    <path d="M9 7h6M9 11h6M9 15h4" />
-  </StrokeIcon>
-)
-
-const PrinterIcon = () => (
-  <StrokeIcon size={22}>
-    <path d="M6 9V3h12v6" />
-    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-    <rect x="6" y="14" width="12" height="8" rx="1" />
-  </StrokeIcon>
-)
-
-const WalletIcon = () => (
-  <StrokeIcon size={22}>
-    <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
-    <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
-    <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
-  </StrokeIcon>
-)
-
 const CashIcon = ({ size = 16 }: { size?: number }) => (
   <StrokeIcon size={size}>
     <path d="M2 7h20v10H2V7z" />
     <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
     <path d="M6 10h.01M18 14h.01" />
-  </StrokeIcon>
-)
-
-const BoltIcon = ({ size = 18 }: { size?: number }) => (
-  <StrokeIcon size={size}>
-    <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
   </StrokeIcon>
 )
 
@@ -140,15 +86,12 @@ interface DashboardData {
   month: string
   property: Property
   dashboard: DashboardSnapshot
-  cashflow: CashflowRow[]
   bills: Bill[]
-  rooms: Room[]
-  ledger: LedgerEntry[]
+  /** every month that holds stored data — the month picker's options */
+  dataMonths: string[]
   meter: MeterEntry | null
 }
 
-const CONTENT_CLASS =
-  'mt-3 rounded-card border border-border bg-surface-raised p-4'
 const ICON_BUTTON_CLASS =
   'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-secondary bg-transparent px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active'
 
@@ -181,7 +124,7 @@ function DashboardHeader({
   onPickMonth: (month: string) => void
   onOpenNotifications: () => void
 }) {
-  const { t, fmt } = useI18n()
+  const { t } = useI18n()
   return (
     <header className="pt-5 lg:flex lg:items-center lg:justify-between lg:pt-8">
       <div className="flex items-center justify-between">
@@ -199,9 +142,6 @@ function DashboardHeader({
       </div>
 
       <div className="mt-4 flex items-center justify-end gap-2 lg:mt-0 lg:gap-3">
-        <span className="text-xs text-ink-faint">
-          {`${fmt.month(month)}${t('-এর বিল', ' bills')}`}
-        </span>
         <MonthSelect
           value={month}
           months={monthOptions}
@@ -224,46 +164,82 @@ function DashboardHeader({
   )
 }
 
-/* ---------- cycle tile ---------- */
+/* ---------- the one thing to do now ---------- */
 
-function CycleTile({
-  to,
-  done,
-  step,
+function PrimaryAction({
   title,
   caption,
-  icon,
+  actionLabel,
+  onAction,
 }: {
-  to: string
-  done: boolean
-  step: string
   title: string
   caption: string
-  icon: ReactNode
+  actionLabel: string
+  onAction: () => void
 }) {
+  return (
+    <section className="mt-4 rounded-card border border-border bg-surface-raised p-5">
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <p className="mt-1 text-sm text-ink-muted">{caption}</p>
+      <Button
+        fullWidth
+        className="mt-4 md:w-auto md:min-w-56"
+        onClick={onAction}
+      >
+        {actionLabel}
+      </Button>
+    </section>
+  )
+}
+
+/* ---------- one row of the ordered month ---------- */
+
+function StepRow({
+  to,
+  step,
+  title,
+  stateLine,
+  done,
+  current,
+}: {
+  to: string
+  step: string
+  title: string
+  stateLine: string
+  done: boolean
+  current: boolean
+}) {
+  const { t } = useI18n()
   return (
     <Link
       to={to}
-      className="rounded-card border border-border bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
+      className={cn(
+        'flex items-center gap-3 py-3 transition-colors hover:bg-surface-soft',
+        current && 'bg-primary-tint/40',
+      )}
     >
-      <div className="flex items-start justify-between">
-        <span
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-            done
-              ? 'bg-primary-tint text-primary'
-              : 'bg-surface-soft text-ink-muted'
-          }`}
-        >
-          {step}
+      <span
+        className={cn(
+          'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+          done || current
+            ? 'bg-primary-tint text-primary'
+            : 'bg-surface-soft text-ink-muted',
+        )}
+      >
+        {done ? <CheckIcon size={14} /> : step}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-ink">{title}</span>
+        <span className="block text-xs text-ink-muted">{stateLine}</span>
+      </span>
+      {current ? (
+        <span className="shrink-0 rounded-pill bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary">
+          {t('এখন এই ধাপ', 'Next')}
         </span>
-        <span
-          className={done ? 'shrink-0 text-primary' : 'shrink-0 text-ink-faint'}
-        >
-          {icon}
-        </span>
-      </div>
-      <p className="mt-4 text-sm font-semibold text-ink">{title}</p>
-      <p className="mt-0.5 text-xs text-ink-muted">{caption}</p>
+      ) : null}
+      <span className="shrink-0 text-ink-faint">
+        <ChevronRightIcon size={16} />
+      </span>
     </Link>
   )
 }
@@ -278,17 +254,24 @@ function DashboardSkeleton() {
         <div className="skeleton h-5 w-40" />
         <div className="skeleton mt-2 h-3 w-28" />
       </div>
-      <div
-        className="mt-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3"
-        aria-hidden="true"
-      >
-        {[0, 1, 2].map((index) => (
-          <div key={index} className={CONTENT_CLASS}>
-            <div className="skeleton h-3 w-20" />
-            <div className="skeleton mt-3 h-6 w-24" />
-            <div className="skeleton mt-3 h-3 w-16" />
-          </div>
-        ))}
+      {/* the skeleton mirrors the real shape: one hero card, then two small ones */}
+      <div className="mt-4 md:mt-6" aria-hidden="true">
+        <div className="rounded-card border border-border bg-surface-raised p-4">
+          <div className="skeleton h-3 w-16" />
+          <div className="skeleton mt-3 h-7 w-32" />
+          <div className="skeleton mt-3 h-3 w-20" />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {[0, 1].map((index) => (
+            <div
+              key={index}
+              className="rounded-card border border-border bg-surface-raised p-4"
+            >
+              <div className="skeleton h-3 w-16" />
+              <div className="skeleton mt-3 h-6 w-24" />
+            </div>
+          ))}
+        </div>
       </div>
       <div
         className="mt-3 divide-y divide-border rounded-card border border-border bg-surface-raised"
@@ -332,6 +315,8 @@ export default function Dashboard() {
   })
   const [notifyOpen, setNotifyOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  /** the load itself failed — the screen shows ErrorState, never a stuck skeleton */
+  const [loadError, setLoadError] = useState(false)
   const [payFor, setPayFor] = useState<{
     billId: string
     roomNumber: string
@@ -346,6 +331,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     let alive = true
+    setLoadError(false)
+    setLoading(true)
     ;(async () => {
       const now = new Date()
       const deviceMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -356,30 +343,21 @@ export default function Dashboard() {
       const month = months.chosen ?? anchor
       if (!alive) return
       if (!months.anchor) setMonths((current) => ({ ...current, anchor }))
-      const window = lastMonths(month, 6)
-      const [property, dashboard, cashflow, bills, rooms, ledger, meter] =
-        await Promise.all([
-          repo.getProperty(),
-          repo.getDashboard(month),
-          repo.getCashflow(window),
-          repo.listBills(month),
-          repo.listRooms(),
-          repo.listLedger(month),
-          repo.getMeterEntry(month),
-        ])
+      const [property, dashboard, bills, meter, dataMonths] = await Promise.all([
+        repo.getProperty(),
+        repo.getDashboard(month),
+        repo.listBills(month),
+        repo.getMeterEntry(month),
+        repo.listDataMonths(),
+      ])
       if (!alive) return
-      setData({
-        month,
-        property,
-        dashboard,
-        cashflow,
-        bills,
-        rooms,
-        ledger,
-        meter,
-      })
+      setData({ month, property, dashboard, bills, meter, dataMonths })
       setLoading(false)
-    })()
+    })().catch(() => {
+      if (!alive) return
+      setLoadError(true)
+      setLoading(false)
+    })
     return () => {
       alive = false
     }
@@ -393,22 +371,29 @@ export default function Dashboard() {
     setLoading(true)
   }
 
+  if (loadError) {
+    return (
+      <div className="pt-5 lg:pt-8">
+        <ErrorState
+          {...loadErrorCopy(t)}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
+      </div>
+    )
+  }
+
   if (loading || !data) {
     return <DashboardSkeleton />
   }
 
-  const { month, property, dashboard, cashflow, bills, rooms, ledger, meter } =
-    data
+  const { month, property, dashboard, bills, meter, dataMonths } = data
 
-  /** Dropdown = the months that hold stored papers, plus the month on screen
-   * (a month with no data is never offered). Newest first; MonthSelect keeps
-   * the selected month on top. */
-  const billedHere = new Set(
-    cashflow.filter((row) => row.billed > 0).map((row) => row.month),
+  /** Dropdown = every month that holds stored data, plus the month on screen
+   * (so the picker is never empty). Newest first; MonthSelect keeps the
+   * selected month on top. */
+  const monthOptions = [...new Set([month, ...dataMonths])].sort((a, b) =>
+    b.localeCompare(a),
   )
-  const monthOptions = [...new Set([month, ...billedHere])]
-    .filter((m) => m === month || billedHere.has(m))
-    .sort((a, b) => b.localeCompare(a))
 
   /** The month's own money, summed from the stored papers — nothing re-derived.
    * `বাকি` clamps per bill: an overpayment on one room never cancels another
@@ -443,7 +428,7 @@ export default function Dashboard() {
             'When you build bills from the meter readings, the figures will appear here.',
           )}
           actionLabel={t('বিল তৈরি করুন', 'Create bill')}
-          onAction={() => navigate('/bills/meters')}
+          onAction={() => navigate(`/bills/meters?month=${month}`)}
         />
       </>
     )
@@ -451,80 +436,64 @@ export default function Dashboard() {
 
   /* ---- due list ---- */
   const billByTenant = new Map(bills.map((bill) => [bill.tenantId, bill]))
-  const roomById = new Map(rooms.map((room) => [room.id, room]))
 
-  /* ---- monthly cycle ---- */
-  const tile1Done = meter !== null
-  const tile2Done = bills.length > 0
-  const tile3Done = false
-  const tile4Done = bills.length > 0 && dashboard.dueList.length === 0
-  const doneCount = [tile1Done, tile2Done, tile3Done, tile4Done].filter(
-    Boolean,
-  ).length
+  const hasBills = bills.length > 0
+  const duesLeft = dashboard.dueList.length
 
-  /* ---- recent activity — this month only ---- */
-  type Activity = {
-    key: string
-    date: string
-    tone: 'success' | 'primary' | 'info'
-    icon: ReactNode
-    title: string
-    detail: string
-    time: string
-  }
-  const billById = new Map(bills.map((bill) => [bill.id, bill]))
-  const activities: Activity[] = []
-  if (meter) {
-    activities.push({
+  /* ---- the one action (a month with no bills is the EmptyState above) ---- */
+  const action =
+    duesLeft > 0
+      ? {
+          title: t('আজকের কাজ: আদায়', 'Today’s job: collect'),
+          caption: `${fmt.digits(String(duesLeft))} ${t(
+            'জনের কাছে',
+            'tenants owe',
+          )} ${fmt.taka(openTotal)}`,
+          actionLabel: t('আদায় করুন', 'Collect'),
+          target: `/collection?month=${month}`,
+        }
+      : {
+          title: t('এই মাসের সব আদায় হয়ে গেছে', 'All collected for this month'),
+          caption: `${t('মোট জমা', 'Total collected')} ${fmt.taka(paidTotal)}`,
+          actionLabel: t('খাতা দেখুন', 'View ledger'),
+          target: `/summary?month=${month}`,
+        }
+
+  /* ---- this month's four steps, in order ---- */
+  const steps = [
+    {
       key: 'meter',
-      date: `${month}-01`,
-      tone: 'primary',
-      icon: <BoltIcon />,
-      title: `${fmt.month(month)} ${t('মিটার এন্ট্রি', 'meter entry')}`,
-      detail: t('খসড়া সেভ হয়েছে', 'Draft saved'),
-      time: fmt.date(`${month}-01`),
-    })
-  }
-  for (const bill of bills) {
-    const date = bill.createdAt.slice(0, 10)
-    activities.push({
-      key: `bill-${bill.id}`,
-      date,
-      tone: 'info',
-      icon: <BillIcon />,
-      title: `${t('বিল তৈরি — রুম', 'Bill created — room')} ${fmt.digits(
-        roomById.get(bill.roomId)?.number ?? '',
-      )}`,
-      detail: `${fmt.taka(bill.total)} · ${t(
-        'প্রিন্টের জন্য প্রস্তুত',
-        'Ready to print',
-      )}`,
-      time: fmt.date(date),
-    })
-  }
-  for (const entry of ledger) {
-    const bill = billById.get(entry.billId)
-    const roomNumber = bill ? (roomById.get(bill.roomId)?.number ?? '') : ''
-    activities.push({
-      key: `ledger-${entry.id}`,
-      date: entry.paidAt,
-      tone: 'success',
-      icon: <CashIcon />,
-      title: `${t('কালেকশন — রুম', 'Collection — room')} ${fmt.digits(roomNumber)}`,
-      detail: `${fmt.taka(entry.amount)} ${t('আদায় হয়েছে', 'collected')}`,
-      time: fmt.date(entry.paidAt),
-    })
-  }
-  activities.sort(
-    (a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key),
-  )
-  const recent = activities.slice(0, 3)
-
-  const activityTone: Record<Activity['tone'], string> = {
-    success: 'bg-success-tint text-success',
-    primary: 'bg-primary-tint text-primary',
-    info: 'bg-info-tint text-info',
-  }
+      to: `/bills/meters?month=${month}`,
+      title: t('মিটার রিডিং', 'Meter readings'),
+      done: meter !== null,
+      untracked: false,
+    },
+    {
+      key: 'bills',
+      to: `/bills/preview?month=${month}`,
+      title: t('বিল তৈরি', 'Bills made'),
+      done: hasBills,
+      untracked: false,
+    },
+    {
+      key: 'print',
+      to: `/bills/print?month=${month}`,
+      title: t('প্রিন্ট', 'Print'),
+      // Printing is not stored anywhere, so this row is never done and never
+      // "current" — claiming either would be a lie.
+      done: false,
+      untracked: true,
+    },
+    {
+      key: 'collection',
+      to: `/collection?month=${month}`,
+      title: t('আদায়', 'Collection'),
+      done: hasBills && duesLeft === 0,
+      untracked: false,
+    },
+  ]
+  /** the first step still to do, skipping the untracked print row */
+  const currentStep = steps.findIndex((step) => !step.untracked && !step.done)
 
   return (
     <>
@@ -535,6 +504,14 @@ export default function Dashboard() {
         monthOptions={monthOptions}
         onPickMonth={pickMonth}
         onOpenNotifications={() => setNotifyOpen(true)}
+      />
+
+      {/* one job, one button — the only primary action on the screen */}
+      <PrimaryAction
+        title={action.title}
+        caption={action.caption}
+        actionLabel={action.actionLabel}
+        onAction={() => navigate(action.target)}
       />
 
       <Sheet
@@ -695,208 +672,148 @@ export default function Dashboard() {
         month={month}
       />
 
-      {/* KPI — three cards, all summed from this month's stored papers */}
-      <section className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:gap-4 lg:grid-cols-3">
-        <KpiCard
-          label={t('মোট বিল', 'Total billed')}
-          value={fmt.taka(billedTotal)}
-          context={`${fmt.number(bills.length)}${t('টি বিল', ' bills')}`}
-        />
-        <KpiCard
-          label={t('আদায়', 'Collected')}
-          value={fmt.taka(paidTotal)}
-        />
-        <KpiCard
-          label={t('বাকি', 'Due')}
-          value={fmt.taka(openTotal)}
-          context={`${fmt.number(dashboard.dueList.length)} ${t(
-            'জনের বাকি',
-            'tenants have dues',
-          )}`}
-        />
+      {/* money — one dominant number, then the two supporting cards */}
+      <section className="mt-4 md:mt-6">
+        <div className="rounded-card border border-border bg-surface-raised p-4">
+          <p className="text-sm text-ink-faint">{t('বাকি', 'Due')}</p>
+          <p
+            className={`mt-2 text-3xl font-bold ${
+              openTotal > 0 ? 'text-danger' : 'text-ink'
+            }`}
+          >
+            {fmt.taka(openTotal)}
+          </p>
+          <p className="mt-1 text-xs text-ink-muted">
+            {duesLeft > 0
+              ? `${fmt.digits(String(duesLeft))} ${t(
+                  'জনের বাকি',
+                  'tenants have dues',
+                )}`
+              : t('সব আদায় হয়েছে', 'All collected')}
+          </p>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <KpiCard label={t('আদায়', 'Collected')} value={fmt.taka(paidTotal)} />
+          <KpiCard
+            label={t('মোট বিল', 'Total billed')}
+            value={fmt.taka(billedTotal)}
+            context={`${fmt.number(bills.length)}${t('টি বিল', ' bills')}`}
+          />
+        </div>
       </section>
 
-      {/* due list */}
-      <section className="mt-3 rounded-card border border-border bg-surface-raised p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">
-            {t('বকেয়া তালিকা', 'Due list')}
-          </h2>
-          <Link
-            to={`/collection?month=${month}`}
-            className="text-sm font-medium text-primary"
-          >
-            {t('সব দেখুন', 'See all')}
-          </Link>
-        </div>
-        <div className="mt-2 divide-y divide-border">
-            {dashboard.dueList.length === 0 ? (
-              <p className="py-6 text-center text-sm text-ink-muted">
-                {t('এই মাসে কোনো বকেয়া নেই।', 'No dues this month.')}
-              </p>
-            ) : (
-              dashboard.dueList.slice(0, 4).map((row) => {
-                const bill = billByTenant.get(row.tenantId)
-                const overdue =
-                  bill?.lines.some(
-                    (line) => line.kind === 'prev_due' && line.amount > 0,
-                  ) ?? false
-                return (
-                  <div
-                    key={row.tenantId}
-                    className="flex items-center gap-3 py-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {row.tenantName}
-                      </p>
-                      <p className="text-xs text-ink-muted">
-                        {`${t('রুম', 'Room')} ${fmt.digits(row.roomNumber)}`}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p
-                        className={`text-sm font-bold ${
-                          overdue ? 'text-danger' : 'text-ink'
-                        }`}
-                      >
-                        {fmt.taka(row.amount)}
-                      </p>
-                      <StatusChip
-                        className="mt-0.5"
-                        variant={overdue ? 'overdue' : 'due'}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPayAmount(String(row.amount))
-                        setPayMethod('নগদ')
-                        setPayNote('')
-                        setPayError(null)
-                        const bill = billByTenant.get(row.tenantId)
-                        setPayFor({
-                          billId: bill?.id ?? '',
-                          roomNumber: row.roomNumber,
-                          tenantName: row.tenantName,
-                          due: row.amount,
-                        })
-                      }}
-                      className={ICON_BUTTON_CLASS}
-                      aria-label={t(
-                        `${row.tenantName} থেকে আদায়`,
-                        `Collect from ${row.tenantName}`,
-                      )}
-                    >
-                      <CashIcon />
-                      {t('আদায়', 'Collect')}
-                    </button>
-                  </div>
-                )
-              })
-            )}
-          </div>
-        </section>
-
-      {/* monthly cycle + quick access + recent activity */}
-      <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:gap-4">
-        <section
-          className="mt-3 rounded-card border border-border bg-surface-raised p-4 lg:mt-0"
-          aria-label={t('এই মাসের কাজ', 'This month’s work')}
-        >
+      {/* due list — only when there is something to collect; with no dues the
+          hero card already says so, and an empty box is just noise */}
+      {duesLeft > 0 ? (
+        <section className="mt-3 rounded-card border border-border bg-surface-raised p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-ink">
-              {t('এই মাসের কাজ', 'This month’s work')}
+              {t('বকেয়া তালিকা', 'Due list')}
             </h2>
-            <span className="text-xs font-medium text-ink-faint">
-              {`${fmt.digits(doneCount)}/${fmt.digits(4)} ${t(
-                'ধাপ সম্পন্ন',
-                'steps done',
-              )}`}
-            </span>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <CycleTile
-              to="/bills/meters"
-              done={tile1Done}
-              step={fmt.digits(1)}
-              title={t('মিটার লিখুন', 'Enter meter readings')}
-              caption={t('বিদ্যুৎ ও পানি রিডিং', 'Electricity and water readings')}
-              icon={<GaugeIcon />}
-            />
-            <CycleTile
-              to={`/bills/preview?month=${month}`}
-              done={tile2Done}
-              step={fmt.digits(2)}
-              title={t('বিল দেখুন', 'View bills')}
-              caption={
-                bills.length > 0
-                  ? `${fmt.number(bills.length)}${t(
-                      'টি বিল প্রস্তুত',
-                      ' bills ready',
-                    )}`
-                  : t('এখনও বিল হয়নি', 'No bills yet')
-              }
-              icon={<BillIcon />}
-            />
-            <CycleTile
-              to={`/bills/print?month=${month}`}
-              done={tile3Done}
-              step={fmt.digits(3)}
-              title={t('প্রিন্ট করুন', 'Print')}
-              caption={t('ভাড়াটেদের মাসিক বিল', 'Monthly bills for the tenants')}
-              icon={<PrinterIcon />}
-            />
-            <CycleTile
+            <Link
               to={`/collection?month=${month}`}
-              done={tile4Done}
-              step={fmt.digits(4)}
-              title={t('কালেকশন', 'Collection')}
-              caption={
-                dashboard.dueList.length > 0
-                  ? `${fmt.number(dashboard.dueList.length)} ${t(
-                      'জনের বাকি',
-                      'tenants have dues',
-                    )}`
-                  : t('সব আদায় হয়েছে', 'All collected')
-              }
-              icon={<WalletIcon />}
-            />
+              className="text-sm font-medium text-primary"
+            >
+              {t('সব দেখুন', 'See all')}
+            </Link>
           </div>
-        </section>
-
-        <section className="mt-4 rounded-card border border-border bg-surface-raised p-4 lg:mt-0">
-          <h2 className="text-base font-semibold text-ink">
-            {t('সাম্প্রতিক কার্যক্রম', 'Recent activity')}
-          </h2>
           <div className="mt-2 divide-y divide-border">
-            {recent.length === 0 ? (
-              <p className="py-6 text-center text-sm text-ink-muted">
-                {t('এখনও কোনো কার্যক্রম নেই।', 'No activity yet.')}
-              </p>
-            ) : (
-              recent.map((event) => (
-                <div key={event.key} className="flex items-start gap-3 py-3">
-                  <span
-                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-                      activityTone[event.tone]
-                    }`}
-                  >
-                    {event.icon}
-                  </span>
+            {dashboard.dueList.slice(0, 4).map((row) => {
+              const bill = billByTenant.get(row.tenantId)
+              const overdue =
+                bill?.lines.some(
+                  (line) => line.kind === 'prev_due' && line.amount > 0,
+                ) ?? false
+              return (
+                <div
+                  key={row.tenantId}
+                  className="flex items-center gap-3 py-3"
+                >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink">
-                      {event.title}
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {row.tenantName}
                     </p>
-                    <p className="text-xs text-ink-muted">{event.detail}</p>
+                    <p className="text-xs text-ink-muted">
+                      {`${t('রুম', 'Room')} ${fmt.digits(row.roomNumber)}`}
+                    </p>
                   </div>
-                  <span className="text-xs text-ink-faint">{event.time}</span>
+                  <div className="text-right">
+                    <p
+                      className={`text-sm font-bold ${
+                        overdue ? 'text-danger' : 'text-ink'
+                      }`}
+                    >
+                      {fmt.taka(row.amount)}
+                    </p>
+                    <StatusChip
+                      className="mt-0.5"
+                      variant={overdue ? 'overdue' : 'due'}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPayAmount(String(row.amount))
+                      setPayMethod('নগদ')
+                      setPayNote('')
+                      setPayError(null)
+                      const bill = billByTenant.get(row.tenantId)
+                      setPayFor({
+                        billId: bill?.id ?? '',
+                        roomNumber: row.roomNumber,
+                        tenantName: row.tenantName,
+                        due: row.amount,
+                      })
+                    }}
+                    className={ICON_BUTTON_CLASS}
+                    aria-label={t(
+                      `${row.tenantName} থেকে আদায়`,
+                      `Collect from ${row.tenantName}`,
+                    )}
+                  >
+                    <CashIcon />
+                    {t('আদায়', 'Collect')}
+                  </button>
                 </div>
-              ))
-            )}
+              )
+            })}
           </div>
         </section>
-      </div>
+      ) : null}
+
+      {/* this month's four steps — one ordered list, next step marked */}
+      <section
+        className="mt-3 rounded-card border border-border bg-surface-raised p-4"
+        aria-label={t('এই মাসের কাজ', 'This month’s work')}
+      >
+        <h2 className="text-base font-semibold text-ink">
+          {t('এই মাসের কাজ', 'This month’s work')}
+        </h2>
+        <div className="mt-2 divide-y divide-border">
+          {steps.map((step, index) => {
+            const isCurrent = index === currentStep
+            let stateLine = t('এখনো হয়নি', 'Not yet')
+            if (step.done) {
+              stateLine = t('হয়ে গেছে', 'Done')
+            } else if (step.untracked) {
+              stateLine = t('কাগজ ছাপুন', 'Print the papers')
+            } else if (isCurrent) {
+              stateLine = t('এবার করুন', 'Do this now')
+            }
+            return (
+              <StepRow
+                key={step.key}
+                to={step.to}
+                step={fmt.digits(index + 1)}
+                title={step.title}
+                stateLine={stateLine}
+                done={step.done}
+                current={isCurrent}
+              />
+            )
+          })}
+        </div>
+      </section>
     </>
   )
 }
