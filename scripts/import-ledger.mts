@@ -591,14 +591,22 @@ function waterShareOf(month: SheetMonth): { units: number; rooms: number } {
   return { units: sharing[0]?.waterUnits ?? 0, rooms: sharing.length };
 }
 
+let priorWater: number | null = null
 for (const month of SHEET_MONTHS) {
   const meter = waterByMonth.get(month) ?? stop(`no building water row for ${month}`);
   const current = money(meter.current);
-  // The paper only records each room's share. Building units = share ×
-  // (sharing rooms + 1), the inverse of the engine's water split.
   const { units, rooms: sharing } = waterShareOf(month);
-  const previous = current - units * (sharing + 1);
+  // One building meter: `previous` is the PRIOR month's reading, never a
+  // re-derived figure — the paper only records each room's rounded share, and
+  // share × (rooms + 1) does not equal the meter's real movement every month.
+  // Only the first month has no predecessor, so its previous comes from the
+  // paper's own share (the inverse of the engine's water split).
+  const previous = priorWater ?? current - units * (sharing + 1);
   if (previous < 0) stop(`${month}: water previous ${previous} is negative`);
+  if (previous > current) {
+    stop(`${month}: water previous ${previous} exceeds current ${current}`);
+  }
+  priorWater = current;
   if (money(meter.previous) !== previous) {
     meterChanges.push({
       id: meter.id,
