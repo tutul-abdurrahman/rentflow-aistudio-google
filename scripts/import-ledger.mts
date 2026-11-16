@@ -1,7 +1,7 @@
 /**
  * RentFlow — make the live database match the owner's paper ledger.
  *
- * The paper (`public/Rent Manager - V3.md`) is authoritative for May–October
+ * The paper (`docs/ledger/Rent Manager - V3.md`) is authoritative for May–October
  * 2026. This runner reads the live property, builds the exact target state,
  * prints a per-row diff, and writes only when told to.
  *
@@ -12,8 +12,8 @@
  *
  * `--dry-run` is the default and is read-only end to end: selects only, no
  * backup side effect, no write path. `--apply` dumps bills, ledger_entries,
- * meter_readings and tenants to the temp folder FIRST and refuses to continue
- * if that dump fails.
+ * meter_readings, tenants and adjustments to the temp folder FIRST and refuses
+ * to continue if that dump fails.
  *
  * Node 22.12 cannot execute `.mts` (`ERR_UNKNOWN_FILE_EXTENSION`) and plain
  * `node --experimental-strip-types` cannot follow the engine's extensionless
@@ -49,7 +49,7 @@ import {
 // ------------------------------------------------------------- constants --
 
 const SHEET_FILE = fileURLToPath(
-  new URL('../public/Rent Manager - V3.md', import.meta.url),
+  new URL('../docs/ledger/Rent Manager - V3.md', import.meta.url),
 );
 
 /** The owner's payment rows are cash, booked from the paper ledger. */
@@ -77,6 +77,17 @@ const LEGACY_MONTHS = new Set<SheetMonth>(['2026-05', '2026-06', '2026-07']);
 
 /** The only bill the paper does not produce: September room 2 (the paper says 0). */
 const EXPECTED_DELETION = '2026-09|02';
+
+/**
+ * Screen 18's 12 rows for May–July are import scaffolding, not owner entries:
+ * 8 × `আগের বাকি` (now the bills' `opening: true` prev_due lines) and 4 ×
+ * `এককালীন চার্জ` (a rent split into 3,500 + 500 before the room's rent fell
+ * to 3,500; the stored bill now carries the true 4,000). Leaving them would
+ * double-list the same money.
+ */
+const SCAFFOLDING_MONTHS = new Set(['2026-05', '2026-06', '2026-07']);
+const SCAFFOLDING_LABELS = new Set(['আগের বাকি', 'এককালীন চার্জ']);
+const SCAFFOLDING_COUNT = 12;
 
 /** `getPrevDueByRoom('2026-11')` after the import — brief §Done when (4). */
 const EXPECTED_NOV_CARRY: Record<string, number> = {
@@ -146,6 +157,15 @@ interface MeterRow {
   utility: 'electricity' | 'water';
   previous: number | string;
   current: number | string;
+}
+
+interface AdjustmentRow {
+  id: string;
+  month: string;
+  room_id: string;
+  label: string;
+  amount: number | string;
+  note: string | null;
 }
 
 interface TargetBill extends SheetBillDraft {
@@ -255,17 +275,24 @@ const property = properties![0];
 const propertyId = property.id as string;
 const ownerId = property.owner_id as string;
 
-const [roomsResult, tenantsResult, billsResult, ledgerResult, metersResult] =
-  await Promise.all([
-    admin.from('rooms').select('id, number, rent, status').eq('property_id', propertyId),
-    admin
-      .from('tenants')
-      .select('id, name, room_id, status, move_in_date, move_out_date')
-      .eq('property_id', propertyId),
-    admin.from('bills').select('*').eq('property_id', propertyId),
-    admin.from('ledger_entries').select('*').eq('property_id', propertyId),
-    admin.from('meter_readings').select('*').eq('property_id', propertyId),
-  ]);
+const [
+  roomsResult,
+  tenantsResult,
+  billsResult,
+  ledgerResult,
+  metersResult,
+  adjustmentsResult,
+] = await Promise.all([
+  admin.from('rooms').select('id, number, rent, status').eq('property_id', propertyId),
+  admin
+    .from('tenants')
+    .select('id, name, room_id, status, move_in_date, move_out_date')
+    .eq('property_id', propertyId),
+  admin.from('bills').select('*').eq('property_id', propertyId),
+  admin.from('ledger_entries').select('*').eq('property_id', propertyId),
+  admin.from('meter_readings').select('*').eq('property_id', propertyId),
+  admin.from('adjustments').select('*').eq('property_id', propertyId),
+]);
 
 for (const [label, result] of [
   ['rooms', roomsResult],
@@ -273,6 +300,7 @@ for (const [label, result] of [
   ['bills', billsResult],
   ['ledger_entries', ledgerResult],
   ['meter_readings', metersResult],
+  ['adjustments', adjustmentsResult],
 ] as const) {
   if (result.error) throw new Error(`reading ${label} failed: ${result.error.message}`);
 }
@@ -282,6 +310,7 @@ const tenants = (tenantsResult.data ?? []) as TenantRow[];
 const bills = (billsResult.data ?? []) as BillRow[];
 const ledger = (ledgerResult.data ?? []) as LedgerRow[];
 const meters = (metersResult.data ?? []) as MeterRow[];
+const adjustments = (adjustmentsResult.data ?? []) as AdjustmentRow[];
 
 const roomsByNumber = new Map(rooms.map((room) => [room.number, room]));
 const roomsById = new Map(rooms.map((room) => [room.id, room]));
@@ -402,6 +431,22 @@ for (const bill of bills) {
 }
 
 const refs = bills.map((bill) => bill.paper_ref);
+
+/**
+ * The stored bill is the archive (PRODUCTION.md §4.1). When the rent amount is
+ * unchanged, keep the live bill's `rent.detail`: June room 02's "15/30 day" is
+ * the only record of why a 2,600 rent was billed 1,400.
+ */
+function keepRentDetail(lines: BillLine[], existing?: BillRow): BillLine[] {
+  const rent = lines.find((line) => line.kind === 'rent');
+  const archived = (existing?.lines ?? []).find((line) => line.kind === 'rent');
+  if (!rent || !archived?.detail) return lines;
+  if (archived.amount !== rent.amount) return lines;
+  return lines.map((line) =>
+    line === rent ? { ...line, detail: archived.detail } : line,
+  );
+}
+
 const targets: TargetBill[] = drafts.map((draft) => {
   const room = roomsByNumber.get(draft.roomNumber) ?? stop(`room ${draft.roomNumber} not found`);
   const existing = existingByKey.get(`${draft.month}|${draft.roomNumber}`);
@@ -409,6 +454,7 @@ const targets: TargetBill[] = drafts.map((draft) => {
   refs.push(ref);
   return {
     ...draft,
+    lines: keepRentDetail(draft.lines, existing),
     roomId: room.id,
     tenantId: tenantForBill(draft.month, draft.roomNumber),
     paperRef: ref,
@@ -446,70 +492,85 @@ interface MeterChange {
   to: number;
 }
 
-const meterChanges: MeterChange[] = [];
-/** Paper readings that disagree with the live current — reported, never "fixed". */
-const readingNotes: string[] = [];
-const priorMonth = new Map<string, string>();
-SHEET_MONTHS.forEach((month, index) => {
-  if (index > 0) priorMonth.set(month, SHEET_MONTHS[index - 1]);
-});
-
-const electricityByMonthRoom = new Map<string, MeterRow>();
-for (const meter of meters) {
-  if (meter.utility !== 'electricity' || !meter.room_id) continue;
-  const roomNumber = roomsById.get(meter.room_id)?.number;
-  if (!roomNumber) continue;
-  electricityByMonthRoom.set(`${meter.month}|${roomNumber}`, meter);
+/** A paper reading the live table never had a row for. */
+interface MeterInsert {
+  month: SheetMonth;
+  roomNumber: string;
+  roomId: string;
+  previous: number;
+  current: number;
 }
 
+const meterChanges: MeterChange[] = [];
+const meterInserts: MeterInsert[] = [];
+/** Paper readings that disagree with the live current — reported, never "fixed". */
+const readingNotes: string[] = [];
+
+const electricityByMonthRoom = new Map<string, MeterRow>();
 for (const meter of meters) {
   if (meter.utility !== 'electricity') continue;
   if (!meter.room_id) stop(`electricity reading ${meter.id} has no room`);
   const roomNumber = roomsById.get(meter.room_id)?.number;
   if (!roomNumber) stop(`electricity reading ${meter.id} points at an unknown room`);
+  const key = `${meter.month}|${roomNumber}`;
+  if (electricityByMonthRoom.has(key)) stop(`two electricity readings for ${key}`);
+  electricityByMonthRoom.set(key, meter);
+}
 
-  const sheetRow = sheetByKey.get(`${meter.month}|${roomNumber}`);
-  if (!sheetRow) stop(`no paper row for ${meter.month} room ${roomNumber}`);
+/**
+ * Every paper row carries both a reading and a unit figure, so `previous` is
+ * exact: `current − elecUnits`. No chaining, no guessing. A room the paper read
+ * but the live table never billed gets its row created here, with the paper's
+ * reading as `current` (never change a live `current`).
+ */
+for (const row of rows) {
+  const roomNumber = roomNumberOf(row.room);
+  const room = roomsByNumber.get(roomNumber) ?? stop(`room ${roomNumber} not found`);
+  const key = `${row.month}|${roomNumber}`;
+  const meter = electricityByMonthRoom.get(key);
+  const units = row.elecUnits ?? 0;
+
+  if (!meter) {
+    if (row.reading === null) {
+      stop(`${row.month} room ${roomNumber}: the paper has no reading and the live table has no row`);
+    }
+    const previous = row.reading - units;
+    if (previous < 0) stop(`${row.month} room ${roomNumber}: previous ${previous} is negative`);
+    meterInserts.push({
+      month: row.month,
+      roomNumber,
+      roomId: room.id,
+      previous,
+      current: row.reading,
+    });
+    continue;
+  }
+
   const current = money(meter.current);
-  if (sheetRow.reading !== current) {
+  if (row.reading !== null && row.reading !== current) {
     // The brief says never change `current`; report the drift instead.
     readingNotes.push(
-      `${meter.month} r${roomNumber}: live current ${current}, paper reads ${sheetRow.reading} (${current - (sheetRow.reading ?? current)}) — current left alone`,
+      `${row.month} r${roomNumber}: live current ${current}, paper reads ${row.reading} (${current - row.reading}) — current left alone`,
     );
   }
-
-  let previous: number;
-  const earlier = priorMonth.get(meter.month);
-  if (!earlier) {
-    // May: the paper's own unit figure is the only previous-value source.
-    previous = current - (sheetRow.elecUnits ?? 0);
-  } else {
-    const priorMeter = electricityByMonthRoom.get(`${earlier}|${roomNumber}`);
-    if (priorMeter) {
-      previous = money(priorMeter.current);
-    } else {
-      // No live row last month (room was empty): the paper's reading is the
-      // only record of where the meter stood.
-      const priorRow = sheetByKey.get(`${earlier}|${roomNumber}`);
-      if (!priorRow || priorRow.reading === null) {
-        stop(`${earlier} room ${roomNumber}: no live reading and no paper reading to chain from`);
-      }
-      previous = priorRow.reading;
-    }
-  }
-  if (previous < 0) stop(`${meter.month} room ${roomNumber}: previous ${previous} is negative`);
+  const previous = current - units;
+  if (previous < 0) stop(`${row.month} room ${roomNumber}: previous ${previous} is negative`);
   if (previous > current) {
-    stop(`${meter.month} room ${roomNumber}: previous ${previous} exceeds current ${current}`);
+    stop(`${row.month} room ${roomNumber}: previous ${previous} exceeds current ${current}`);
   }
 
   if (money(meter.previous) !== previous) {
     meterChanges.push({
       id: meter.id,
-      label: `${meter.month} r${roomNumber} electricity`,
+      label: `${row.month} r${roomNumber} electricity`,
       from: money(meter.previous),
       to: previous,
     });
   }
+}
+
+for (const key of electricityByMonthRoom.keys()) {
+  if (!sheetByKey.has(key)) stop(`live electricity reading ${key} has no paper row`);
 }
 
 const waterRows = meters.filter((meter) => meter.utility === 'water');
@@ -533,17 +594,10 @@ function waterShareOf(month: SheetMonth): { units: number; rooms: number } {
 for (const month of SHEET_MONTHS) {
   const meter = waterByMonth.get(month) ?? stop(`no building water row for ${month}`);
   const current = money(meter.current);
-  let previous: number;
-  const earlier = priorMonth.get(month);
-  if (!earlier) {
-    // The paper only records each room's share. Building units = share ×
-    // (sharing rooms + 1), the inverse of the engine's water split.
-    const { units, rooms: sharing } = waterShareOf(month);
-    previous = current - units * (sharing + 1);
-  } else {
-    const priorWater = waterByMonth.get(earlier) ?? stop(`no building water row for ${earlier}`);
-    previous = money(priorWater.current);
-  }
+  // The paper only records each room's share. Building units = share ×
+  // (sharing rooms + 1), the inverse of the engine's water split.
+  const { units, rooms: sharing } = waterShareOf(month);
+  const previous = current - units * (sharing + 1);
   if (previous < 0) stop(`${month}: water previous ${previous} is negative`);
   if (money(meter.previous) !== previous) {
     meterChanges.push({
@@ -642,6 +696,22 @@ if (orphanLedger.length > 0) {
   stop(`${orphanLedger.length} ledger row(s) point at no bill`);
 }
 
+// ------------------------------------------------------- adjustments diff --
+
+for (const adjustment of adjustments) {
+  if (!SCAFFOLDING_MONTHS.has(adjustment.month)) {
+    stop(`adjustment ${adjustment.id} is for ${adjustment.month}, outside the scaffolding months`);
+  }
+  if (!SCAFFOLDING_LABELS.has(adjustment.label)) {
+    stop(`adjustment ${adjustment.id} has label "${adjustment.label}", not import scaffolding`);
+  }
+}
+if (adjustments.length !== 0 && adjustments.length !== SCAFFOLDING_COUNT) {
+  stop(
+    `expected 0 or ${SCAFFOLDING_COUNT} scaffolding adjustments, found ${adjustments.length}`,
+  );
+}
+
 // ------------------------------------------------------------ projection --
 
 const projectedCarry = new Map<string, number>();
@@ -679,14 +749,21 @@ const ledgerWrites =
   );
 
 const changeCount =
-  tenantChanges.length + meterChanges.length + billChanges.length + ledgerWrites;
+  tenantChanges.length +
+  meterChanges.length +
+  meterInserts.length +
+  billChanges.length +
+  ledgerWrites +
+  adjustments.length;
 
 console.log(`RentFlow ledger import — ${apply ? 'APPLY' : 'DRY RUN (read-only)'}`);
 console.log(`property: ${property.name}  (${propertyId})`);
 console.log(
-  `live: ${rooms.length} rooms, ${tenants.length} tenants, ${bills.length} bills, ${ledger.length} ledger rows, ${meters.length} meter rows`,
+  `live: ${rooms.length} rooms, ${tenants.length} tenants, ${bills.length} bills, ${ledger.length} ledger rows, ${meters.length} meter rows, ${adjustments.length} adjustments`,
 );
-console.log(`paper: ${rows.length} rows, ${drafts.length} bills, ${ledgerTargets.size} collected rows\n`);
+console.log(
+  `paper: ${rows.length} rows, ${drafts.length} bills, ${ledgerTargets.size} collected rows, ${rows.length} electricity readings\n`,
+);
 
 console.log('month     bills  billed  paid(paper)  paid(stored)  ledger');
 for (const total of monthTotals(rows)) {
@@ -706,10 +783,22 @@ for (const change of tenantChanges) {
 const meterChangesSorted = meterChanges
   .slice()
   .sort((left, right) => left.label.localeCompare(right.label));
+const meterInsertsSorted = meterInserts
+  .slice()
+  .sort((left, right) =>
+    `${left.month}|${left.roomNumber}`.localeCompare(`${right.month}|${right.roomNumber}`),
+  );
 
-console.log(`\nmeter readings: ${meterChanges.length} change(s)`);
+console.log(
+  `\nmeter readings: ${meterChanges.length} update(s), ${meterInsertsSorted.length} insert(s) -> ${electricityByMonthRoom.size + meterInserts.length} room rows + ${waterRows.length} water rows`,
+);
 for (const change of meterChangesSorted) {
   console.log(`  ${change.label}  previous ${change.from} -> ${change.to}`);
+}
+for (const insert of meterInsertsSorted) {
+  console.log(
+    `  INSERT ${insert.month} r${insert.roomNumber} electricity  current ${insert.current}  previous ${insert.previous}`,
+  );
 }
 if (readingNotes.length > 0) {
   console.log(`  paper/live current drift (${readingNotes.length}, current left alone):`);
@@ -742,6 +831,14 @@ for (const bill of extraBills) {
   const roomNumber = roomsById.get(bill.room_id)!.number;
   const cascaded = ledgerByBill.get(bill.id)?.length ?? 0;
   if (cascaded > 0) console.log(`  ${bill.month}|${roomNumber}  ${cascaded} row(s) removed with the bill`);
+}
+
+console.log(`\nadjustments: ${adjustments.length} row(s) to delete (import scaffolding)`);
+for (const adjustment of adjustments) {
+  const roomNumber = roomsById.get(adjustment.room_id)?.number ?? '??';
+  console.log(
+    `  ${adjustment.month}|${roomNumber}  ${adjustment.label}  ${money(adjustment.amount)}`,
+  );
 }
 
 const carryLine = [...projectedCarry.entries()]
@@ -779,7 +876,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const backupPath = path.join(backupDir, `rentflow-backup-${stamp}.json`);
 
 const backup: Record<string, unknown> = {};
-for (const table of ['bills', 'ledger_entries', 'meter_readings', 'tenants']) {
+for (const table of ['bills', 'ledger_entries', 'meter_readings', 'tenants', 'adjustments']) {
   const { data, error } = await admin.from(table).select('*');
   if (error) stop(`backup of ${table} failed: ${error.message} — nothing written`);
   if (!data) stop(`backup of ${table} returned no data — nothing written`);
@@ -810,6 +907,30 @@ for (const change of meterChanges) {
     .eq('id', change.id)
     .eq('property_id', propertyId);
   if (error) stop(`meter ${change.label} update failed: ${error.message}`);
+}
+
+for (const insert of meterInserts) {
+  const { error } = await admin.from('meter_readings').insert({
+    property_id: propertyId,
+    owner_id: ownerId,
+    month: insert.month,
+    room_id: insert.roomId,
+    utility: 'electricity',
+    previous: insert.previous,
+    current: insert.current,
+  });
+  if (error) {
+    stop(`creating the meter row for ${insert.month} room ${insert.roomNumber} failed: ${error.message}`);
+  }
+}
+
+for (const adjustment of adjustments) {
+  const { error } = await admin
+    .from('adjustments')
+    .delete()
+    .eq('id', adjustment.id)
+    .eq('property_id', propertyId);
+  if (error) stop(`deleting adjustment ${adjustment.id} failed: ${error.message}`);
 }
 
 for (const bill of extraBills) {

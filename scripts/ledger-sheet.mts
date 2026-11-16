@@ -1,7 +1,7 @@
 /**
  * RentFlow — the owner's paper ledger, parsed and mapped to bills.
  *
- * `public/Rent Manager - V3.md` is the authoritative record for May–October
+ * `docs/ledger/Rent Manager - V3.md` is the authoritative record for May–October
  * 2026 (PRODUCTION.md §4.1: the stored bill is the archive). This module is
  * pure: it takes the markdown text and returns typed rows and bill drafts.
  * No IO, no Supabase, no React.
