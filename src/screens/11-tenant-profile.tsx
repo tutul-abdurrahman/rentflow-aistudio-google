@@ -13,7 +13,7 @@ import {
 import PageHeader from '../components/PageHeader';
 import StatusChip from '../components/StatusChip';
 import { useI18n } from '../lib/i18n';
-import { initials, openAmount } from '../lib/view';
+import { initials } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
 import type { Bill, BillStatus, MonthKey, Property, Room, Tenant } from '../lib/types';
 
@@ -28,7 +28,8 @@ interface ProfileData {
   room: Room | null;
   property: Property;
   activeMonth: MonthKey;
-  bill: Bill | null;
+  totalDue: number;
+  openBills: Bill[];
   meterCurrent: number | null;
   billRows: BillRow[];
 }
@@ -79,14 +80,13 @@ export default function TenantProfile() {
       repository.getProperty(),
       repository.getActiveMonth(),
     ]);
-    const [bills, meter, history] = await Promise.all([
-      repository.listBills(activeMonth),
+    const [dueSummary, meter, history] = await Promise.all([
+      repository.getTenantTotalDue(tenant.id),
       repository.getMeterEntry(activeMonth),
       repository.getTenantHistory(tenant.id),
     ]);
 
     const room = rooms.find((candidate) => candidate.id === tenant.roomId) ?? null;
-    const bill = bills.find((candidate) => candidate.tenantId === tenant.id) ?? null;
     const meterCurrent = tenant.roomId
       ? (meter?.rooms.find((row) => row.roomId === tenant.roomId)?.current ?? null)
       : null;
@@ -106,7 +106,16 @@ export default function TenantProfile() {
       })
       .filter((row): row is BillRow => row !== null);
 
-    return { tenant, room, property, activeMonth, bill, meterCurrent, billRows };
+    return {
+      tenant,
+      room,
+      property,
+      activeMonth,
+      totalDue: dueSummary.totalDue,
+      openBills: dueSummary.openBills,
+      meterCurrent,
+      billRows,
+    };
   }, [repository, id]);
 
   if (loading && !data) {
@@ -138,8 +147,9 @@ export default function TenantProfile() {
     );
   }
 
-  const { tenant, room, property, activeMonth, bill, meterCurrent, billRows } = data;
-  const outstanding = bill ? openAmount(bill.total, bill.paidAmount) : 0;
+  const { tenant, room, property, activeMonth, totalDue, openBills, meterCurrent, billRows } = data;
+  const outstanding = totalDue;
+  const hasPrevDue = openBills.some((b) => b.lines.some((line) => line.kind === 'prev_due' && line.amount > 0));
   const isActive = tenant.status === 'active';
   /**
    * An archived tenant keeps their LAST room, and a room carries TODAY's rent
@@ -215,6 +225,12 @@ export default function TenantProfile() {
           <dl className="divide-y divide-border">
             <InfoRow label={t('মোবাইল', 'Mobile')}>{fmt.phone(tenant.phone)}</InfoRow>
             <InfoRow label={t('যোগদানের তারিখ', 'Move-in date')}>{fmt.date(tenant.moveInDate)}</InfoRow>
+            {tenant.nidNumber ? (
+              <InfoRow label={t('এনআইডি নম্বর', 'NID number')}>{fmt.digits(tenant.nidNumber)}</InfoRow>
+            ) : null}
+            {tenant.emergencyContact ? (
+              <InfoRow label={t('জরুরি যোগাযোগ', 'Emergency contact')}>{tenant.emergencyContact}</InfoRow>
+            ) : null}
             {meterCurrent !== null ? (
               <InfoRow label={t('সাব-মিটারের শেষ রিডিং', 'Last sub-meter reading')}>
                 {`${fmt.number(meterCurrent)} ${t('ইউনিট', 'units')}`}
@@ -230,11 +246,14 @@ export default function TenantProfile() {
           </div>
           <dl className="divide-y divide-border">
             <InfoRow label={rentLabel}>{rentValue}</InfoRow>
-            <InfoRow label={t('বর্তমান বকেয়া', 'Current due')}>
+            <InfoRow label={t('জমা / নিরাপত্তা আমানত', 'Security deposit')}>
+              {fmt.taka(tenant.depositAmount ?? 0)}
+            </InfoRow>
+            <InfoRow label={t('মোট বকেয়া', 'Total due')}>
               {outstanding > 0 ? (
                 <span className="inline-flex items-center gap-2">
                   <span className="font-semibold text-warning">{fmt.taka(outstanding)}</span>
-                  <StatusChip variant={bill?.status === 'due' ? 'overdue' : 'due'} />
+                  <StatusChip variant={hasPrevDue ? 'overdue' : 'due'} />
                 </span>
               ) : (
                 <span className="text-success">{t('বাকি নেই', 'Nothing due')}</span>

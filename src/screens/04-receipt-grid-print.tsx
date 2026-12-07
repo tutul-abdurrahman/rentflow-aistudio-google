@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
-import { adjustmentTypeLabel } from '../lib/i18n/common';
+import { adjustmentTypeLabel, extraChargeLabel } from '../lib/i18n/common';
 import { pick, useI18n, type Lang } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import type { Bill, BillLine, Property, Room, Tenant } from '../lib/types';
@@ -314,6 +314,12 @@ export function slipLines(lang: Lang, bill: Bill): SlipLine[] {
     },
     { label: pick(lang, 'ময়লা/ওয়েস্ট', 'Waste'), amount: sumKind(bill, 'waste') },
   ];
+  for (const line of bill.lines.filter((item) => item.kind === 'extra')) {
+    rows.push({
+      label: extraChargeLabel(lang, line.label),
+      amount: line.amount,
+    });
+  }
   for (const line of bill.lines.filter((item) => item.kind === 'adjustment')) {
     rows.push({
       label: line.detail

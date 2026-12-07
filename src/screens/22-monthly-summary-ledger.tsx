@@ -78,6 +78,34 @@ function PrinterIcon() {
   )
 }
 
+function DownloadIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M12 15V3" />
+    </svg>
+  )
+}
+
+function csvEscape(value: string | number): string {
+  const str = String(value ?? '')
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`
+  }
+  return str
+}
+
 export default function MonthlySummaryLedger() {
   const repo = useRepository()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -208,6 +236,52 @@ export default function MonthlySummaryLedger() {
   /** 7.5 → '৳৭.৫' (the number formatter rounds, so rates need their own) */
   const rate = (value: number): string => `৳${fmt.digits(String(value))}`
 
+  const exportCsv = () => {
+    const header = [
+      t('রুম', 'Room'),
+      t('রেন্টি', 'Tenant'),
+      t('রিসিট নং', 'Paper Ref'),
+      t('ভাড়া', 'Rent'),
+      t('বিদ্যুৎ ও পানি', 'Utilities'),
+      t('ওয়েস্ট', 'Waste'),
+      t('সমন্বয়', 'Adjustments'),
+      t('আগের বাকি', 'Previous Due'),
+      t('মোট', 'Total'),
+      t('পরিশোধিত', 'Paid'),
+      t('অবস্থা', 'Status'),
+    ]
+    const lines = [
+      header.map(csvEscape).join(','),
+      ...visibleRows.map((row) =>
+        [
+          row.roomNumber,
+          row.tenantName,
+          row.paperRef,
+          row.rent,
+          row.utilitiesTotal,
+          row.wasteFee,
+          row.adjustments,
+          row.prevDue,
+          row.total,
+          row.paid,
+          row.status,
+        ]
+          .map(csvEscape)
+          .join(','),
+      ),
+    ]
+    const csv = `\uFEFF${lines.join('\r\n')}`
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `rentflow-ledger-${month || 'export'}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   if (loadError) {
     return (
       <>
@@ -273,6 +347,16 @@ export default function MonthlySummaryLedger() {
             >
               <path d="m6 9 6 6 6-6" />
             </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={loading || visibleRows.length === 0}
+            className="inline-flex items-center justify-center gap-1.5 rounded-button border border-secondary bg-surface-raised px-3.5 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover disabled:opacity-50"
+          >
+            <DownloadIcon />
+            {t('CSV ডাউনলোড', 'Export CSV')}
           </button>
 
           <button

@@ -20,6 +20,7 @@
  * pass those values straight in.
  */
 
+import type { WaterSplitRule } from '../types';
 import type { Lang } from './types';
 
 /** Move-out resolution keys — same union as `MoveOutInput['resolution']`. */
@@ -125,4 +126,29 @@ export function adjustmentTypeLabel(lang: Lang, stored: string): string {
   return Object.prototype.hasOwnProperty.call(ADJUSTMENT_TYPE_NAMES_EN, stored)
     ? ADJUSTMENT_TYPE_NAMES_EN[stored]
     : stored;
+}
+
+export function waterSplitRuleLabel(lang: Lang, rule: WaterSplitRule): string {
+  const table: Record<Lang, Record<WaterSplitRule, string>> = {
+    bn: {
+      occupied_plus_one: 'ভাড়া-থাকা রুম + ১ (মালিক ১ ভাগ)',
+      occupied_only: 'শুধু ভাড়া-থাকা রুমের মধ্যে ভাগ',
+      fixed_per_room: 'প্রতি রুমে নির্দিষ্ট টাকা',
+      none: 'পানির বিল আলাদাভাবে হিসাব হবে না',
+    },
+    en: {
+      occupied_plus_one: 'Occupied rooms + 1 (owner bears 1 share)',
+      occupied_only: 'Split among occupied rooms only',
+      fixed_per_room: 'Fixed amount per room',
+      none: 'No water charge',
+    },
+  };
+  return table[lang][rule];
+}
+
+export function extraChargeLabel(lang: Lang, stored?: string): string {
+  if (!stored || stored === 'অতিরিক্ত চার্জ') {
+    return lang === 'bn' ? 'অতিরিক্ত চার্জ' : 'Extra charge';
+  }
+  return stored;
 }

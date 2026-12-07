@@ -3,6 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { useI18n } from '../lib/i18n';
+import { asciiDigits } from '../lib/format';
 import { isMonthKey, resolveScreenMonth } from '../lib/screen-month';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
 import { slipLines, takaInWords } from './04-receipt-grid-print';
@@ -49,6 +50,27 @@ function PrintIcon() {
       <path d="M6 9V2h12v7" />
       <path d="M6 18H4a1 1 0 0 1-1-1v-5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v5a1 1 0 0 1-1 1h-2" />
       <path d="M6 14h12v8H6z" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
     </svg>
   );
 }
@@ -115,10 +137,35 @@ export default function SingleReceipt() {
     [bills, tenantId],
   );
 
-  const tenantName = useMemo(() => {
-    const map = new Map(tenants.map((tenant) => [tenant.id, tenant.name]));
-    return bill ? map.get(bill.tenantId) ?? '' : '';
+  const tenant = useMemo(() => {
+    const map = new Map(tenants.map((item) => [item.id, item]));
+    return bill ? map.get(bill.tenantId) ?? null : null;
   }, [tenants, bill]);
+  const tenantName = tenant?.name ?? '';
+
+  const shareOnWhatsApp = () => {
+    if (!bill || !property) return;
+    const roomNo = fmt.digits(roomNumber(bill.roomId));
+    const linesText = slipLines(lang, bill)
+      .map((row) => `• ${row.label}: ${fmt.taka(row.amount)}`)
+      .join('\n');
+    const text = [
+      `${property.name}`,
+      `${t('বিলের মাস:', 'Bill month:')} ${fmt.month(month)}`,
+      `${t('রুম', 'Room')} ${roomNo} · ${tenantName}`,
+      `${t('রিসিট নং:', 'Receipt no.:')} ${bill.paperRef}`,
+      '',
+      linesText,
+      `${t('মোট:', 'Total:')} ${fmt.taka(bill.total)}`,
+    ].join('\n');
+    const digits = asciiDigits(tenant?.phone ?? '').replace(/\D/g, '');
+    const waPhone =
+      digits.startsWith('0') && digits.length === 11 ? `88${digits}` : digits;
+    const url = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const requestedMonth = searchParams.get('month');
   const previewBackTo = month
@@ -191,15 +238,26 @@ export default function SingleReceipt() {
               )}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            disabled={!bill}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
-          >
-            <PrintIcon />
-            {t('প্রিন্ট', 'Print')}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={shareOnWhatsApp}
+              disabled={!bill}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-secondary bg-surface-raised px-3 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover disabled:opacity-50"
+            >
+              <ShareIcon />
+              <span className="hidden sm:inline">{t('WhatsApp শেয়ার', 'Share on WhatsApp')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={!bill}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
+            >
+              <PrintIcon />
+              {t('প্রিন্ট', 'Print')}
+            </button>
+          </div>
         </div>
       </header>
 
