@@ -117,7 +117,7 @@ export default function AddIncomeExpense() {
         backLabel={t('ফিরে যান', 'Go back')}
       />
 
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         {/* ধরন */}
         <section
           className="mt-4 rounded-card border border-border bg-surface-raised px-5 py-4"

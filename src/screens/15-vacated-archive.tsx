@@ -84,7 +84,7 @@ export default function VacatedArchive() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('প্রাক্তন রেন্টি', 'Previous tenants')}
         subtitle={t('২ বছরের হিস্টরি এখানে থাকে', 'Two years of history are kept here')}

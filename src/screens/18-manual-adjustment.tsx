@@ -360,7 +360,7 @@ export default function ManualAdjustment() {
           backTo={previewBackTo}
           backLabel={t('পেছনে যান', 'Go back')}
         />
-        <div className="mx-auto mt-4 w-full max-w-3xl">
+        <div className="mt-4 w-full">
           <ErrorState
             {...loadErrorCopy(t)}
             onRetry={() => setReloadKey((value) => value + 1)}
@@ -380,7 +380,7 @@ export default function ManualAdjustment() {
           backLabel={t('পেছনে যান', 'Go back')}
         />
         <div
-          className="mx-auto mt-4 w-full max-w-3xl space-y-4"
+          className="mt-4 w-full space-y-4"
           aria-busy="true"
           aria-label={t('লোড হচ্ছে', 'Loading')}
         >
@@ -400,7 +400,7 @@ export default function ManualAdjustment() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('অ্যাডজাস্টমেন্ট', 'Adjustment')}
         subtitle={`${fmt.month(month)} · ${property.name}`}

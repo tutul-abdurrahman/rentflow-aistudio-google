@@ -120,7 +120,7 @@ export default function TenantProfile() {
 
   if (loading && !data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <div className="mt-6 h-28 animate-pulse rounded-card bg-surface-soft" aria-hidden="true" />
       </div>
     );
@@ -128,7 +128,7 @@ export default function TenantProfile() {
 
   if (error) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <p role="alert" className="mt-4 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
           {t('প্রোফাইল লোড করা যায়নি।', 'Could not load the profile.')}
         </p>
@@ -138,7 +138,7 @@ export default function TenantProfile() {
 
   if (!data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader title={t('রেন্টি প্রোফাইল', 'Tenant profile')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
           {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
@@ -167,7 +167,7 @@ export default function TenantProfile() {
       : '—';
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('রেন্টি প্রোফাইল', 'Tenant profile')}
         subtitle={property.name}

@@ -338,7 +338,7 @@ export default function Profile() {
           backTo="/more"
           backLabel={t('পেছনে', 'Back')}
         />
-        <div className="mx-auto mt-4 w-full max-w-3xl">
+        <div className="mt-4 w-full">
           <ErrorState
             {...loadErrorCopy(t)}
             onRetry={() => setReloadKey((value) => value + 1)}
@@ -357,7 +357,7 @@ export default function Profile() {
           backLabel={t('পেছনে', 'Back')}
         />
         <div
-          className="mx-auto mt-4 w-full max-w-3xl"
+          className="mt-4 w-full"
           aria-busy="true"
           aria-label={t('লোড হচ্ছে', 'Loading')}
         >
@@ -378,7 +378,7 @@ export default function Profile() {
     <>
       <PageHeader title={t('প্রোফাইল', 'Profile')} backTo="/more" backLabel={t('পেছনে', 'Back')} />
 
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         {/* profile header */}
         <div className="mt-4 flex flex-col items-center text-center md:mt-6">
           <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-tint text-3xl font-bold text-ink">

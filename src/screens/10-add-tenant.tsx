@@ -119,7 +119,7 @@ export default function AddTenant() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('নতুন রেন্টি', 'New tenant')}
         subtitle={data?.property.name}

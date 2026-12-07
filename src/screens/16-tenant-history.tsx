@@ -83,7 +83,7 @@ export default function TenantHistory() {
 
   if (loading && !data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <div className="mt-6 h-40 animate-pulse rounded-card bg-surface-soft" aria-hidden="true" />
       </div>
     );
@@ -91,7 +91,7 @@ export default function TenantHistory() {
 
   if (error || !data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader title={t('রেন্টি লেজার', 'Tenant ledger')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
           {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
@@ -111,7 +111,7 @@ export default function TenantHistory() {
   const currentRoomLabel = fmt.digits(room?.number ?? '—');
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('রেন্টি লেজার', 'Tenant ledger')}
         subtitle={t('বিল ও পেমেন্ট — রুম অনুযায়ী', 'Bills and payments — by room')}

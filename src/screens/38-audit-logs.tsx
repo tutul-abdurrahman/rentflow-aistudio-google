@@ -38,7 +38,7 @@ export default function AuditLogs() {
           title={t('কার্যকলাপ লগ', 'Activity log')}
           backTo="/more"
         />
-        <div className="mx-auto mt-4 max-w-3xl space-y-3">
+        <div className="mt-4 w-full space-y-3">
           <div className="skeleton h-16 w-full rounded-card" />
           <div className="skeleton h-16 w-full rounded-card" />
           <div className="skeleton h-16 w-full rounded-card" />
@@ -54,7 +54,7 @@ export default function AuditLogs() {
           title={t('কার্যকলাপ লগ', 'Activity log')}
           backTo="/more"
         />
-        <div className="mx-auto mt-4 max-w-3xl">
+        <div className="mt-4 w-full">
           <ErrorState {...loadErrorCopy(t)} onRetry={() => void load()} />
         </div>
       </>
@@ -72,7 +72,7 @@ export default function AuditLogs() {
         backTo="/more"
       />
 
-      <div className="mx-auto mt-4 max-w-3xl">
+      <div className="mt-4 w-full">
         {logs.length === 0 ? (
           <EmptyState
             title={t('কোনো কার্যকলাপ লগ নেই', 'No activity logs yet')}

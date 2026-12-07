@@ -349,7 +349,7 @@ export default function CollectionDueList() {
 
   if (loadError) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader
           title={t('কালেকশন', 'Collection')}
           backTo={previewBackTo}
@@ -366,7 +366,7 @@ export default function CollectionDueList() {
 
   if (loading || !property) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader title={t('কালেকশন', 'Collection')} subtitle={t('লোড হচ্ছে…', 'Loading…')} backTo={previewBackTo} />
         <div aria-busy="true" aria-label={t('লোড হচ্ছে', 'Loading')}>
           <div className="mt-3 rounded-card border border-border bg-surface-raised px-5 py-4" aria-hidden="true">
@@ -401,7 +401,7 @@ export default function CollectionDueList() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={`${t('কালেকশন', 'Collection')} — ${fmt.month(month)}`}
         subtitle={property.name}

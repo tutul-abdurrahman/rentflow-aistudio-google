@@ -244,7 +244,7 @@ export default function PropertyManagement() {
           backTo="/more"
           backLabel={t('পেছনে', 'Back')}
         />
-        <div className="mx-auto mt-4 w-full max-w-3xl">
+        <div className="mt-4 w-full">
           <ErrorState
             {...loadErrorCopy(t)}
             onRetry={() => setReloadKey((value) => value + 1)}
@@ -263,7 +263,7 @@ export default function PropertyManagement() {
         backLabel={t('পেছনে', 'Back')}
       />
 
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         {/* বাড়ির তথ্য */}
         <section className={SECTION} aria-label={t('বাড়ির তথ্য ফর্ম', 'Property details form')}>
           <h2 className="text-base font-semibold text-ink">{t('বাড়ির তথ্য', 'Property details')}</h2>

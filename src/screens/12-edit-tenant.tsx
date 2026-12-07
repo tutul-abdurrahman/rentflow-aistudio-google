@@ -76,7 +76,7 @@ export default function EditTenant() {
 
   if (loading && !data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <div className="mt-6 h-40 animate-pulse rounded-card bg-surface-soft" aria-hidden="true" />
       </div>
     );
@@ -84,7 +84,7 @@ export default function EditTenant() {
 
   if (error || !data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader title={t('রেন্টি এডিট', 'Edit tenant')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
           {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
@@ -96,7 +96,7 @@ export default function EditTenant() {
   const { tenant, room, property, activeMonth } = data;
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('রেন্টি এডিট', 'Edit tenant')}
         subtitle={`${tenant.name} · ${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')}`}

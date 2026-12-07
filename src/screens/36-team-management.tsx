@@ -195,7 +195,7 @@ export default function TeamManagement() {
           title={t('টিম ও পারমিশন', 'Team & permissions')}
           backTo="/more"
         />
-        <div className="mx-auto mt-4 max-w-3xl space-y-4">
+        <div className="mt-4 w-full space-y-4">
           <div className="skeleton h-32 w-full rounded-card" />
           <div className="skeleton h-48 w-full rounded-card" />
         </div>
@@ -210,7 +210,7 @@ export default function TeamManagement() {
           title={t('টিম ও পারমিশন', 'Team & permissions')}
           backTo="/more"
         />
-        <div className="mx-auto mt-4 max-w-3xl">
+        <div className="mt-4 w-full">
           <ErrorState {...loadErrorCopy(t)} onRetry={() => void load()} />
         </div>
       </>
@@ -230,7 +230,7 @@ export default function TeamManagement() {
         backTo="/more"
       />
 
-      <div className="mx-auto mt-4 max-w-3xl space-y-5">
+      <div className="mt-4 w-full space-y-5">
         {isOwner ? (
           <section className="rounded-card border border-border bg-surface-raised p-4 sm:p-5">
             <h2 className="text-base font-semibold text-ink">

@@ -65,7 +65,7 @@ export default function MoveOut() {
 
   if (!loading && (error || !data)) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader title={t('মুভ আউট', 'Move-out')} backTo="/tenants" />
         <p className="mt-4 rounded-card border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">
           {t('রেন্টি খুঁজে পাওয়া যায়নি।', 'Tenant not found.')}
@@ -76,7 +76,7 @@ export default function MoveOut() {
 
   if (!data) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <div className="mt-6 h-48 animate-pulse rounded-card bg-surface-soft" aria-hidden="true" />
       </div>
     );
@@ -111,7 +111,7 @@ export default function MoveOut() {
 
   if (success) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <PageHeader title={t('মুভ আউট', 'Move-out')} subtitle={property.name} backTo={`/tenants/${tenant.id}`} />
         <div className="mt-4 flex flex-col items-center rounded-card border border-border bg-surface-raised px-6 py-12 text-center">
           <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-tint text-primary">
@@ -142,7 +142,7 @@ export default function MoveOut() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <PageHeader
         title={t('মুভ আউট', 'Move-out')}
         subtitle={property.name}
