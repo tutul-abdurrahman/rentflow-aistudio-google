@@ -8,8 +8,11 @@
 # Windows reserved junk file
 Logo/nul
 
-# Local portfolio / social boards — never push
+# Local portfolio / social boards & internal design workflow — never push
 showcase/
+local_internal/
+research/
+rationale/
 
 # App — secrets and build output. .env is gitignored from the first commit.
 node_modules/
