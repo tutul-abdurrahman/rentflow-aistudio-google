@@ -341,7 +341,7 @@ export default function Onboarding() {
         });
       }
 
-      if (initialRooms === 0 && !skipRooms) {
+      if (initialRooms === 0 && !skipRooms && savedProperty.approvalStatus === 'approved') {
         const rentNum = Number.parseFloat(defaultRent);
         const prefix = roomPrefix.trim() || '101';
         for (let index = 0; index < roomCount; index += 1) {

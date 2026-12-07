@@ -1,57 +1,57 @@
 [
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 104,
-    "text": "নগদ"
-  },
-  {
-    "file": "src/screens/02-dashboard.tsx",
-    "line": 104,
+    "line": 105,
     "text": "নগদ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
     "line": 105,
-    "text": "বিকাশ"
-  },
-  {
-    "file": "src/screens/02-dashboard.tsx",
-    "line": 105,
-    "text": "বিকাশ"
-  },
-  {
-    "file": "src/screens/02-dashboard.tsx",
-    "line": 327,
     "text": "নগদ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 327,
-    "text": "নগদ"
-  },
-  {
-    "file": "src/screens/02-dashboard.tsx",
-    "line": 327,
+    "line": 106,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 552,
+    "line": 106,
+    "text": "বিকাশ"
+  },
+  {
+    "file": "src/screens/02-dashboard.tsx",
+    "line": 328,
+    "text": "নগদ"
+  },
+  {
+    "file": "src/screens/02-dashboard.tsx",
+    "line": 328,
+    "text": "নগদ"
+  },
+  {
+    "file": "src/screens/02-dashboard.tsx",
+    "line": 328,
+    "text": "বিকাশ"
+  },
+  {
+    "file": "src/screens/02-dashboard.tsx",
+    "line": 566,
     "text": "৳"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 757,
+    "line": 773,
     "text": "নগদ"
   },
   {
     "file": "src/screens/03-meter-entry.tsx",
-    "line": 784,
+    "line": 873,
     "text": "৳"
   },
   {
     "file": "src/screens/03-meter-entry.tsx",
-    "line": 810,
+    "line": 899,
     "text": "৳"
   },
   {
@@ -580,36 +580,6 @@
     "text": "হাজার"
   },
   {
-    "file": "src/screens/07-onboarding.tsx",
-    "line": 25,
-    "text": "ভাষা বাছাই"
-  },
-  {
-    "file": "src/screens/07-onboarding.tsx",
-    "line": 26,
-    "text": "বাড়ির তথ্য"
-  },
-  {
-    "file": "src/screens/07-onboarding.tsx",
-    "line": 27,
-    "text": "রুম ও রেট"
-  },
-  {
-    "file": "src/screens/07-onboarding.tsx",
-    "line": 402,
-    "text": "বাংলা"
-  },
-  {
-    "file": "src/screens/07-onboarding.tsx",
-    "line": 539,
-    "text": "৳"
-  },
-  {
-    "file": "src/screens/07-onboarding.tsx",
-    "line": 552,
-    "text": "৳"
-  },
-  {
     "file": "src/screens/11-tenant-profile.tsx",
     "line": 97,
     "text": "মাসিক বিল"
@@ -736,32 +706,32 @@
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 107,
+    "line": 127,
     "text": "নগদ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 107,
+    "line": 127,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 129,
+    "line": 159,
     "text": "নগদ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 204,
+    "line": 305,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 211,
+    "line": 312,
     "text": "নগদ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 434,
+    "line": 572,
     "text": "৳"
   },
   {
@@ -776,12 +746,12 @@
   },
   {
     "file": "src/screens/20-payment-success.tsx",
-    "line": 177,
+    "line": 197,
     "text": "ে"
   },
   {
     "file": "src/screens/22-monthly-summary-ledger.tsx",
-    "line": 209,
+    "line": 237,
     "text": "৳"
   },
   {
@@ -916,107 +886,97 @@
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 31,
+    "line": 30,
     "text": "ভাড়া"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 32,
+    "line": 31,
     "text": "ভাড়া আদায়"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 33,
+    "line": 32,
     "text": "পার্কিং"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 34,
+    "line": 33,
     "text": "পেনাল্টি"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 35,
+    "line": 34,
     "text": "সার্ভিস চার্জ"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 36,
+    "line": 35,
     "text": "মেরামত"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 37,
+    "line": 36,
     "text": "বিদ্যুৎ বিল"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 38,
+    "line": 37,
     "text": "ইউটিলিটি বিল"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 39,
+    "line": 38,
     "text": "ওয়েস্ট"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 40,
+    "line": 39,
     "text": "স্টাফ বেতন"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 41,
+    "line": 40,
     "text": "অন্যান্য"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 280,
+    "line": 279,
     "text": "আগের বাকি"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 280,
+    "line": 279,
     "text": "ওয়েস্ট"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 280,
+    "line": 279,
     "text": "পানি"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 280,
+    "line": 279,
     "text": "বিদ্যুৎ"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 281,
+    "line": 280,
     "text": "সমন্বয়"
   },
   {
-    "file": "src/screens/29-settings-hub.tsx",
-    "line": 130,
-    "text": "৳"
-  },
-  {
-    "file": "src/screens/29-settings-hub.tsx",
-    "line": 261,
-    "text": "বাংলা"
-  },
-  {
     "file": "src/screens/30-rooms-management.tsx",
-    "line": 394,
+    "line": 477,
     "text": "৳"
   },
   {
     "file": "src/screens/31-property-management.tsx",
-    "line": 230,
+    "line": 340,
     "text": "৳"
   },
   {
     "file": "src/screens/31-property-management.tsx",
-    "line": 243,
+    "line": 353,
     "text": "৳"
   },
   {
@@ -1026,7 +986,7 @@
   },
   {
     "file": "src/screens/32-profile.tsx",
-    "line": 603,
+    "line": 606,
     "text": "বাংলা"
   }
 ]
