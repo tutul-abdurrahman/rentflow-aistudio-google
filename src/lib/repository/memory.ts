@@ -442,16 +442,36 @@ export function createMemoryRepository(
     },
 
     async updateMemberRole(memberId: string, role: PropertyRole): Promise<void> {
+      return this.updateMember(memberId, { role })
+    },
+
+    async updateMember(
+      memberId: string,
+      patch: { name?: string; role?: PropertyRole },
+    ): Promise<void> {
       const store = ensureStore()
       const member = store.members.find((m) => m.id === memberId)
       if (!member) throw new Error('MEMBER_NOT_FOUND')
-      member.role = role
+      if (patch.role && member.role === 'owner' && patch.role !== 'owner') {
+        const otherOwner = store.members.some(
+          (m) => m.id !== memberId && m.role === 'owner' && m.status === 'active',
+        )
+        if (!otherOwner) throw new Error('LAST_OWNER_REQUIRED')
+      }
+      if (patch.role !== undefined) member.role = patch.role
+      if (patch.name !== undefined) {
+        const trimmed = patch.name.trim()
+        member.name = trimmed
+        if ((patch.role ?? member.role) === 'owner' && trimmed) {
+          store.state.property.ownerName = trimmed
+        }
+      }
       recordAudit(
         store.state.property.id,
-        'member.role_update',
+        'member.update',
         'property_member',
         memberId,
-        { role },
+        { role: member.role, name: member.name },
       )
     },
 

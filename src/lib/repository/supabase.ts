@@ -109,6 +109,9 @@ function mapRpcError(error: { code?: string; message?: string }): Error {
     'FORBIDDEN',
     'PROPERTY_NOT_FOUND',
     'PROPERTY_NOT_APPROVED',
+    'LAST_OWNER_REQUIRED',
+    'INVALID_ROLE',
+    'MEMBER_NOT_FOUND',
   ]) {
     if (msg.includes(code)) return new Error(code)
   }
@@ -143,6 +146,7 @@ interface PropertyMemberRow {
   property_id: string
   user_id: string
   role: string
+  display_name?: string | null
   status: string
   created_at: string
 }
@@ -365,7 +369,7 @@ function mapProperty(row: PropertyRow): Property {
 function mapMember(row: PropertyMemberRow): PropertyMember {
   const role: PropertyRole =
     row.role === 'manager' || row.role === 'caretaker' ? row.role : 'owner'
-  return {
+  const member: PropertyMember = {
     id: row.id,
     propertyId: row.property_id,
     userId: row.user_id,
@@ -373,6 +377,8 @@ function mapMember(row: PropertyMemberRow): PropertyMember {
     status: row.status === 'disabled' ? 'disabled' : 'active',
     createdAt: row.created_at,
   }
+  if (row.display_name) member.name = row.display_name
+  return member
 }
 
 function mapInvite(row: PropertyInviteRow): PropertyInvite {
@@ -812,6 +818,25 @@ export function createSupabaseRepository(
         .select()
         .single()
       if (error) throw error
+
+      // Keep current user's profile & owner membership display name in sync
+      if (patch.ownerName !== undefined || patch.ownerPhone !== undefined) {
+        const uid = await maybeAuthUserId()
+        if (uid && uid === context.ownerId) {
+          const profPatch: Record<string, unknown> = {}
+          if (patch.ownerName !== undefined) profPatch.owner_name = patch.ownerName
+          if (patch.ownerPhone !== undefined) profPatch.phone = patch.ownerPhone
+          await client.from('profiles').update(profPatch).eq('id', uid)
+          if (patch.ownerName !== undefined) {
+            await client
+              .from('property_members')
+              .update({ display_name: patch.ownerName })
+              .eq('property_id', context.id)
+              .eq('user_id', uid)
+          }
+        }
+      }
+
       return mapProperty(data as PropertyRow)
     },
 
@@ -859,7 +884,7 @@ export function createSupabaseRepository(
         const m = mapMember(row)
         const p = profileById.get(row.user_id)
         if (p?.email) m.email = p.email
-        if (p?.owner_name) m.name = p.owner_name
+        if (!m.name && p?.owner_name) m.name = p.owner_name
         return m
       })
     },
@@ -921,13 +946,21 @@ export function createSupabaseRepository(
     },
 
     async updateMemberRole(memberId: string, role: PropertyRole): Promise<void> {
+      return this.updateMember(memberId, { role })
+    },
+
+    async updateMember(
+      memberId: string,
+      patch: { name?: string; role?: PropertyRole },
+    ): Promise<void> {
       const context = await propertyContext()
-      const { error } = await client
-        .from('property_members')
-        .update({ role })
-        .eq('id', memberId)
-        .eq('property_id', context.id)
-      if (error) throw error
+      const { error } = await client.rpc('rpc_update_member', {
+        p_property_id: context.id,
+        p_member_id: memberId,
+        p_name: patch.name ?? null,
+        p_role: patch.role ?? null,
+      })
+      if (error) throw mapRpcError(error)
     },
 
     async toggleMemberStatus(

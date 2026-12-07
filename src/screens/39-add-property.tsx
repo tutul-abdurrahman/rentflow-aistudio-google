@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import Button from '../components/Button';
 import Input from '../components/Input';
+import Select from '../components/Select';
 import { useI18n } from '../lib/i18n';
 import type { WaterSplitRule } from '../lib/types';
 
@@ -166,39 +167,31 @@ export default function AddProperty() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="new-prop-water-rule"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                {t('পানির বিল ভাগ করার নিয়ম', 'Water split rule')}
-              </label>
-              <select
-                id="new-prop-water-rule"
-                value={waterRule}
-                onChange={(e) => setWaterRule(e.target.value as WaterSplitRule)}
-                className="w-full rounded-input border border-border bg-surface-raised px-3.5 py-3 text-sm text-ink focus:border-border-focus"
-              >
-                <option value="occupied_plus_one">
-                  {t(
-                    'ব্যবহৃত ইউনিট ÷ (ব্যবহৃত রুম + ১)',
-                    'Used units ÷ (occupied rooms + 1)',
-                  )}
-                </option>
-                <option value="occupied_only">
-                  {t(
-                    'ব্যবহৃত ইউনিট ÷ ব্যবহৃত রুম',
-                    'Used units ÷ occupied rooms',
-                  )}
-                </option>
-                <option value="fixed_per_room">
-                  {t('প্রতি রুম ফিক্সড ফি', 'Fixed fee per room')}
-                </option>
-                <option value="none">
-                  {t('পানির বিল আলাদা নয়', 'No separate water charge')}
-                </option>
-              </select>
-            </div>
+            <Select
+              id="new-prop-water-rule"
+              label={t('পানির বিল ভাগ করার নিয়ম', 'Water split rule')}
+              value={waterRule}
+              onChange={(e) => setWaterRule(e.target.value as WaterSplitRule)}
+            >
+              <option value="occupied_plus_one">
+                {t(
+                  'ব্যবহৃত ইউনিট ÷ (ব্যবহৃত রুম + ১)',
+                  'Used units ÷ (occupied rooms + 1)',
+                )}
+              </option>
+              <option value="occupied_only">
+                {t(
+                  'ব্যবহৃত ইউনিট ÷ ব্যবহৃত রুম',
+                  'Used units ÷ occupied rooms',
+                )}
+              </option>
+              <option value="fixed_per_room">
+                {t('প্রতি রুম ফিক্সড ফি', 'Fixed fee per room')}
+              </option>
+              <option value="none">
+                {t('পানির বিল আলাদা নয়', 'No separate water charge')}
+              </option>
+            </Select>
 
             {waterRule === 'fixed_per_room' ? (
               <Input

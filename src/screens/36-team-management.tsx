@@ -3,8 +3,11 @@ import { useRepository } from '../app/repository';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
+import { PencilIcon } from '../components/Icons';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
+import Select from '../components/Select';
+import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
 import type {
@@ -42,6 +45,13 @@ export default function TeamManagement() {
   const [createdInvite, setCreatedInvite] = useState<PropertyInvite | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Edit member (including owner name & role) sheet
+  const [editingMember, setEditingMember] = useState<PropertyMember | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editRole, setEditRole] = useState<PropertyRole>('owner');
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,7 +112,6 @@ export default function TeamManagement() {
         setCopiedId((prev) => (prev === invite.id ? null : prev));
       }, 2000);
     } catch {
-      // Fallback: prompt selection if clipboard API is blocked
       window.prompt(t('লিংকটি কপি করুন:', 'Copy this invite link:'), url);
     }
   }
@@ -119,14 +128,49 @@ export default function TeamManagement() {
     }
   }
 
-  async function handleRoleChange(memberId: string, nextRole: PropertyRole) {
-    if (!isOwner || busyId) return;
-    setBusyId(memberId);
+  function openEditMember(member: PropertyMember) {
+    setEditingMember(member);
+    setEditName(member.name ?? '');
+    setEditRole(member.role);
+    setEditError(null);
+  }
+
+  async function handleSaveMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingMember || editSaving) return;
+    const trimmed = editName.trim();
+    if (!trimmed) {
+      setEditError(t('সদস্যের নাম লিখুন।', 'Enter member name.'));
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
     try {
-      await repo.updateMemberRole(memberId, nextRole);
+      await repo.updateMember(editingMember.id, {
+        name: trimmed,
+        role: isOwner ? editRole : undefined,
+      });
+      setEditingMember(null);
       await load();
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : '';
+      if (code === 'LAST_OWNER_REQUIRED') {
+        setEditError(
+          t(
+            'প্রতিটি প্রপার্টিতে অন্তত একজন সক্রিয় মালিক থাকতে হবে। অন্য কাউকে মালিক করে তারপর ভূমিকা বদলান।',
+            'A property must keep at least one active owner. Assign another owner first.',
+          ),
+        );
+      } else {
+        setEditError(
+          t(
+            'তথ্য আপডেট করা যায়নি। আবার চেষ্টা করুন।',
+            'Could not update details. Please try again.',
+          ),
+        );
+      }
     } finally {
-      setBusyId(null);
+      setEditSaving(false);
     }
   }
 
@@ -180,8 +224,8 @@ export default function TeamManagement() {
       <PageHeader
         title={t('টিম ও পারমিশন', 'Team & permissions')}
         subtitle={t(
-          'ম্যানেজার ও কেয়ারটেকার যোগ করে ভূমিকা নিয়ন্ত্রণ করুন',
-          'Invite managers and caretakers and manage their roles',
+          'মালিক, ম্যানেজার ও কেয়ারটেকারের তথ্য এবং ভূমিকা নিয়ন্ত্রণ করুন',
+          'Manage owner, manager and caretaker details and roles',
         )}
         backTo="/more"
       />
@@ -201,7 +245,7 @@ export default function TeamManagement() {
 
             <form
               onSubmit={handleInvite}
-              className="mt-4 grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end"
+              className="mt-4 grid gap-3 sm:grid-cols-[1fr_11rem_auto] sm:items-end"
             >
               <Input
                 label={t('ইমেইল', 'Email')}
@@ -213,25 +257,17 @@ export default function TeamManagement() {
                   setInviteError(null);
                 }}
               />
-              <div>
-                <label
-                  htmlFor="invite-role"
-                  className="mb-1.5 block text-sm font-medium text-ink"
-                >
-                  {t('ভূমিকা', 'Role')}
-                </label>
-                <select
-                  id="invite-role"
-                  value={role}
-                  onChange={(e) =>
-                    setRole(e.target.value as 'manager' | 'caretaker')
-                  }
-                  className="w-full rounded-input border border-border bg-surface-raised px-3.5 py-3 text-sm text-ink focus:border-border-focus"
-                >
-                  <option value="manager">{t('ম্যানেজার', 'Manager')}</option>
-                  <option value="caretaker">{t('কেয়ারটেকার', 'Caretaker')}</option>
-                </select>
-              </div>
+              <Select
+                id="invite-role"
+                label={t('ভূমিকা', 'Role')}
+                value={role}
+                onChange={(e) =>
+                  setRole(e.target.value as 'manager' | 'caretaker')
+                }
+              >
+                <option value="manager">{t('ম্যানেজার', 'Manager')}</option>
+                <option value="caretaker">{t('কেয়ারটেকার', 'Caretaker')}</option>
+              </Select>
               <Button type="submit" disabled={inviting}>
                 {inviting
                   ? t('তৈরি হচ্ছে…', 'Creating…')
@@ -288,15 +324,13 @@ export default function TeamManagement() {
 
           {members.length === 0 ? (
             <div className="p-5">
-              <EmptyState
-                title={t('কোনো সদস্য নেই', 'No members yet')}
-              />
+              <EmptyState title={t('কোনো সদস্য নেই', 'No members yet')} />
             </div>
           ) : (
             <div className="divide-y divide-border">
               {members.map((member) => {
                 const isDisabled = member.status === 'disabled';
-                const canManage = isOwner && member.role !== 'owner';
+                const canToggle = isOwner && member.role !== 'owner';
                 return (
                   <div
                     key={member.id}
@@ -335,37 +369,29 @@ export default function TeamManagement() {
                       ) : null}
                     </div>
 
-                    {canManage ? (
+                    {isOwner ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          aria-label={t('ভূমিকা পরিবর্তন', 'Change role')}
-                          value={member.role}
+                        <button
+                          type="button"
+                          onClick={() => openEditMember(member)}
                           disabled={busyId === member.id}
-                          onChange={(e) =>
-                            void handleRoleChange(
-                              member.id,
-                              e.target.value as PropertyRole,
-                            )
-                          }
-                          className="rounded-input border border-border bg-surface-raised px-3 py-2 text-xs font-medium text-ink focus:border-border-focus"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-button border border-border bg-surface-raised px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
                         >
-                          <option value="manager">
-                            {t('ম্যানেজার', 'Manager')}
-                          </option>
-                          <option value="caretaker">
-                            {t('কেয়ারটেকার', 'Caretaker')}
-                          </option>
-                        </select>
-                        <Button
-                          variant={isDisabled ? 'secondary' : 'danger'}
-                          disabled={busyId === member.id}
-                          onClick={() => void handleToggleStatus(member)}
-                          className="px-3.5 py-2 text-xs"
-                        >
-                          {isDisabled
-                            ? t('সক্রিয় করুন', 'Enable')
-                            : t('নিষ্ক্রিয় করুন', 'Disable')}
-                        </Button>
+                          <PencilIcon size={14} />
+                          {t('আপডেট', 'Edit')}
+                        </button>
+                        {canToggle ? (
+                          <Button
+                            variant={isDisabled ? 'secondary' : 'danger'}
+                            disabled={busyId === member.id}
+                            onClick={() => void handleToggleStatus(member)}
+                            className="px-3.5 py-2 text-xs"
+                          >
+                            {isDisabled
+                              ? t('সক্রিয় করুন', 'Enable')
+                              : t('নিষ্ক্রিয় করুন', 'Disable')}
+                          </Button>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>
@@ -447,6 +473,79 @@ export default function TeamManagement() {
           )}
         </section>
       </div>
+
+      <Sheet
+        open={editingMember !== null}
+        onClose={() => setEditingMember(null)}
+        ariaLabel={t('সদস্যের তথ্য আপডেট করুন', 'Update member details')}
+      >
+        {editingMember ? (
+          <form onSubmit={handleSaveMember} className="space-y-4 pt-2">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">
+                {t('সদস্যের তথ্য আপডেট করুন', 'Update member details')}
+              </h2>
+              {editingMember.email ? (
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  {editingMember.email}
+                </p>
+              ) : null}
+            </div>
+
+            <Input
+              label={t('নাম', 'Name')}
+              value={editName}
+              placeholder={t('পূর্ণ নাম লিখুন', 'Enter full name')}
+              onChange={(e) => {
+                setEditName(e.target.value);
+                setEditError(null);
+              }}
+            />
+
+            <Select
+              label={t('ভূমিকা', 'Role')}
+              value={editRole}
+              disabled={!isOwner}
+              onChange={(e) => {
+                setEditRole(e.target.value as PropertyRole);
+                setEditError(null);
+              }}
+              helper={
+                editingMember.role === 'owner'
+                  ? t(
+                      'অন্য সদস্যকে মালিক না করে একমাত্র মালিকের ভূমিকা বদলানো যাবে না।',
+                      'Assign another owner before changing the sole owner’s role.',
+                    )
+                  : undefined
+              }
+            >
+              <option value="owner">{t('মালিক', 'Owner')}</option>
+              <option value="manager">{t('ম্যানেজার', 'Manager')}</option>
+              <option value="caretaker">{t('কেয়ারটেকার', 'Caretaker')}</option>
+            </Select>
+
+            {editError ? (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {editError}
+              </p>
+            ) : null}
+
+            <div className="flex gap-3 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setEditingMember(null)}
+              >
+                {t('বাতিল', 'Cancel')}
+              </Button>
+              <Button type="submit" className="flex-1" disabled={editSaving}>
+                {editSaving ? t('সেভ হচ্ছে…', 'Saving…') : t('সেভ করুন', 'Save')}
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </Sheet>
     </>
   );
 }

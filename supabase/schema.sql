@@ -68,6 +68,7 @@ create table if not exists public.property_members (
   property_id uuid not null references public.properties (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
   role text not null check (role in ('owner', 'manager', 'caretaker')),
+  display_name text not null default '',
   status text not null default 'active' check (status in ('active', 'disabled')),
   created_at timestamptz not null default now(),
   unique (property_id, user_id)
@@ -451,6 +452,25 @@ begin
   ) then
     alter table public.ledger_entries add column void_reason text;
   end if;
+
+  -- property_members.display_name + owner name sync for existing properties
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'property_members' and column_name = 'display_name'
+  ) then
+    alter table public.property_members add column display_name text not null default '';
+    update public.property_members pm
+      set display_name = coalesce(nullif(pr.owner_name, ''), pf.owner_name, '')
+      from public.properties pr
+      left join public.profiles pf on pf.id = pr.owner_id
+      where pm.property_id = pr.id and pm.role = 'owner' and pm.display_name = '';
+    update public.profiles pf
+      set owner_name = pr.owner_name
+      from public.properties pr
+      where pr.owner_id = pf.id
+        and pr.owner_name <> ''
+        and (pf.owner_name = '' or pf.owner_name = 'রফিকুল ইসলাম');
+  end if;
 end $$;
 
 -- ============================================================
@@ -562,9 +582,16 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_name text;
 begin
-  insert into public.property_members (property_id, user_id, role, status)
-  values (new.id, new.owner_id, 'owner', 'active')
+  v_name := coalesce(
+    nullif(new.owner_name, ''),
+    (select owner_name from public.profiles where id = new.owner_id),
+    ''
+  );
+  insert into public.property_members (property_id, user_id, role, display_name, status)
+  values (new.id, new.owner_id, 'owner', v_name, 'active')
   on conflict (property_id, user_id) do nothing;
   return new;
 end;
@@ -990,6 +1017,112 @@ begin
   );
 
   return v_prop;
+end;
+$$;
+
+create or replace function public.rpc_update_member(
+  p_property_id uuid,
+  p_member_id uuid,
+  p_name text default null,
+  p_role text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_member public.property_members;
+  v_prop public.properties;
+  v_is_owner boolean;
+  v_next_role text;
+  v_next_name text;
+  v_other_owner_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  select * into v_member
+  from public.property_members
+  where id = p_member_id and property_id = p_property_id
+  for update;
+
+  if not found then
+    raise exception 'MEMBER_NOT_FOUND';
+  end if;
+
+  select * into v_prop
+  from public.properties
+  where id = p_property_id
+  for update;
+
+  v_is_owner := public.has_property_role(p_property_id, array['owner']) or public.is_platform_admin();
+  if not v_is_owner and v_member.user_id <> auth.uid() then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  v_next_role := coalesce(nullif(trim(coalesce(p_role, '')), ''), v_member.role);
+  if v_next_role not in ('owner', 'manager', 'caretaker') then
+    raise exception 'INVALID_ROLE';
+  end if;
+
+  if v_next_role <> v_member.role and not v_is_owner then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  if v_member.role = 'owner' and v_next_role <> 'owner' then
+    select user_id into v_other_owner_id
+    from public.property_members
+    where property_id = p_property_id
+      and role = 'owner'
+      and status = 'active'
+      and id <> p_member_id
+    limit 1;
+
+    if v_other_owner_id is null then
+      raise exception 'LAST_OWNER_REQUIRED';
+    end if;
+
+    if v_prop.owner_id = v_member.user_id then
+      update public.properties
+      set owner_id = v_other_owner_id
+      where id = p_property_id;
+    end if;
+  end if;
+
+  v_next_name := case
+    when p_name is not null then trim(p_name)
+    else v_member.display_name
+  end;
+
+  update public.property_members
+  set display_name = v_next_name,
+      role = v_next_role
+  where id = p_member_id;
+
+  if v_next_name <> '' then
+    update public.profiles
+    set owner_name = v_next_name,
+        updated_at = now()
+    where id = v_member.user_id;
+
+    if v_next_role = 'owner' and (v_prop.owner_id = v_member.user_id or v_member.role = 'owner') then
+      update public.properties
+      set owner_name = v_next_name
+      where id = p_property_id;
+    end if;
+  end if;
+
+  insert into public.audit_logs (property_id, actor_id, action, entity_type, entity_id, detail)
+  values (
+    p_property_id,
+    auth.uid(),
+    'member.update',
+    'property_member',
+    p_member_id::text,
+    jsonb_build_object('role', v_next_role, 'name', v_next_name)
+  );
 end;
 $$;
 

@@ -21,7 +21,7 @@ export interface MonthSelectProps {
 }
 
 const TRIGGER_CLASS =
-  'inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft active:bg-primary-tint'
+  'inline-flex items-center justify-center gap-2 rounded-pill border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold leading-none text-ink transition-colors hover:bg-surface-soft active:bg-primary-tint'
 
 const PANEL_CLASS =
   'absolute z-30 mt-1 max-h-72 w-[min(16rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card border border-border bg-surface-raised p-1.5 shadow-pop'
@@ -78,9 +78,13 @@ export default function MonthSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <CalendarIcon size={16} />
-        {fmt.month(value)}
-        <ChevronDownIcon size={16} />
+        <span className="flex items-center justify-center text-ink-muted">
+          <CalendarIcon size={16} />
+        </span>
+        <span className="leading-snug">{fmt.month(value)}</span>
+        <span className="flex items-center justify-center text-ink-muted">
+          <ChevronDownIcon size={16} />
+        </span>
       </button>
 
       {open ? (

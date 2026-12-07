@@ -486,6 +486,31 @@ class FakeDatabase {
       return { data: prop, error: null };
     }
 
+    if (fn === 'rpc_update_member') {
+      const member = this.table('property_members').rows.find(
+        (m) => m.id === args.p_member_id && m.property_id === args.p_property_id,
+      );
+      if (!member) return { data: null, error: { message: 'MEMBER_NOT_FOUND' } };
+      const nextRole = args.p_role || member.role;
+      if (member.role === 'owner' && nextRole !== 'owner') {
+        const hasOtherOwner = this.table('property_members').rows.some(
+          (m) =>
+            m.property_id === args.p_property_id &&
+            m.id !== member.id &&
+            m.role === 'owner' &&
+            m.status === 'active',
+        );
+        if (!hasOtherOwner) {
+          return { data: null, error: { message: 'LAST_OWNER_REQUIRED' } };
+        }
+      }
+      member.role = nextRole;
+      if (args.p_name !== null && args.p_name !== undefined) {
+        member.display_name = String(args.p_name).trim();
+      }
+      return { data: null, error: null };
+    }
+
     return { data: null, error: { message: `UNKNOWN_RPC:${fn}` } };
   }
 }
@@ -854,5 +879,13 @@ describe('Supabase repository — Enterprise RPCs, multi-property, RBAC & admin'
     expect(logs[0].action).toBe('payment.record');
     expect((await repo.adminListAllProperties()).length).toBe(1);
     expect((await repo.adminListUsers()).length).toBe(1);
+
+    const members = await repo.listMembers();
+    expect(members.length).toBe(1);
+    await expect(
+      repo.updateMember(members[0].id, { name: 'রোকেয়া বেগম', role: 'manager' }),
+    ).rejects.toThrow('LAST_OWNER_REQUIRED');
+    await repo.updateMember(members[0].id, { name: 'রোকেয়া বেগম', role: 'owner' });
+    expect((await repo.listMembers())[0].name).toBe('রোকেয়া বেগম');
   });
 });

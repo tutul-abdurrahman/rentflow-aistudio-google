@@ -135,6 +135,10 @@ export interface RentFlowRepository {
   revokeInvite(inviteId: string): Promise<void>;
   acceptInvite(token: string): Promise<string>;
   updateMemberRole(memberId: string, role: PropertyRole): Promise<void>;
+  updateMember(
+    memberId: string,
+    patch: { name?: string; role?: PropertyRole },
+  ): Promise<void>;
   toggleMemberStatus(
     memberId: string,
     status: 'active' | 'disabled',

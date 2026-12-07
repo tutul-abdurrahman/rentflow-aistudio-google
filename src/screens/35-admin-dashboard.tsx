@@ -6,6 +6,7 @@ import EmptyState from '../components/EmptyState';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import Input from '../components/Input';
 import KpiCard from '../components/KpiCard';
+import Select from '../components/Select';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
 import { cn } from '../lib/cn';
@@ -23,9 +24,6 @@ type AdminTab = 'overview' | 'properties' | 'users' | 'audit';
 type PropertyFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'suspended';
 
 type AdminProperty = Property & { ownerEmail?: string; roomCount?: number };
-
-const SELECT_CLASS =
-  'w-full rounded-input border border-border bg-surface-raised px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-border-focus';
 
 function approvalBadge(
   status: PropertyApprovalStatus,
@@ -659,24 +657,18 @@ export default function AdminDashboard() {
                 />
               </div>
               <div className="w-full md:w-52">
-                <label
-                  htmlFor="admin-prop-filter"
-                  className="mb-1.5 block text-sm font-medium text-ink"
-                >
-                  {t('স্ট্যাটাস ফিল্টার', 'Filter status')}
-                </label>
-                <select
+                <Select
                   id="admin-prop-filter"
+                  label={t('স্ট্যাটাস ফিল্টার', 'Filter status')}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as PropertyFilter)}
-                  className={SELECT_CLASS}
                 >
                   <option value="all">{t('সবগুলো', 'All')}</option>
                   <option value="pending">{t('অপেক্ষমাণ', 'Pending')}</option>
                   <option value="approved">{t('অনুমোদিত', 'Approved')}</option>
                   <option value="rejected">{t('বাতিল', 'Rejected')}</option>
                   <option value="suspended">{t('স্থগিত', 'Suspended')}</option>
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -850,25 +842,17 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="quick-plan"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                {t('প্ল্যান', 'Plan')}
-              </label>
-              <select
-                id="quick-plan"
-                value={quickPlan}
-                onChange={(e) => setQuickPlan(e.target.value as PropertyPlanName)}
-                className={SELECT_CLASS}
-              >
-                <option value="free">Free</option>
-                <option value="starter">Starter</option>
-                <option value="pro">Pro</option>
-                <option value="enterprise">Enterprise</option>
-              </select>
-            </div>
+            <Select
+              id="quick-plan"
+              label={t('প্ল্যান', 'Plan')}
+              value={quickPlan}
+              onChange={(e) => setQuickPlan(e.target.value as PropertyPlanName)}
+            >
+              <option value="free">Free</option>
+              <option value="starter">Starter</option>
+              <option value="pro">Pro</option>
+              <option value="enterprise">Enterprise</option>
+            </Select>
             <Input
               label={t('রুম লিমিট', 'Room limit')}
               type="number"
@@ -880,25 +864,17 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="quick-sub-status"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                {t('সাবস্ক্রিপশন', 'Subscription')}
-              </label>
-              <select
-                id="quick-sub-status"
-                value={quickSubStatus}
-                onChange={(e) =>
-                  setQuickSubStatus(e.target.value as SubscriptionStatus)
-                }
-                className={SELECT_CLASS}
-              >
-                <option value="trial">{t('ট্রায়াল', 'Trial')}</option>
-                <option value="active">{t('সক্রিয়', 'Active')}</option>
-              </select>
-            </div>
+            <Select
+              id="quick-sub-status"
+              label={t('সাবস্ক্রিপশন', 'Subscription')}
+              value={quickSubStatus}
+              onChange={(e) =>
+                setQuickSubStatus(e.target.value as SubscriptionStatus)
+              }
+            >
+              <option value="trial">{t('ট্রায়াল', 'Trial')}</option>
+              <option value="active">{t('সক্রিয়', 'Active')}</option>
+            </Select>
             <Input
               label={t('মেয়াদ শেষ (ঐচ্ছিক)', 'Expires at (optional)')}
               type="date"
@@ -1007,46 +983,30 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="gov-approval"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                {t('অনুমোদন অবস্থা', 'Approval status')}
-              </label>
-              <select
-                id="gov-approval"
-                value={formApproval}
-                onChange={(e) =>
-                  setFormApproval(e.target.value as PropertyApprovalStatus)
-                }
-                className={SELECT_CLASS}
-              >
-                <option value="pending">{t('অপেক্ষমাণ', 'Pending')}</option>
-                <option value="approved">{t('অনুমোদিত', 'Approved')}</option>
-                <option value="rejected">{t('বাতিল', 'Rejected')}</option>
-                <option value="suspended">{t('স্থগিত', 'Suspended')}</option>
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="gov-plan"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                {t('প্ল্যান', 'Plan')}
-              </label>
-              <select
-                id="gov-plan"
-                value={formPlan}
-                onChange={(e) => setFormPlan(e.target.value as PropertyPlanName)}
-                className={SELECT_CLASS}
-              >
-                <option value="free">Free</option>
-                <option value="starter">Starter</option>
-                <option value="pro">Pro</option>
-                <option value="enterprise">Enterprise</option>
-              </select>
-            </div>
+            <Select
+              id="gov-approval"
+              label={t('অনুমোদন অবস্থা', 'Approval status')}
+              value={formApproval}
+              onChange={(e) =>
+                setFormApproval(e.target.value as PropertyApprovalStatus)
+              }
+            >
+              <option value="pending">{t('অপেক্ষমাণ', 'Pending')}</option>
+              <option value="approved">{t('অনুমোদিত', 'Approved')}</option>
+              <option value="rejected">{t('বাতিল', 'Rejected')}</option>
+              <option value="suspended">{t('স্থগিত', 'Suspended')}</option>
+            </Select>
+            <Select
+              id="gov-plan"
+              label={t('প্ল্যান', 'Plan')}
+              value={formPlan}
+              onChange={(e) => setFormPlan(e.target.value as PropertyPlanName)}
+            >
+              <option value="free">Free</option>
+              <option value="starter">Starter</option>
+              <option value="pro">Pro</option>
+              <option value="enterprise">Enterprise</option>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -1058,27 +1018,19 @@ export default function AdminDashboard() {
               value={formRoomLimit}
               onChange={(e) => setFormRoomLimit(e.target.value)}
             />
-            <div>
-              <label
-                htmlFor="gov-sub-status"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                {t('সাবস্ক্রিপশন', 'Subscription')}
-              </label>
-              <select
-                id="gov-sub-status"
-                value={formSubStatus}
-                onChange={(e) =>
-                  setFormSubStatus(e.target.value as SubscriptionStatus)
-                }
-                className={SELECT_CLASS}
-              >
-                <option value="trial">{t('ট্রায়াল', 'Trial')}</option>
-                <option value="active">{t('সক্রিয়', 'Active')}</option>
-                <option value="expired">{t('মেয়াদ শেষ', 'Expired')}</option>
-                <option value="suspended">{t('স্থগিত', 'Suspended')}</option>
-              </select>
-            </div>
+            <Select
+              id="gov-sub-status"
+              label={t('সাবস্ক্রিপশন', 'Subscription')}
+              value={formSubStatus}
+              onChange={(e) =>
+                setFormSubStatus(e.target.value as SubscriptionStatus)
+              }
+            >
+              <option value="trial">{t('ট্রায়াল', 'Trial')}</option>
+              <option value="active">{t('সক্রিয়', 'Active')}</option>
+              <option value="expired">{t('মেয়াদ শেষ', 'Expired')}</option>
+              <option value="suspended">{t('স্থগিত', 'Suspended')}</option>
+            </Select>
           </div>
 
           <Input

@@ -5,7 +5,6 @@ import Button from '../components/Button'
 import EmptyState from '../components/EmptyState'
 import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import { CheckIcon, ChevronRightIcon } from '../components/Icons'
-import KpiCard from '../components/KpiCard'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
@@ -127,22 +126,20 @@ function DashboardHeader({
 }) {
   const { t } = useI18n()
   return (
-    <header className="pt-5 lg:flex lg:items-center lg:justify-between lg:pt-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="shrink-0 text-primary">
-            <SunIcon />
-          </span>
-          <div>
-            <h1 className="text-lg font-bold leading-tight text-ink">
-              {t('শুভ সকাল,', 'Good morning,')} {property.ownerName}
-            </h1>
-            <p className="text-sm text-ink-muted">{property.name}</p>
-          </div>
+    <header className="flex flex-wrap items-center justify-between gap-3 pt-4 lg:pt-6">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
+          <SunIcon />
+        </span>
+        <div>
+          <h1 className="text-base font-bold leading-tight text-ink sm:text-lg">
+            {t('শুভ সকাল,', 'Good morning,')} {property.ownerName}
+          </h1>
+          <p className="text-xs text-ink-muted sm:text-sm">{property.name}</p>
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-2 lg:mt-0 lg:gap-3">
+      <div className="flex items-center gap-2 lg:gap-3">
         <MonthSelect
           value={month}
           months={monthOptions}
@@ -152,44 +149,16 @@ function DashboardHeader({
         <button
           type="button"
           onClick={onOpenNotifications}
-          className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft"
+          className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface-raised text-ink-muted transition-colors hover:bg-surface-soft"
           aria-label={t('নোটিফিকেশন', 'Notifications')}
         >
           <BellIcon />
           {hasDues ? (
-            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger" />
           ) : null}
         </button>
       </div>
     </header>
-  )
-}
-
-/* ---------- the one thing to do now ---------- */
-
-function PrimaryAction({
-  title,
-  caption,
-  actionLabel,
-  onAction,
-}: {
-  title: string
-  caption: string
-  actionLabel: string
-  onAction: () => void
-}) {
-  return (
-    <section className="mt-4 rounded-card border border-border bg-surface-raised p-5">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
-      <p className="mt-1 text-sm text-ink-muted">{caption}</p>
-      <Button
-        fullWidth
-        className="mt-4 md:w-auto md:min-w-56"
-        onClick={onAction}
-      >
-        {actionLabel}
-      </Button>
-    </section>
   )
 }
 
@@ -215,27 +184,29 @@ function StepRow({
     <Link
       to={to}
       className={cn(
-        'flex items-center gap-3 py-3 transition-colors hover:bg-surface-soft',
-        current && 'bg-primary-tint/40',
+        'flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-soft',
+        current && 'bg-primary-tint/35',
       )}
     >
       <span
         className={cn(
           'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-          done || current
-            ? 'bg-primary-tint text-primary'
-            : 'bg-surface-soft text-ink-muted',
+          done
+            ? 'bg-success-tint text-success'
+            : current
+              ? 'bg-primary text-on-primary'
+              : 'bg-surface-soft text-ink-muted',
         )}
       >
-        {done ? <CheckIcon size={14} /> : step}
+        {done ? <CheckIcon size={13} /> : step}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{title}</span>
         <span className="block text-xs text-ink-muted">{stateLine}</span>
       </span>
       {current ? (
-        <span className="shrink-0 rounded-pill bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary">
-          {t('এখন এই ধাপ', 'Next')}
+        <span className="shrink-0 rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] font-semibold text-primary">
+          {t('এখন', 'Next')}
         </span>
       ) : null}
       <span className="shrink-0 text-ink-faint">
@@ -508,6 +479,9 @@ export default function Dashboard() {
   ]
   /** the first step still to do */
   const currentStep = steps.findIndex((step) => !step.done)
+  const collectionPct =
+    billedTotal > 0 ? Math.min(100, Math.round((paidTotal / billedTotal) * 100)) : 0
+  const occupiedRooms = Math.max(0, dashboard.totalRooms - dashboard.vacantRooms)
 
   return (
     <>
@@ -518,14 +492,6 @@ export default function Dashboard() {
         monthOptions={monthOptions}
         onPickMonth={pickMonth}
         onOpenNotifications={() => setNotifyOpen(true)}
-      />
-
-      {/* one job, one button — the only primary action on the screen */}
-      <PrimaryAction
-        title={action.title}
-        caption={action.caption}
-        actionLabel={action.actionLabel}
-        onAction={() => navigate(action.target)}
       />
 
       <Sheet
@@ -687,149 +653,274 @@ export default function Dashboard() {
         isCaretaker={isCaretaker}
       />
 
-      {/* money — one dominant number, then the two supporting cards */}
-      <section className="mt-4 md:mt-6">
-        <div className="rounded-card border border-border bg-surface-raised p-4">
-          <p className="text-sm text-ink-faint">{t('বাকি', 'Due')}</p>
-          <p
-            className={`mt-2 text-3xl font-bold ${
-              openTotal > 0 ? 'text-danger' : 'text-ink'
-            }`}
-          >
-            {fmt.taka(openTotal)}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            {duesLeft > 0
-              ? `${fmt.digits(String(duesLeft))} ${t(
-                  'জনের বাকি',
-                  'tenants have dues',
-                )}`
-              : t('সব আদায় হয়েছে', 'All collected')}
-          </p>
+      {/* Top Bento Row: Collection Hero + Primary Action & Quick Links */}
+      <section className="mt-4 grid gap-3 lg:grid-cols-12 lg:gap-4">
+        <div className="flex flex-col justify-between rounded-card border border-border border-t-4 border-t-primary bg-surface-raised p-4 sm:p-5 lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                {t('বাকি (এই মাস)', 'Due (this month)')}
+              </p>
+              <p
+                className={cn(
+                  'mt-1 text-3xl font-bold tracking-tight',
+                  openTotal > 0 ? 'text-danger' : 'text-success',
+                )}
+              >
+                {fmt.taka(openTotal)}
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <span
+                className={cn(
+                  'rounded-pill px-2.5 py-0.5 text-xs font-semibold',
+                  duesLeft > 0
+                    ? 'bg-danger-tint text-danger'
+                    : 'bg-success-tint text-success',
+                )}
+              >
+                {duesLeft > 0
+                  ? `${fmt.digits(String(duesLeft))} ${t('জনের বাকি', 'tenants due')}`
+                  : t('সব আদায় হয়েছে', 'All collected')}
+              </span>
+              <span className="text-xs font-medium text-ink-muted">
+                {`${fmt.digits(String(collectionPct))}% ${t('আদায় সম্পন্ন', 'collected')}`}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-surface-soft"
+              aria-hidden="true"
+            >
+              <div
+                className={cn(
+                  'h-full rounded-full transition-all duration-300',
+                  collectionPct >= 100 ? 'bg-success' : 'bg-primary',
+                )}
+                style={{ width: `${collectionPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-3">
+            <div>
+              <p className="text-xs text-ink-faint">{t('আদায়', 'Collected')}</p>
+              <p className="mt-0.5 text-base font-bold text-success">
+                {fmt.taka(paidTotal)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
+              <p className="mt-0.5 text-base font-bold text-ink">
+                {fmt.taka(billedTotal)}
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                {`${fmt.number(bills.length)}${t('টি বিল', ' bills')}`}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-ink-faint">{t('রুম অবস্থা', 'Occupancy')}</p>
+              <p className="mt-0.5 text-base font-bold text-ink">
+                {`${fmt.digits(String(occupiedRooms))}/${fmt.digits(String(dashboard.totalRooms))}`}
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                {`${t('খালি:', 'Vacant:')} ${fmt.digits(String(dashboard.vacantRooms))}`}
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <KpiCard label={t('আদায়', 'Collected')} value={fmt.taka(paidTotal)} />
-          <KpiCard
-            label={t('মোট বিল', 'Total billed')}
-            value={fmt.taka(billedTotal)}
-            context={`${fmt.number(bills.length)}${t('টি বিল', ' bills')}`}
-          />
+
+        <div className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface-raised p-4 sm:p-5 lg:col-span-5">
+          <div className="flex flex-col gap-3 rounded-md border border-primary/25 bg-primary-tint/45 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-ink">{action.title}</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">{action.caption}</p>
+            </div>
+            <Button
+              onClick={() => navigate(action.target)}
+              className="shrink-0 px-4 py-2 text-sm"
+            >
+              {action.actionLabel}
+            </Button>
+          </div>
+
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+              {t('দ্রুত কাজ', 'Quick shortcuts')}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                to={`/bills/meters?month=${month}`}
+                className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+              >
+                <span>{t('মিটার এন্ট্রি', 'Meters')}</span>
+                <ChevronRightIcon size={14} className="text-ink-faint" />
+              </Link>
+              <Link
+                to={`/bills/preview?month=${month}`}
+                className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+              >
+                <span>{t('বিল প্রিভিউ', 'Bill preview')}</span>
+                <ChevronRightIcon size={14} className="text-ink-faint" />
+              </Link>
+              {!isCaretaker ? (
+                <Link
+                  to={`/bills/adjustments?month=${month}`}
+                  className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                >
+                  <span>{t('বিল সমন্বয়', 'Adjustments')}</span>
+                  <ChevronRightIcon size={14} className="text-ink-faint" />
+                </Link>
+              ) : null}
+              <Link
+                to={`/summary?month=${month}`}
+                className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+              >
+                <span>{t('মাসিক খাতা', 'Ledger')}</span>
+                <ChevronRightIcon size={14} className="text-ink-faint" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* due list — only when there is something to collect; with no dues the
-          hero card already says so, and an empty box is just noise */}
-      {duesLeft > 0 ? (
-        <section className="mt-3 rounded-card border border-border bg-surface-raised p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink">
-              {t('বকেয়া তালিকা', 'Due list')}
-            </h2>
-            <Link
-              to={isCaretaker ? `/bills/preview?month=${month}` : `/collection?month=${month}`}
-              className="text-sm font-medium text-primary"
-            >
-              {t('সব দেখুন', 'See all')}
-            </Link>
-          </div>
-          <div className="mt-2 divide-y divide-border">
-            {dashboard.dueList.slice(0, 4).map((row) => {
-              const bill = billByTenant.get(row.tenantId)
-              const overdue =
-                bill?.lines.some(
-                  (line) => line.kind === 'prev_due' && line.amount > 0,
-                ) ?? false
-              return (
-                <div
-                  key={row.tenantId}
-                  className="flex items-center gap-3 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">
-                      {row.tenantName}
-                    </p>
-                    <p className="text-xs text-ink-muted">
-                      {`${t('রুম', 'Room')} ${fmt.digits(row.roomNumber)}`}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p
-                      className={`text-sm font-bold ${
-                        overdue ? 'text-danger' : 'text-ink'
-                      }`}
-                    >
-                      {fmt.taka(row.amount)}
-                    </p>
-                    <StatusChip
-                      className="mt-0.5"
-                      variant={overdue ? 'overdue' : 'due'}
-                    />
-                  </div>
-                  {!isCaretaker ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPayAmount(String(row.amount))
-                        setPayMethod('নগদ')
-                        setPayNote('')
-                        setPayError(null)
-                        const bill = billByTenant.get(row.tenantId)
-                        setPayFor({
-                          billId: bill?.id ?? '',
-                          roomNumber: row.roomNumber,
-                          tenantName: row.tenantName,
-                          due: row.amount,
-                        })
-                      }}
-                      className={ICON_BUTTON_CLASS}
-                      aria-label={t(
-                        `${row.tenantName} থেকে আদায়`,
-                        `Collect from ${row.tenantName}`,
-                      )}
-                    >
-                      <CashIcon />
-                      {t('আদায়', 'Collect')}
-                    </button>
-                  ) : null}
+      {/* Bottom Bento Row: Due List + Monthly Cycle */}
+      <section className="mt-3 grid gap-3 lg:mt-4 lg:grid-cols-12 lg:items-start lg:gap-4">
+        <div className="lg:col-span-7">
+          {duesLeft > 0 ? (
+            <div className="overflow-hidden rounded-card border border-border bg-surface-raised">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-ink">
+                    {t('বকেয়া তালিকা', 'Due list')}
+                  </h2>
+                  <span className="rounded-pill bg-danger-tint px-2 py-0.5 text-xs font-semibold text-danger">
+                    {fmt.digits(String(duesLeft))}
+                  </span>
                 </div>
+                <Link
+                  to={isCaretaker ? `/bills/preview?month=${month}` : `/collection?month=${month}`}
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  {t('সব দেখুন', 'See all')}
+                </Link>
+              </div>
+              <div className="divide-y divide-border">
+                {dashboard.dueList.slice(0, 5).map((row) => {
+                  const bill = billByTenant.get(row.tenantId)
+                  const overdue =
+                    bill?.lines.some(
+                      (line) => line.kind === 'prev_due' && line.amount > 0,
+                    ) ?? false
+                  return (
+                    <div
+                      key={row.tenantId}
+                      className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-soft/50"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-soft text-xs font-bold text-ink-muted">
+                        {fmt.digits(row.roomNumber)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink">
+                          {row.tenantName}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          {`${t('রুম', 'Room')} ${fmt.digits(row.roomNumber)}`}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p
+                          className={cn(
+                            'text-sm font-bold',
+                            overdue ? 'text-danger' : 'text-ink',
+                          )}
+                        >
+                          {fmt.taka(row.amount)}
+                        </p>
+                        <StatusChip
+                          className="mt-0.5"
+                          variant={overdue ? 'overdue' : 'due'}
+                        />
+                      </div>
+                      {!isCaretaker ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPayAmount(String(row.amount))
+                            setPayMethod('নগদ')
+                            setPayNote('')
+                            setPayError(null)
+                            const bill = billByTenant.get(row.tenantId)
+                            setPayFor({
+                              billId: bill?.id ?? '',
+                              roomNumber: row.roomNumber,
+                              tenantName: row.tenantName,
+                              due: row.amount,
+                            })
+                          }}
+                          className={ICON_BUTTON_CLASS}
+                          aria-label={t(
+                            `${row.tenantName} থেকে আদায়`,
+                            `Collect from ${row.tenantName}`,
+                          )}
+                        >
+                          <CashIcon />
+                          {t('আদায়', 'Collect')}
+                        </button>
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-card border border-success/30 bg-success-tint/40 p-5 text-center">
+              <p className="text-sm font-semibold text-success">
+                {t('এই মাসের সব বিল পরিশোধিত!', 'All bills for this month are settled!')}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                {`${t('মোট আদায় হয়েছে', 'Total collected')} ${fmt.taka(paidTotal)}`}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <section
+          className="overflow-hidden rounded-card border border-border bg-surface-raised lg:col-span-5"
+          aria-label={t('এই মাসের কাজ', 'This month’s work')}
+        >
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-ink">
+              {t('এই মাসের কাজ', 'This month’s work')}
+            </h2>
+          </div>
+          <div className="divide-y divide-border">
+            {steps.map((step, index) => {
+              const isCurrent = index === currentStep
+              let stateLine = t('এখনো হয়নি', 'Not yet')
+              if (step.readyPrint) {
+                stateLine = t('প্রিন্ট করুন', 'Print slips')
+              } else if (step.done) {
+                stateLine = t('হয়ে গেছে', 'Done')
+              } else if (isCurrent) {
+                stateLine = t('এবার করুন', 'Do this now')
+              }
+              return (
+                <StepRow
+                  key={step.key}
+                  to={step.to}
+                  step={fmt.digits(index + 1)}
+                  title={step.title}
+                  stateLine={stateLine}
+                  done={step.done}
+                  current={isCurrent}
+                />
               )
             })}
           </div>
         </section>
-      ) : null}
-
-      {/* this month's four steps — one ordered list, next step marked */}
-      <section
-        className="mt-3 rounded-card border border-border bg-surface-raised p-4"
-        aria-label={t('এই মাসের কাজ', 'This month’s work')}
-      >
-        <h2 className="text-base font-semibold text-ink">
-          {t('এই মাসের কাজ', 'This month’s work')}
-        </h2>
-        <div className="mt-2 divide-y divide-border">
-          {steps.map((step, index) => {
-            const isCurrent = index === currentStep
-            let stateLine = t('এখনো হয়নি', 'Not yet')
-            if (step.readyPrint) {
-              stateLine = t('প্রিন্ট করুন', 'Print slips')
-            } else if (step.done) {
-              stateLine = t('হয়ে গেছে', 'Done')
-            } else if (isCurrent) {
-              stateLine = t('এবার করুন', 'Do this now')
-            }
-            return (
-              <StepRow
-                key={step.key}
-                to={step.to}
-                step={fmt.digits(index + 1)}
-                title={step.title}
-                stateLine={stateLine}
-                done={step.done}
-                current={isCurrent}
-              />
-            )
-          })}
-        </div>
       </section>
     </>
   )
