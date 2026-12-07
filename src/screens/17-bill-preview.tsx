@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
-import Button from '../components/Button';
+import Button, { buttonClass } from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import PageHeader from '../components/PageHeader';
@@ -314,7 +314,10 @@ export default function BillPreview() {
         {bills.length > 0 ? (
           <Link
             to={`/bills/print?month=${month}`}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-button bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            className={buttonClass({
+              variant: 'primary',
+              className: 'h-10 px-4 py-0 text-sm',
+            })}
           >
             <PrintIcon />
             {t('প্রিন্ট করুন', 'Print')}
@@ -506,14 +509,22 @@ export default function BillPreview() {
             <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
               <Link
                 to={`/bills/print?month=${month}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active md:flex-1"
+                className={buttonClass({
+                  variant: 'primary',
+                  fullWidth: true,
+                  className: 'md:flex-1',
+                })}
               >
                 <PrintIcon />
                 {t('প্রিন্ট করুন', 'Print')}
               </Link>
               <Link
                 to={`/bills/adjustments?month=${month}`}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active md:flex-1"
+                className={buttonClass({
+                  variant: 'secondary',
+                  fullWidth: true,
+                  className: 'md:flex-1',
+                })}
               >
                 <PlusIcon />
                 {t('অ্যাডজাস্টমেন্ট', 'Adjustment')}

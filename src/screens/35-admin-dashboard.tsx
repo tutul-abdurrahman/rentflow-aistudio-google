@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRepository } from '../app/repository';
-import Button from '../components/Button';
+import Button, { buttonClass } from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import Input from '../components/Input';
@@ -381,7 +381,7 @@ export default function AdminDashboard() {
           </p>
           <Link
             to="/"
-            className="mt-5 inline-flex w-full items-center justify-center rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+            className={buttonClass({ variant: 'primary', fullWidth: true, className: 'mt-5' })}
           >
             {t('অ্যাপে ফিরে যান', 'Back to app')}
           </Link>
@@ -421,11 +421,11 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-dvh bg-surface">
-      <header className="border-b border-border bg-surface-raised">
+    <div className="min-h-dvh">
+      <header className="border-b border-white/10 bg-[#12202A] text-white">
         <div className="mx-auto flex max-w-[80rem] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_4px_12px_rgba(13,122,109,0.45)]">
               <svg
                 width="20"
                 height="20"
@@ -441,10 +441,10 @@ export default function AdminDashboard() {
               </svg>
             </span>
             <div>
-              <h1 className="text-lg font-bold text-ink">
+              <h1 className="text-lg font-bold tracking-tight text-white">
                 {t('RentFlow সুপার অ্যাডমিন', 'RentFlow Admin')}
               </h1>
-              <p className="text-xs text-ink-muted">
+              <p className="text-xs text-slate-400">
                 {t(
                   'প্রপার্টি অনুমোদন, প্ল্যান ও প্ল্যাটফর্ম অডিট',
                   'Property approvals, governance & platform audit',
@@ -457,7 +457,7 @@ export default function AdminDashboard() {
             {hasProperties ? (
               <Link
                 to="/"
-                className="inline-flex items-center rounded-button border border-secondary px-3.5 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-secondary-hover"
+                className="inline-flex items-center rounded-button border border-white/20 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/12"
               >
                 {t('অ্যাপে ফিরুন', 'Back to App')}
               </Link>
@@ -465,7 +465,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
-              className="inline-flex items-center rounded-button border border-border bg-surface-soft px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-border/40"
+              className="inline-flex items-center rounded-button border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/12 hover:text-white"
             >
               {lang === 'bn' ? 'English' : t('বাংলা', 'বাংলা')}
             </button>
@@ -473,7 +473,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => void handleSignOut()}
               disabled={signingOut}
-              className="inline-flex items-center rounded-button border border-danger px-3 py-2 text-xs font-semibold text-danger transition-colors hover:bg-danger-tint disabled:opacity-50"
+              className="inline-flex items-center rounded-button border border-red-400/35 bg-red-500/15 px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/25 disabled:opacity-50"
             >
               {t('লগ আউট', 'Log out')}
             </button>
@@ -510,10 +510,10 @@ export default function AdminDashboard() {
                 aria-selected={active}
                 onClick={() => setTab(item.key)}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-pill px-4 py-2 text-sm font-semibold transition-colors',
+                  'inline-flex items-center gap-2 rounded-pill px-4 py-2 text-sm font-semibold transition-all',
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'border border-border bg-surface-raised text-ink-muted hover:bg-surface-soft hover:text-ink',
+                    ? 'border border-[#095E54] bg-gradient-to-b from-[#118B7C] to-[#0B6A5F] text-white shadow-[0_2px_8px_-2px_rgba(13,122,109,0.45)]'
+                    : 'border border-border bg-surface-raised text-ink-muted hover:border-border-strong hover:bg-surface-soft hover:text-ink',
                 )}
               >
                 <span>{item.label}</span>

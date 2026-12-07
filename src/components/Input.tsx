@@ -23,7 +23,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 const FIELD =
-  'w-full rounded-input border bg-surface-raised py-3 text-md text-ink transition-colors placeholder:text-ink-faint';
+  'w-full rounded-input border bg-surface-raised py-3 text-md text-ink shadow-[0_1px_2px_rgba(18,32,42,0.03)] transition-colors hover:border-border-strong placeholder:text-ink-faint';
 
 export default function Input({
   label,

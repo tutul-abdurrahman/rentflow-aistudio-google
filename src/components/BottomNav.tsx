@@ -140,7 +140,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[28rem] border-t border-border bg-surface-raised px-1.5 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-[48rem] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[28rem] border-t border-border bg-surface-raised/95 px-1.5 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-md md:max-w-[48rem] lg:hidden"
       aria-label={t('প্রধান নেভিগেশন', 'Main navigation')}
     >
       <div className={tabs.length === 4 ? 'grid grid-cols-4' : 'grid grid-cols-5'}>

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import { buttonClass } from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import { ChevronRightIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/Icons';
 import PageHeader from '../components/PageHeader';
@@ -59,9 +60,9 @@ function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?
   return (
     <Link
       to={`/tenants/${tenant.id}`}
-      className="flex items-center gap-3 rounded-card border border-border bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
+      className="flex items-center gap-3 rounded-card border border-border bg-surface-raised p-4 transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-tint to-[#CBEAE5] text-sm font-bold text-primary ring-1 ring-primary/15">
         {initials(tenant.name)}
       </span>
       <div className="min-w-0 flex-1">
@@ -90,7 +91,7 @@ function VacantCard({ room }: { room: Room }) {
   return (
     <Link
       to={`/tenants/add?roomId=${encodeURIComponent(room.id)}`}
-      className="flex items-center gap-3 rounded-card border border-dashed border-border-strong bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
+      className="flex items-center gap-3 rounded-card border border-dashed border-border-strong bg-surface-raised p-4 transition-all hover:border-primary/45 hover:bg-primary-tint/20"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-bold text-ink-faint">
         {fmt.digits(room.number)}
@@ -121,9 +122,9 @@ function SkeletonCard() {
 }
 
 const CHIP_BASE =
-  'inline-flex items-center gap-1 rounded-pill border px-3.5 py-1.5 text-sm transition-colors';
-const CHIP_IDLE = 'border-border bg-surface-raised font-medium text-ink-muted hover:bg-surface-soft';
-const CHIP_ACTIVE = 'border-primary bg-primary-tint font-semibold text-ink';
+  'inline-flex items-center gap-1 rounded-pill border px-3.5 py-1.5 text-sm transition-all';
+const CHIP_IDLE = 'border-border bg-surface-raised font-medium text-ink-muted hover:border-border-strong hover:bg-surface-soft hover:text-ink';
+const CHIP_ACTIVE = 'border-[#095E54] bg-gradient-to-b from-[#118B7C] to-[#0B6A5F] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(13,122,109,0.45)]';
 
 export default function TenantList() {
   const repository = useRepository();
@@ -176,7 +177,10 @@ export default function TenantList() {
         action={
           <Link
             to="/tenants/add"
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            className={buttonClass({
+              variant: 'primary',
+              className: 'shrink-0 px-4 py-2.5 text-sm',
+            })}
           >
             <PlusIcon size={16} />
             {t('নতুন', 'New')}
@@ -193,7 +197,7 @@ export default function TenantList() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('নাম বা রুম খুঁজুন…', 'Search by name or room…')}
             aria-label={t('রেন্টি খুঁজুন', 'Search tenants')}
-            className="w-full rounded-input border border-border bg-surface-raised py-3 pl-11 pr-4 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+            className="w-full rounded-input border border-border bg-surface-raised py-3 pl-11 pr-4 text-md text-ink shadow-[0_1px_2px_rgba(18,32,42,0.03)] transition-colors hover:border-border-strong placeholder:text-ink-faint focus:border-border-focus"
           />
         </div>
 
@@ -260,7 +264,7 @@ export default function TenantList() {
           action={
             <Link
               to="/tenants/add"
-              className="mt-5 inline-flex items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+              className={buttonClass({ variant: 'primary', className: 'mt-5' })}
             >
               <PlusIcon size={18} />
               {t('প্রথম রেন্টি যোগ করুন', 'Add the first tenant')}

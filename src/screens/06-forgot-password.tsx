@@ -70,10 +70,10 @@ function BrandLockup() {
 
   return (
     <div className="flex flex-col items-center text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary">
+      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_8px_20px_-4px_rgba(13,122,109,0.48)]">
         <svg
-          width="22"
-          height="22"
+          width="24"
+          height="24"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

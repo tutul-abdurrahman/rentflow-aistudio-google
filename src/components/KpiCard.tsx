@@ -46,8 +46,8 @@ export default function KpiCard({
         className,
       )}
     >
-      <p className="text-sm text-ink-faint">{label}</p>
-      <p className="mt-2 text-2xl font-bold text-ink">{value}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{label}</p>
+      <p className="mt-1.5 text-2xl font-bold tabular-nums text-ink">{value}</p>
       {trend ? (
         <p
           className={cn(

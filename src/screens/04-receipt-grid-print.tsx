@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import { buttonClass } from '../components/Button';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { adjustmentTypeLabel, extraChargeLabel } from '../lib/i18n/common';
 import { pick, useI18n, type Lang } from '../lib/i18n';
@@ -482,7 +483,10 @@ export default function ReceiptGridPrint() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            className={buttonClass({
+              variant: 'primary',
+              className: 'shrink-0 px-4 py-2.5 text-sm',
+            })}
           >
             <PrintIcon />
             {t('প্রিন্ট', 'Print')}

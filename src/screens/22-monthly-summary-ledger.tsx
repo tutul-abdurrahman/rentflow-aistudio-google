@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useRepository } from '../app/repository'
+import { buttonClass } from '../components/Button'
 import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
@@ -25,7 +26,7 @@ import type { MonthlyLedgerRow, Property, Room } from '../lib/types'
 const TH_CLASS =
   'border-b-2 border-border-strong bg-surface-soft px-3 py-2.5 text-xs font-semibold whitespace-nowrap'
 const TD_CLASS =
-  'border-b border-border px-3 py-2.5 text-right whitespace-nowrap'
+  'border-b border-border px-3 py-2.5 text-right tabular-nums whitespace-nowrap'
 
 /**
  * Every bill status the chip can show. `BillStatus` (src/lib/types.ts) is
@@ -353,7 +354,10 @@ export default function MonthlySummaryLedger() {
             type="button"
             onClick={exportCsv}
             disabled={loading || visibleRows.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 rounded-button border border-secondary bg-surface-raised px-3.5 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover disabled:opacity-50"
+            className={buttonClass({
+              variant: 'secondary',
+              className: 'px-3.5 py-2.5 text-sm',
+            })}
           >
             <DownloadIcon />
             {t('CSV ডাউনলোড', 'Export CSV')}
@@ -362,7 +366,10 @@ export default function MonthlySummaryLedger() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            className={buttonClass({
+              variant: 'primary',
+              className: 'px-4 py-2.5 text-sm',
+            })}
           >
             <PrinterIcon />
             {t('প্রিন্ট', 'Print')}
@@ -397,22 +404,26 @@ export default function MonthlySummaryLedger() {
             : t('লেজারের সারসংক্ষেপ', 'ledger summary')
         }
       >
+        <div
+          className="h-1 w-full bg-gradient-to-r from-[#149A89] to-[#0B6A5F]"
+          aria-hidden="true"
+        />
         <div className="grid grid-cols-3 divide-x divide-border">
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
+            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-ink sm:text-xl">
               {loading ? '—' : fmt.taka(totals.total)}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('আদায়', 'Collected')}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-success sm:text-xl">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('আদায়', 'Collected')}</p>
+            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-success sm:text-xl">
               {loading ? '—' : fmt.taka(totals.paid)}
             </p>
           </div>
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-warning sm:text-xl">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
+            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-warning sm:text-xl">
               {loading ? '—' : fmt.taka(dueTotal)}
             </p>
           </div>
@@ -489,7 +500,7 @@ export default function MonthlySummaryLedger() {
                 <th className={`${TH_CLASS} text-right text-ink`}>
                   {t('পরিশোধিত', 'Paid')}
                 </th>
-                <th className={`${TH_CLASS} text-ink-muted`}>{t('অবস্থা', 'Status')}</th>
+                <th className={`${TH_CLASS} text-right text-ink-muted`}>{t('অবস্থা', 'Status')}</th>
               </tr>
             </thead>
 
@@ -527,7 +538,10 @@ export default function MonthlySummaryLedger() {
                 </tr>
               ) : (
                 visibleRows.map((row) => (
-                  <tr key={row.paperRef || row.roomNumber}>
+                  <tr
+                    key={row.paperRef || row.roomNumber}
+                    className="transition-colors hover:bg-primary-tint/20"
+                  >
                     <td className="sticky left-0 z-10 border-b border-border bg-surface-raised px-3 py-2.5 whitespace-nowrap">
                       <span className="block text-sm font-bold text-ink">
                         {fmt.digits(row.roomNumber)}

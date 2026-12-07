@@ -11,9 +11,9 @@ import { useI18n } from '../lib/i18n';
  * so the DOM keeps the same element the design uses.
  */
 const PANEL_CLASS =
-  'fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[28rem] rounded-t-(--radius-card) bg-(--color-surface-raised) px-6 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-(--shadow-overlay) md:inset-0 md:my-auto md:h-fit md:max-h-[90vh] md:overflow-y-auto md:rounded-(--radius-card) md:pb-6';
+  'fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[28rem] rounded-t-(--radius-card) border-t border-border/80 bg-(--color-surface-raised) px-6 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-(--shadow-overlay) md:inset-0 md:my-auto md:h-fit md:max-h-[90vh] md:overflow-y-auto md:rounded-(--radius-card) md:border md:border-border md:pb-6';
 
-const SCRIM_CLASS = 'fixed inset-0 z-40 bg-(--color-ink)/50';
+const SCRIM_CLASS = 'fixed inset-0 z-40 bg-(--color-ink)/50 backdrop-blur-[2px]';
 
 export interface SheetProps {
   open: boolean;

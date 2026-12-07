@@ -169,47 +169,47 @@ export default function Sidebar({
 
   return (
     <aside
-      className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-border bg-surface-raised lg:flex"
+      className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-white/10 bg-[#12202A] text-white lg:flex"
       aria-label={t('সাইডবার', 'Sidebar')}
     >
-      <div className="flex items-center gap-3 border-b border-border px-5 py-5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-          <StrokeIcon size={22}>
+      <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_4px_12px_rgba(13,122,109,0.45)]">
+          <StrokeIcon size={20}>
             <path d="M3 10.5 12 3l9 7.5" />
             <path d="M5 9.5V21h14V9.5" />
           </StrokeIcon>
         </span>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold tracking-tight text-ink">RentFlow</p>
-          <p className="truncate text-xs text-ink-faint">
+          <p className="truncate text-base font-bold tracking-tight text-white">RentFlow</p>
+          <p className="truncate text-xs text-slate-400">
             {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
           </p>
         </div>
       </div>
 
       {/* Property Switcher */}
-      <div className="border-b border-border px-3 py-3">
+      <div className="border-b border-white/10 px-3 py-3">
         {loading ? (
-          <div className="skeleton h-12 w-full rounded-md" aria-hidden="true" />
+          <div className="h-12 w-full animate-pulse rounded-lg bg-white/10" aria-hidden="true" />
         ) : (
           <div className="relative">
             <button
               type="button"
               onClick={() => setSwitcherOpen((v) => !v)}
               aria-expanded={switcherOpen}
-              className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-surface-soft px-3 py-2 text-left transition-colors hover:border-border-strong"
+              className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-2.5 text-left transition-colors hover:border-white/25 hover:bg-white/[0.1]"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-ink">
+                <p className="truncate text-xs font-semibold text-white">
                   {currentName}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
+                <p className="mt-0.5 text-[11px] font-medium text-emerald-300/90">
                   {roleLabel(currentRole, t)}
                 </p>
               </div>
               <svg
                 className={cn(
-                  'shrink-0 text-ink-faint transition-transform',
+                  'shrink-0 text-slate-400 transition-transform',
                   switcherOpen && 'rotate-180',
                 )}
                 width="16"
@@ -227,7 +227,7 @@ export default function Sidebar({
             </button>
 
             {switcherOpen ? (
-              <div className="mt-1.5 rounded-md border border-border bg-surface-raised p-1.5 shadow-pop">
+              <div className="mt-1.5 rounded-lg border border-white/12 bg-[#1A2D3B] p-1.5 shadow-pop">
                 <div className="max-h-48 space-y-0.5 overflow-y-auto">
                   {properties.map((prop) => {
                     const selected = activeProperty?.id === prop.id;
@@ -240,10 +240,10 @@ export default function Sidebar({
                           if (!selected) onSwitchProperty?.(prop.id);
                         }}
                         className={cn(
-                          'flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs transition-colors',
+                          'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
                           selected
-                            ? 'bg-primary-tint font-semibold text-primary'
-                            : 'text-ink hover:bg-surface-soft',
+                            ? 'bg-[#0D7A6D] font-semibold text-white'
+                            : 'text-slate-200 hover:bg-white/10',
                         )}
                       >
                         <span
@@ -254,7 +254,7 @@ export default function Sidebar({
                           aria-hidden="true"
                         />
                         <span className="min-w-0 flex-1 truncate">{prop.name}</span>
-                        <span className="shrink-0 text-[10px] text-ink-faint">
+                        <span className={cn('shrink-0 text-[10px]', selected ? 'text-white/80' : 'text-slate-400')}>
                           {roleLabel(prop.role, t)}
                         </span>
                       </button>
@@ -264,7 +264,7 @@ export default function Sidebar({
                 <Link
                   to="/properties/new"
                   onClick={() => setSwitcherOpen(false)}
-                  className="mt-1 flex items-center gap-1.5 border-t border-border px-2.5 pt-2 pb-1 text-xs font-semibold text-primary hover:text-primary-hover"
+                  className="mt-1 flex items-center gap-1.5 border-t border-white/10 px-2.5 pt-2 pb-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200"
                 >
                   <span>{t('+ নতুন প্রপার্টি', '+ Add property')}</span>
                 </Link>
@@ -274,7 +274,7 @@ export default function Sidebar({
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3.5">
         {visibleItems.map((item) => {
           const active = item.isActive(pathname);
           return (
@@ -282,10 +282,10 @@ export default function Sidebar({
               key={item.to}
               to={item.to}
               className={cn(
-                'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm',
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all',
                 active
-                  ? 'bg-primary-tint font-semibold text-primary'
-                  : 'text-ink-muted transition-colors hover:bg-surface-soft',
+                  ? 'bg-gradient-to-r from-[#118B7C] to-[#0D7A6D] font-semibold text-white shadow-[0_4px_12px_-2px_rgba(13,122,109,0.5)]'
+                  : 'text-slate-300 hover:bg-white/[0.07] hover:text-white',
               )}
               aria-current={active ? 'page' : undefined}
             >
@@ -298,7 +298,7 @@ export default function Sidebar({
         {isAdmin ? (
           <Link
             to="/admin"
-            className="mt-3 flex items-center gap-3 rounded-md border border-primary/30 bg-primary-tint/50 px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-tint"
+            className="mt-3 flex items-center gap-3 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-400/20"
           >
             <StrokeIcon>
               <path d="M12 2 3 7v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V7l-9-5z" />
@@ -308,23 +308,23 @@ export default function Sidebar({
         ) : null}
       </nav>
 
-      <div className="border-t border-border px-5 py-4">
+      <div className="border-t border-white/10 px-5 py-4">
         {loading ? (
           <div className="flex items-center gap-3" aria-hidden="true">
-            <span className="skeleton h-10 w-10 shrink-0 rounded-full" />
+            <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-white/10" />
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="skeleton h-3.5 w-24" />
-              <div className="skeleton h-3 w-32" />
+              <div className="h-3.5 w-24 animate-pulse rounded bg-white/10" />
+              <div className="h-3 w-32 animate-pulse rounded bg-white/10" />
             </div>
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-semibold text-primary">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/12 text-sm font-bold text-emerald-300 ring-1 ring-white/15">
               {ownerName ? ownerName.charAt(0) : '—'}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink">{ownerName || '—'}</p>
-              <p className="truncate text-xs text-ink-faint">{currentName}</p>
+              <p className="truncate text-sm font-semibold text-white">{ownerName || '—'}</p>
+              <p className="truncate text-xs text-slate-400">{currentName}</p>
             </div>
           </div>
         )}

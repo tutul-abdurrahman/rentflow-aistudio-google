@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useRepository } from '../app/repository'
-import Button from '../components/Button'
+import Button, { buttonClass } from '../components/Button'
 import EmptyState from '../components/EmptyState'
 import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import { CheckIcon, ChevronRightIcon } from '../components/Icons'
@@ -93,7 +93,7 @@ interface DashboardData {
 }
 
 const ICON_BUTTON_CLASS =
-  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-secondary bg-transparent px-3 py-2 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active'
+  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-primary/25 bg-primary-tint/70 px-3 py-2 text-xs font-semibold text-primary transition-all hover:bg-primary hover:text-white active:scale-[0.98]'
 
 /**
  * Payment methods. `value` is what gets persisted in the ledger — it stays
@@ -594,15 +594,14 @@ export default function Dashboard() {
             ) : null}
 
             <div className="mt-5 flex gap-3">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => setPayFor(null)}
-                className="flex-1 rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+                className="flex-1"
               >
                 {t('বাতিল', 'Cancel')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 disabled={payBusy}
                 onClick={async () => {
                   const parsed = Number(payAmount)
@@ -636,10 +635,10 @@ export default function Dashboard() {
                     setPayBusy(false)
                   }
                 }}
-                className="flex-1 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
+                className="flex-1"
               >
                 {t('আদায় নিশ্চিত করুন', 'Confirm collection')}
-              </button>
+              </Button>
             </div>
           </>
         ) : null}
@@ -653,90 +652,91 @@ export default function Dashboard() {
         isCaretaker={isCaretaker}
       />
 
-      {/* Top Bento Row: Collection Hero + Primary Action & Quick Links */}
-      <section className="mt-4 grid gap-3 lg:grid-cols-12 lg:gap-4">
-        <div className="flex flex-col justify-between rounded-card border border-border border-t-4 border-t-primary bg-surface-raised p-4 sm:p-5 lg:col-span-7">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+      {/* Top Bento Row: Signature Emerald-Slate Hero + Primary Action & Quick Shortcuts */}
+      <section className="mt-4 grid gap-4 lg:grid-cols-12">
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-card bg-gradient-to-br from-[#122633] via-[#133840] to-[#0D6258] p-5 text-white shadow-[0_12px_28px_-10px_rgba(13,98,88,0.45)] lg:col-span-7">
+          <div
+            className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/[0.06]"
+            aria-hidden="true"
+          />
+          <div className="relative flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-200/80">
                 {t('বাকি (এই মাস)', 'Due (this month)')}
               </p>
-              <p
-                className={cn(
-                  'mt-1 text-3xl font-bold tracking-tight',
-                  openTotal > 0 ? 'text-danger' : 'text-success',
-                )}
-              >
+              <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-white sm:text-display">
                 {fmt.taka(openTotal)}
               </p>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-end gap-1.5">
               <span
                 className={cn(
-                  'rounded-pill px-2.5 py-0.5 text-xs font-semibold',
+                  'rounded-pill px-3 py-0.5 text-xs font-semibold',
                   duesLeft > 0
-                    ? 'bg-danger-tint text-danger'
-                    : 'bg-success-tint text-success',
+                    ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-300/30'
+                    : 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30',
                 )}
               >
                 {duesLeft > 0
                   ? `${fmt.digits(String(duesLeft))} ${t('জনের বাকি', 'tenants due')}`
                   : t('সব আদায় হয়েছে', 'All collected')}
               </span>
-              <span className="text-xs font-medium text-ink-muted">
+              <span className="text-xs font-medium text-emerald-100/80">
                 {`${fmt.digits(String(collectionPct))}% ${t('আদায় সম্পন্ন', 'collected')}`}
               </span>
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="relative mt-4">
             <div
-              className="h-2 w-full overflow-hidden rounded-full bg-surface-soft"
+              className="h-2.5 w-full overflow-hidden rounded-full bg-white/15"
               aria-hidden="true"
             >
               <div
                 className={cn(
                   'h-full rounded-full transition-all duration-300',
-                  collectionPct >= 100 ? 'bg-success' : 'bg-primary',
+                  collectionPct >= 100
+                    ? 'bg-emerald-300'
+                    : 'bg-gradient-to-r from-amber-300 to-emerald-300',
                 )}
                 style={{ width: `${collectionPct}%` }}
               />
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-3">
+          <div className="relative mt-4 grid grid-cols-3 gap-3 border-t border-white/15 pt-3.5">
             <div>
-              <p className="text-xs text-ink-faint">{t('আদায়', 'Collected')}</p>
-              <p className="mt-0.5 text-base font-bold text-success">
+              <p className="text-xs text-emerald-100/75">{t('আদায়', 'Collected')}</p>
+              <p className="mt-0.5 text-base font-bold tabular-nums text-emerald-300 sm:text-lg">
                 {fmt.taka(paidTotal)}
               </p>
             </div>
             <div>
-              <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
-              <p className="mt-0.5 text-base font-bold text-ink">
+              <p className="text-xs text-emerald-100/75">{t('মোট বিল', 'Total billed')}</p>
+              <p className="mt-0.5 text-base font-bold tabular-nums text-white sm:text-lg">
                 {fmt.taka(billedTotal)}
               </p>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-[11px] text-emerald-100/70">
                 {`${fmt.number(bills.length)}${t('টি বিল', ' bills')}`}
               </p>
             </div>
             <div>
-              <p className="text-xs text-ink-faint">{t('রুম অবস্থা', 'Occupancy')}</p>
-              <p className="mt-0.5 text-base font-bold text-ink">
+              <p className="text-xs text-emerald-100/75">{t('রুম অবস্থা', 'Occupancy')}</p>
+              <p className="mt-0.5 text-base font-bold tabular-nums text-white sm:text-lg">
                 {`${fmt.digits(String(occupiedRooms))}/${fmt.digits(String(dashboard.totalRooms))}`}
               </p>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-[11px] text-emerald-100/70">
                 {`${t('খালি:', 'Vacant:')} ${fmt.digits(String(dashboard.vacantRooms))}`}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-3 rounded-card border border-border bg-surface-raised p-4 sm:p-5 lg:col-span-5">
-          <div className="flex flex-col gap-3 rounded-md border border-primary/25 bg-primary-tint/45 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col justify-between gap-3.5 rounded-card border border-border bg-surface-raised p-5 lg:col-span-5">
+          <div className="flex flex-col gap-3 rounded-lg border border-primary/20 border-l-4 border-l-primary bg-primary-tint/55 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-ink">{action.title}</h2>
-              <p className="mt-0.5 text-xs text-ink-muted">{action.caption}</p>
+              <p className="mt-0.5 text-xs font-medium text-ink-muted">{action.caption}</p>
             </div>
             <Button
               onClick={() => navigate(action.target)}
@@ -753,33 +753,33 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-2">
               <Link
                 to={`/bills/meters?month=${month}`}
-                className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                className="flex items-center justify-between rounded-button border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-ink transition-all hover:border-primary/40 hover:bg-primary-tint/40"
               >
                 <span>{t('মিটার এন্ট্রি', 'Meters')}</span>
-                <ChevronRightIcon size={14} className="text-ink-faint" />
+                <ChevronRightIcon size={14} className="text-primary" />
               </Link>
               <Link
                 to={`/bills/preview?month=${month}`}
-                className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                className="flex items-center justify-between rounded-button border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-ink transition-all hover:border-primary/40 hover:bg-primary-tint/40"
               >
                 <span>{t('বিল প্রিভিউ', 'Bill preview')}</span>
-                <ChevronRightIcon size={14} className="text-ink-faint" />
+                <ChevronRightIcon size={14} className="text-primary" />
               </Link>
               {!isCaretaker ? (
                 <Link
                   to={`/bills/adjustments?month=${month}`}
-                  className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                  className="flex items-center justify-between rounded-button border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-ink transition-all hover:border-primary/40 hover:bg-primary-tint/40"
                 >
                   <span>{t('বিল সমন্বয়', 'Adjustments')}</span>
-                  <ChevronRightIcon size={14} className="text-ink-faint" />
+                  <ChevronRightIcon size={14} className="text-primary" />
                 </Link>
               ) : null}
               <Link
                 to={`/summary?month=${month}`}
-                className="flex items-center justify-between rounded-button border border-border bg-surface-soft/50 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                className="flex items-center justify-between rounded-button border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-ink transition-all hover:border-primary/40 hover:bg-primary-tint/40"
               >
                 <span>{t('মাসিক খাতা', 'Ledger')}</span>
-                <ChevronRightIcon size={14} className="text-ink-faint" />
+                <ChevronRightIcon size={14} className="text-primary" />
               </Link>
             </div>
           </div>
@@ -983,7 +983,10 @@ function NotificationSheet({
                     <Link
                       to={`/collection?month=${month}`}
                       onClick={onClose}
-                      className="rounded-button bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                      className={buttonClass({
+                        variant: 'primary',
+                        className: 'px-3 py-1.5 text-xs shadow-none',
+                      })}
                     >
                       {t('আদায়', 'Collect')}
                     </Link>

@@ -522,10 +522,10 @@ export default function CollectionDueList() {
                         disabled={isPaid}
                         onClick={() => openSheet(view)}
                         className={cn(
-                          'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button px-3 py-2 text-sm font-semibold',
+                          'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button px-3.5 py-2 text-xs font-semibold transition-all',
                           isPaid
                             ? 'bg-surface-soft text-ink-faint'
-                            : 'bg-primary text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active',
+                            : 'border border-[#095E54] bg-gradient-to-b from-[#118B7C] to-[#0B6A5F] text-white shadow-[0_2px_0_0_#074C44,0_4px_10px_-3px_rgba(13,122,109,0.35)] hover:-translate-y-px hover:brightness-105 active:translate-y-0 active:shadow-none',
                         )}
                       >
                         {isPaid ? <CheckIcon /> : <BanknoteIcon />}

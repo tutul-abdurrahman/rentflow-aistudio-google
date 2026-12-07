@@ -40,7 +40,7 @@ export default function Select({
         <select
           id={selectId}
           className={cn(
-            'w-full appearance-none rounded-input border bg-surface-raised leading-normal text-ink transition-colors focus:border-border-focus disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-faint',
+            'w-full appearance-none rounded-input border bg-surface-raised leading-normal text-ink shadow-[0_1px_2px_rgba(18,32,42,0.03)] transition-colors hover:border-border-strong focus:border-border-focus disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-faint',
             compact
               ? 'py-2 pl-3.5 pr-9 text-xs font-medium'
               : 'py-3 pl-4 pr-10 text-sm font-medium',

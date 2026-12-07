@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Button from '../components/Button';
+import Button, { buttonClass } from '../components/Button';
 import Input from '../components/Input';
 import { useI18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
@@ -16,10 +16,10 @@ function BrandLockup() {
 
   return (
     <div className="flex flex-col items-center text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary">
+      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_8px_20px_-4px_rgba(13,122,109,0.48)]">
         <svg
-          width="22"
-          height="22"
+          width="24"
+          height="24"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -124,7 +124,7 @@ export default function Login() {
       <div className="mx-auto w-full max-w-md">
         <BrandLockup />
 
-        <div className="mt-8 rounded-card border border-border bg-surface-raised p-5">
+        <div className="mt-8 rounded-card border border-border bg-surface-raised p-6 sm:p-7">
           <h1 className="text-lg font-semibold text-ink">{t('লগ ইন করুন', 'Log in')}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {t('ইমেইল আর পাসওয়ার্ড দিয়ে লগ ইন করুন', 'Log in with your email and password')}
@@ -195,7 +195,7 @@ export default function Login() {
                 ? `/signup?redirect=${encodeURIComponent(redirectParam)}`
                 : '/signup'
             }
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+            className={buttonClass({ variant: 'secondary', fullWidth: true, className: 'mt-5' })}
           >
             {t('নতুন অ্যাকাউন্ট খুলুন', 'Create a new account')}
           </Link>

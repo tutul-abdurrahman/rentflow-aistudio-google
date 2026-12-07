@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useRepository } from '../app/repository'
+import { buttonClass } from '../components/Button'
 import EmptyState from '../components/EmptyState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
@@ -346,7 +347,10 @@ export default function IncomeExpenseList() {
           )}
           <Link
             to="/finance/add"
-            className="inline-flex items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            className={buttonClass({
+              variant: 'primary',
+              className: 'px-4 py-2.5 text-sm',
+            })}
           >
             <PlusIcon />
             {t('নতুন', 'New')}

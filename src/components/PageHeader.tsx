@@ -41,7 +41,7 @@ function BackIcon() {
 }
 
 const BACK_CLASS =
-  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft';
+  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/80 bg-surface-raised/90 text-ink-muted shadow-[0_1px_2px_rgba(18,32,42,0.05)] transition-all hover:border-border-strong hover:bg-surface-raised hover:text-ink';
 
 export default function PageHeader({
   title,
@@ -83,7 +83,7 @@ export default function PageHeader({
           <div className="min-w-0">
             <h1
               className={cn(
-                'text-xl font-bold text-ink',
+                'text-xl font-bold tracking-tight text-ink sm:text-2xl',
                 !hasBack && 'leading-tight',
               )}
             >
