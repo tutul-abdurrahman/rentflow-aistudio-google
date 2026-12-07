@@ -537,38 +537,61 @@ export function createSupabaseRepository(
   let selectedPropertyId: string | null = readStoredActivePropertyId()
   let cachedContext: PropertyContext | null = null
 
+  async function maybeAuthUserId(): Promise<string | null> {
+    const { data, error } = await client.auth.getUser()
+    if (error || !data.user) return null
+    return data.user.id
+  }
+
   async function maybePropertyContext(): Promise<PropertyContext | null> {
     if (cachedContext && (!selectedPropertyId || cachedContext.id === selectedPropertyId)) {
       return cachedContext
     }
 
-    if (selectedPropertyId) {
-      const { data, error } = await client
+    const userId = await maybeAuthUserId()
+    if (!userId) return null
+
+    const [propsRes, memRes] = await Promise.all([
+      client
         .from('properties')
         .select('id, owner_id')
-        .eq('id', selectedPropertyId)
-        .maybeSingle()
-      if (error) throw error
-      if (data) {
-        cachedContext = {
-          id: data.id as string,
-          ownerId: data.owner_id as string,
-        }
+        .order('created_at', { ascending: true }),
+      client
+        .from('property_members')
+        .select('property_id')
+        .eq('user_id', userId)
+        .eq('status', 'active'),
+    ])
+    if (propsRes.error) throw propsRes.error
+    if (memRes.error) throw memRes.error
+
+    const memberPropIds = new Set(
+      ((memRes.data ?? []) as { property_id: string }[]).map((r) => r.property_id),
+    )
+    const myProps = ((propsRes.data ?? []) as { id: string; owner_id: string }[]).filter(
+      (r) => r.owner_id === userId || memberPropIds.has(r.id),
+    )
+
+    if (myProps.length === 0) {
+      if (selectedPropertyId) {
+        selectedPropertyId = null
+        writeStoredActivePropertyId(null)
+      }
+      return null
+    }
+
+    if (selectedPropertyId) {
+      const matched = myProps.find((r) => r.id === selectedPropertyId)
+      if (matched) {
+        cachedContext = { id: matched.id, ownerId: matched.owner_id }
         return cachedContext
       }
       selectedPropertyId = null
       writeStoredActivePropertyId(null)
     }
 
-    const { data, error } = await client
-      .from('properties')
-      .select('id, owner_id')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    if (error) throw error
-    if (!data) return null
-    cachedContext = { id: data.id as string, ownerId: data.owner_id as string }
+    const first = myProps[0]
+    cachedContext = { id: first.id, ownerId: first.owner_id }
     selectedPropertyId = cachedContext.id
     return cachedContext
   }
@@ -660,7 +683,8 @@ export function createSupabaseRepository(
   return {
     // ---- multi-property context & lifecycle ----
     async listMyProperties(): Promise<(Property & { role: PropertyRole })[]> {
-      const userId = await authUserId()
+      const userId = await maybeAuthUserId()
+      if (!userId) return []
       const [propsRes, memRes] = await Promise.all([
         client
           .from('properties')
@@ -687,12 +711,14 @@ export function createSupabaseRepository(
         roleByProp.set(row.property_id, role)
       }
 
-      return ((propsRes.data ?? []) as PropertyRow[]).map((row) => ({
-        ...mapProperty(row),
-        role:
-          roleByProp.get(row.id) ??
-          (row.owner_id === userId ? 'owner' : 'caretaker'),
-      }))
+      return ((propsRes.data ?? []) as PropertyRow[])
+        .filter((row) => roleByProp.has(row.id) || row.owner_id === userId)
+        .map((row) => ({
+          ...mapProperty(row),
+          role:
+            roleByProp.get(row.id) ??
+            (row.owner_id === userId ? 'owner' : 'caretaker'),
+        }))
     },
 
     getActivePropertyId(): string | null {
