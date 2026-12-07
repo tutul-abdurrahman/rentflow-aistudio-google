@@ -5,17 +5,15 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import type { PropertyRole } from '../lib/types';
 import type { ReactNode } from 'react';
 
 /**
  * Screen 29 — সেটিংস হাব (design-output/screens/29-settings-hub.html).
  *
- * One row per destination: বাড়ির তথ্য ও রেট and প্রোফাইল ও ভাষা each merge two
- * former rows that pointed at the same screen (brief 26).
- *
- * The টাকা group is lg:hidden — it carries খাতা and আয়-ব্যয় on a phone now
- * that the ledger has no bottom-nav tab. Logout is a confirm sheet that clears
- * the Supabase session through src/lib/auth.ts.
+ * Includes Team & permissions (/settings/team), Activity log (/settings/audit),
+ * Add property (/properties/new), Finance (/finance, /finance/cashflow), and
+ * Super Admin (/admin) when platform admin.
  */
 
 const GROUP_HEADING =
@@ -76,9 +74,6 @@ export default function SettingsHub() {
   const navigate = useNavigate();
   const { lang, t, fmt } = useI18n();
 
-  // null = still loading → the row keeps its '—' placeholder. Each source loads
-  // on its own: a failing rooms fetch must not blank the rate caption (and the
-  // other way round), which is what a single Promise.all used to do.
   const [roomsSummary, setRoomsSummary] = useState<{
     count: number;
     first: string;
@@ -88,6 +83,8 @@ export default function SettingsHub() {
     electricityRate: number;
     wasteFee: number;
   } | null>(null);
+  const [role, setRole] = useState<PropertyRole | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -102,7 +99,6 @@ export default function SettingsHub() {
           wasteFee: property.wasteFee,
         });
       } catch {
-        // Unknown, not "no value" — leave the '—' placeholder in place.
         if (alive) setRates(null);
       }
     })();
@@ -121,13 +117,26 @@ export default function SettingsHub() {
         if (alive) setRoomsSummary(null);
       }
     })();
+    (async () => {
+      try {
+        const [myRole, admin] = await Promise.all([
+          repo.getMyRole().catch(() => null),
+          repo.isPlatformAdmin().catch(() => false),
+        ]);
+        if (!alive) return;
+        setRole(myRole);
+        setIsAdmin(admin);
+      } catch {
+        // ignore
+      }
+    })();
     return () => {
       alive = false;
     };
   }, [repo]);
 
   /** Owner-entered rate — digits only, so a fractional rate keeps its decimals. */
-  const rateText = (value: number): string => `৳${fmt.digits(String(value))}`;
+  const rateText = (value: number): string => `${t('৳', '৳')}${fmt.digits(String(value))}`;
 
   /** '৩টি রুম' — the Bangla word hugs the digits, English gets a space. */
   const roomCountText = (count: number): string => {
@@ -159,11 +168,13 @@ export default function SettingsHub() {
     }
   };
 
+  const isCaretaker = role === 'caretaker';
+
   return (
     <>
       <PageHeader
         title={t('সেটিংস', 'Settings')}
-        subtitle={t('বাড়ি, রুম ও অ্যাকাউন্ট', 'Property, rooms & account')}
+        subtitle={t('বাড়ি, রুম, টিম ও অ্যাকাউন্ট', 'Property, rooms, team & account')}
       />
 
       <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:items-start">
@@ -199,43 +210,111 @@ export default function SettingsHub() {
                 </svg>
               }
             />
+            <NavRow
+              to="/properties/new"
+              title={t('নতুন প্রপার্টি যোগ করুন', 'Add property')}
+              subtitle={t(
+                'আরেকটি বাড়ি বা ভবন যুক্ত করুন',
+                'Create another property or building',
+              )}
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              }
+            />
           </div>
         </section>
 
-        {/* টাকা — phone/tablet only; desktop sidebar covers it */}
-        <section
-          className="rounded-card border border-border bg-surface-raised lg:hidden"
-          aria-label={t('টাকা', 'Money')}
-        >
-          <h2 className={GROUP_HEADING}>{t('টাকা', 'Money')}</h2>
-          <div className="mt-1 divide-y divide-border">
-            <NavRow
-              to="/summary"
-              title={t('খাতা', 'Ledger')}
-              subtitle={t('মাসিক সারাংশ ও প্রিন্ট', 'Monthly summary and print')}
-              icon={
-                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                  <path d="M3 3v18h18" />
-                  <path d="M8 17v-5" />
-                  <path d="M13 17V7" />
-                  <path d="M18 17v-8" />
-                </svg>
-              }
-            />
-            <NavRow
-              to="/finance"
-              title={t('আয়-ব্যয়', 'Income and expense')}
-              subtitle={t('খরচ, আয় ও ক্যাশফ্লো', 'Expenses, income and cash flow')}
-              icon={
-                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                  <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
-                  <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
-                  <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
-                </svg>
-              }
-            />
-          </div>
-        </section>
+        {/* টিম ও অডিট */}
+        {!isCaretaker ? (
+          <section
+            className="rounded-card border border-border bg-surface-raised"
+            aria-label={t('টিম ও নিরাপত্তা', 'Team and audit')}
+          >
+            <h2 className={GROUP_HEADING}>{t('টিম ও লগ', 'Team & logs')}</h2>
+            <div className="mt-1 divide-y divide-border">
+              <NavRow
+                to="/settings/team"
+                title={t('টিম ও পারমিশন', 'Team & permissions')}
+                subtitle={t(
+                  'ম্যানেজার ও কেয়ারটেকার ইনভাইট ও রোল',
+                  'Invite managers and caretakers, manage roles',
+                )}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                }
+              />
+              <NavRow
+                to="/settings/audit"
+                title={t('কার্যকলাপ লগ', 'Activity log')}
+                subtitle={t(
+                  'বিল, পেমেন্ট ও পরিবর্তনের ইতিহাস',
+                  'History of bills, payments, and changes',
+                )}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M12 8v4l3 3" />
+                    <circle cx="12" cy="12" r="9" />
+                  </svg>
+                }
+              />
+            </div>
+          </section>
+        ) : null}
+
+        {/* টাকা */}
+        {!isCaretaker ? (
+          <section
+            className="rounded-card border border-border bg-surface-raised"
+            aria-label={t('টাকা', 'Money')}
+          >
+            <h2 className={GROUP_HEADING}>{t('টাকা', 'Money')}</h2>
+            <div className="mt-1 divide-y divide-border">
+              <NavRow
+                to="/summary"
+                title={t('খাতা', 'Ledger')}
+                subtitle={t('মাসিক সারাংশ ও প্রিন্ট', 'Monthly summary and print')}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M3 3v18h18" />
+                    <path d="M8 17v-5" />
+                    <path d="M13 17V7" />
+                    <path d="M18 17v-8" />
+                  </svg>
+                }
+              />
+              <NavRow
+                to="/finance"
+                title={t('আয়-ব্যয়', 'Income and expense')}
+                subtitle={t('খরচ, আয় ও রেকর্ড', 'Expenses, income and entries')}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
+                    <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
+                    <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
+                  </svg>
+                }
+              />
+              <NavRow
+                to="/finance/cashflow"
+                title={t('ক্যাশফ্লো', 'Cash flow')}
+                subtitle={t('মাসিক আয় ও ব্যয়ের সারাংশ', 'Monthly income and expense summary')}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M17 7h4v4" />
+                  </svg>
+                }
+              />
+            </div>
+          </section>
+        ) : null}
 
         {/* অ্যাকাউন্ট ও অ্যাপ */}
         <section
@@ -258,10 +337,25 @@ export default function SettingsHub() {
               }
               trailing={
                 <span className="shrink-0 rounded-pill bg-primary-tint px-2.5 py-1 text-xs font-medium text-primary">
-                  {lang === 'bn' ? 'বাংলা' : 'English'}
+                  {lang === 'bn' ? t('বাংলা', 'বাংলা') : 'English'}
                 </span>
               }
             />
+            {isAdmin ? (
+              <NavRow
+                to="/admin"
+                title={t('সুপার অ্যাডমিন', 'Super Admin')}
+                subtitle={t(
+                  'সব প্রপার্টি অনুমোদন ও প্ল্যাটফর্ম নিয়ন্ত্রণ',
+                  'Approve properties & manage platform governance',
+                )}
+                icon={
+                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                    <path d="M12 2 3 7v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V7l-9-5z" />
+                  </svg>
+                }
+              />
+            ) : null}
           </div>
         </section>
       </div>

@@ -3,29 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import { useRepository } from '../app/repository';
-import { useI18n } from '../lib/i18n';
+import { useI18n, type Lang } from '../lib/i18n';
 
 /**
- * 07 — বাড়ি সেটআপ (bare shell). Wizard from 07-onboarding.html:
- * ভাষা → বাড়ির তথ্য → রুম ও রেট. On finish the property is updated and, only
- * for a genuinely new property (no rooms yet), the configured rooms are added.
- * The mid-month rule is shown as property-level info (default day-wise).
+ * 07 — বাড়ি সেটআপ (bare shell). Wizard:
+ * ভাষা → বাড়ির তথ্য → রুম ও রেট.
+ * Brand-new properties are created via `repo.createProperty(...)` (starting
+ * in `pending` approval) and existing ones via `repo.updateProperty(...)`.
  */
 
 type Step = 1 | 2 | 3;
 
-/** Starting rent for rooms created during onboarding (settings can change it). */
-const DEFAULT_ROOM_RENT = 9000;
-
-/**
- * Step titles — both languages live together so the two cannot drift apart.
- * `t()` picks one at render time (see LANGUAGE.md).
- */
-const STEP_TITLES: Record<Step, { bn: string; en: string }> = {
-  1: { bn: 'ভাষা বাছাই', en: 'Choose a language' },
-  2: { bn: 'বাড়ির তথ্য', en: 'Property details' },
-  3: { bn: 'রুম ও রেট', en: 'Rooms and rates' },
-};
+function stepTitle(step: Step, t: (bn: string, en: string) => string): string {
+  if (step === 1) return t('ভাষা বাছাই', 'Choose a language');
+  if (step === 2) return t('বাড়ির তথ্য', 'Property details');
+  return t('রুম ও রেট', 'Rooms and rates');
+}
 
 function BrandLockup() {
   const { t } = useI18n();
@@ -171,24 +164,19 @@ interface LangCardProps {
   label: string;
   sub: string;
   icon: ReactNode;
-  disabled?: boolean;
 }
 
-function LangCard({ selected, onSelect, label, sub, icon, disabled }: LangCardProps) {
+function LangCard({ selected, onSelect, label, sub, icon }: LangCardProps) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-disabled={disabled || undefined}
-      disabled={disabled}
-      onClick={disabled ? undefined : onSelect}
+      onClick={onSelect}
       className={`relative flex flex-col items-center rounded-md border p-4 text-center transition-colors ${
         selected
           ? 'border-primary bg-primary-tint'
-          : disabled
-            ? 'border-border bg-surface-sunken opacity-60'
-            : 'border-border bg-surface-raised hover:bg-surface-soft'
+          : 'border-border bg-surface-raised hover:bg-surface-soft'
       }`}
     >
       <span
@@ -212,6 +200,18 @@ function LangCard({ selected, onSelect, label, sub, icon, disabled }: LangCardPr
   );
 }
 
+function buildRoomNumber(prefix: string, index: number): string {
+  const clean = prefix.trim();
+  if (/^\d+$/.test(clean)) {
+    const start = Number.parseInt(clean, 10);
+    return String(start + index);
+  }
+  if (clean.length > 0) {
+    return `${clean}${index + 1}`;
+  }
+  return String(101 + index);
+}
+
 export default function Onboarding() {
   const repo = useRepository();
   const navigate = useNavigate();
@@ -219,26 +219,27 @@ export default function Onboarding() {
 
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<Step>(1);
+  const [existingPropertyId, setExistingPropertyId] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [propertyError, setPropertyError] = useState(false);
   const [ratesError, setRatesError] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [roomCount, setRoomCount] = useState(6);
+  const [roomPrefix, setRoomPrefix] = useState('101');
+  const [defaultRent, setDefaultRent] = useState('');
+  const [skipRooms, setSkipRooms] = useState(false);
   const [initialRooms, setInitialRooms] = useState(0);
   const [rate, setRate] = useState('');
   const [waste, setWaste] = useState('');
-  const [submeter, setSubmeter] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    // A brand-new owner has no property row yet — listRooms (and friends)
-    // throw PROPERTY_NOT_FOUND. That is the normal first-run state, so
-    // treat it as "nothing saved" instead of failing the screen.
     const tolerant = async <T,>(call: Promise<T>): Promise<T | null> => {
       try {
         return await call;
@@ -248,21 +249,19 @@ export default function Onboarding() {
       }
     };
     (async () => {
-      const [property, rooms] = await Promise.all([
-        repo.getProperty().catch(() => null),
+      const [properties, rooms] = await Promise.all([
+        repo.listMyProperties().catch(() => []),
         tolerant(repo.listRooms()),
       ]);
       if (!active) return;
-      if (property) {
+      const property = properties[0] ?? null;
+      if (property && property.id) {
+        setExistingPropertyId(property.id);
         setName(property.name);
         setAddress(property.address);
         setPhone(property.ownerPhone);
-        // Only fill rates from a SAVED property. A brand-new owner (the
-        // detached, unpersisted default) starts with empty fields — the
-        // rate/waste fee must come from the owner, never a preset.
-        const persisted = Boolean(property.id);
-        setRate(persisted ? String(property.electricityRate) : '');
-        setWaste(persisted ? String(property.wasteFee) : '');
+        setRate(property.electricityRate > 0 ? String(property.electricityRate) : '');
+        setWaste(property.wasteFee >= 0 ? String(property.wasteFee) : '');
       }
       setInitialRooms(rooms?.length ?? 0);
       setRoomCount((rooms?.length ?? 0) > 0 ? (rooms?.length ?? 0) : 6);
@@ -273,18 +272,32 @@ export default function Onboarding() {
     };
   }, [repo]);
 
+  function selectLanguage(next: Lang) {
+    setLang(next);
+    repo.updateProfileLanguage(next).catch(() => {});
+  }
+
   function goNext() {
+    setSubmitError(null);
     if (step === 2) {
       const ok = name.trim().length > 0 && address.trim().length > 0;
       setPropertyError(!ok);
       if (!ok) return;
     }
     if (step === 3) {
-      // Rates are the owner's own numbers — nothing is preset for them.
       const rateValue = Number.parseFloat(rate);
       const wasteValue = Number.parseInt(waste, 10);
-      const ratesOk = rate !== '' && Number.isFinite(rateValue) && rateValue > 0
-        && waste !== '' && Number.isFinite(wasteValue) && wasteValue >= 0;
+      const rentValue = Number.parseFloat(defaultRent);
+      const needsRooms = initialRooms === 0 && !skipRooms;
+      const rentOk = !needsRooms || (defaultRent.trim() !== '' && Number.isFinite(rentValue) && rentValue > 0);
+      const ratesOk =
+        rate !== '' &&
+        Number.isFinite(rateValue) &&
+        rateValue > 0 &&
+        waste !== '' &&
+        Number.isFinite(wasteValue) &&
+        wasteValue >= 0 &&
+        rentOk;
       setRatesError(!ratesOk);
       if (!ratesOk) return;
       void finish();
@@ -300,37 +313,60 @@ export default function Onboarding() {
   async function finish() {
     if (submitting) return;
     setSubmitting(true);
+    setSubmitError(null);
 
-    // A brand-new owner has no property row yet — that means brand-new.
-    let existingRooms: Awaited<ReturnType<typeof repo.listRooms>> = [];
     try {
-      existingRooms = await repo.listRooms();
-    } catch (error) {
-      if (!(error instanceof Error && error.message === 'PROPERTY_NOT_FOUND')) {
-        throw error;
+      const rateNum = Number.parseFloat(rate);
+      const wasteNum = Number.parseInt(waste, 10);
+
+      let savedProperty;
+      if (existingPropertyId) {
+        repo.setActivePropertyId(existingPropertyId);
+        savedProperty = await repo.updateProperty({
+          name: name.trim(),
+          address: address.trim(),
+          ownerPhone: phone.trim(),
+          electricityRate: rateNum,
+          wasteFee: wasteNum,
+          midMonthRule: 'day_wise',
+        });
+      } else {
+        savedProperty = await repo.createProperty({
+          name: name.trim(),
+          address: address.trim(),
+          ownerPhone: phone.trim(),
+          electricityRate: rateNum,
+          wasteFee: wasteNum,
+          midMonthRule: 'day_wise',
+        });
       }
-    }
-    const brandNew = existingRooms.length === 0;
 
-    await repo.updateProperty({
-      name: name.trim(),
-      address: address.trim(),
-      ownerPhone: phone.trim(),
-      electricityRate: Number.parseFloat(rate),
-      wasteFee: Number.parseInt(waste, 10),
-      midMonthRule: 'day_wise',
-    });
-
-    // A genuinely new property gets the rooms the owner configured. The demo
-    // account already has its seeded rooms, so it is left as-is.
-    if (brandNew) {
-      for (let index = 0; index < roomCount; index += 1) {
-        await repo.addRoom({ number: String(102 + index), rent: DEFAULT_ROOM_RENT });
+      if (initialRooms === 0 && !skipRooms) {
+        const rentNum = Number.parseFloat(defaultRent);
+        const prefix = roomPrefix.trim() || '101';
+        for (let index = 0; index < roomCount; index += 1) {
+          await repo.addRoom({
+            number: buildRoomNumber(prefix, index),
+            rent: rentNum,
+          });
+        }
       }
-    }
 
-    setSubmitting(false);
-    navigate('/onboarding/success');
+      setSubmitting(false);
+      if (savedProperty.approvalStatus !== 'approved') {
+        navigate('/pending-approval', { replace: true });
+      } else {
+        navigate('/onboarding/success', { replace: true });
+      }
+    } catch {
+      setSubmitting(false);
+      setSubmitError(
+        t(
+          'সেটআপ সেভ করা যায়নি। আবার চেষ্টা করুন।',
+          'Could not save setup. Please try again.',
+        ),
+      );
+    }
   }
 
   if (loading) {
@@ -349,6 +385,13 @@ export default function Onboarding() {
   }
 
   const stepNumber = fmt.digits(step);
+  const currencyPrefix = t('৳', '৳');
+  const needsRooms = initialRooms === 0 && !skipRooms;
+  const previewFirst = buildRoomNumber(roomPrefix.trim() || '101', 0);
+  const previewLast = buildRoomNumber(
+    roomPrefix.trim() || '101',
+    Math.max(0, roomCount - 1),
+  );
 
   return (
     <main className="flex min-h-dvh flex-col justify-center px-5 py-8">
@@ -362,7 +405,7 @@ export default function Onboarding() {
                 {t('ধাপ', 'Step')} <span>{stepNumber}</span>/{fmt.digits(3)}
               </span>
               <span className="text-xs font-semibold text-ink">
-                {t(STEP_TITLES[step].bn, STEP_TITLES[step].en)}
+                {stepTitle(step, t)}
               </span>
             </div>
             <div className="mt-2 flex gap-1.5">
@@ -381,11 +424,8 @@ export default function Onboarding() {
                 {t('ভাষা বাছাই', 'Choose a language')}
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                {/* The sentence names the language the app will be in, so it
-                    has to follow the selection — a fixed "runs in Bangla"
-                    would be wrong the moment English is chosen. */}
                 {lang === 'bn'
-                  ? t('অ্যাপটি বাংলায় চলে।', 'The app runs in Bangla.')
+                  ? t('অ্যাপটি বাংলায় চলবে।', 'The app runs in Bangla.')
                   : t('অ্যাপটি ইংরেজিতে চলবে।', 'The app will run in English.')}
               </p>
 
@@ -394,18 +434,16 @@ export default function Onboarding() {
                 role="radiogroup"
                 aria-label={t('ভাষা বাছাই', 'Choose a language')}
               >
-                {/* A language picker shows every language in its own script —
-                    the names themselves are never translated. */}
                 <LangCard
                   selected={lang === 'bn'}
-                  onSelect={() => setLang('bn')}
-                  label="বাংলা"
+                  onSelect={() => selectLanguage('bn')}
+                  label={t('বাংলা', 'বাংলা')}
                   sub={t('মাতৃভাষা', 'Native language')}
                   icon={<HomeIcon />}
                 />
                 <LangCard
                   selected={lang === 'en'}
-                  onSelect={() => setLang('en')}
+                  onSelect={() => selectLanguage('en')}
                   label="English"
                   sub={t('ইংরেজি', 'International language')}
                   icon={<GlobeIcon />}
@@ -493,50 +531,14 @@ export default function Onboarding() {
                 )}
               </p>
 
-              <div className="mt-4">
-                <div className="flex items-center justify-between rounded-md border border-border p-4">
-                  <div>
-                    <p className="text-sm font-medium text-ink">
-                      {t('রুম সংখ্যা', 'Number of rooms')}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-faint">
-                      {t('ভাড়া দেওয়ার মোট রুম', 'Total rooms for rent')}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      aria-label={t('রুম সংখ্যা কমান', 'Decrease number of rooms')}
-                      onClick={() =>
-                        setRoomCount((value) => Math.max(1, value - 1))
-                      }
-                      className="flex h-9 w-9 items-center justify-center rounded-md border border-secondary text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
-                    >
-                      <MinusIcon />
-                    </button>
-                    <span className="w-8 text-center text-lg font-bold text-ink">
-                      {fmt.digits(roomCount)}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t('রুম সংখ্যা বাড়ান', 'Increase number of rooms')}
-                      onClick={() =>
-                        setRoomCount((value) => Math.min(20, value + 1))
-                      }
-                      className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
-                    >
-                      <PlusIcon />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="mt-4 space-y-3">
+                <div className="grid grid-cols-2 gap-3">
                   <Input
                     label={t('বিদ্যুৎ রেট (৳/ইউনিট)', 'Electricity rate (৳/unit)')}
                     type="number"
                     inputMode="decimal"
                     step="0.01"
-                    prefix="৳"
+                    prefix={currencyPrefix}
                     value={rate}
                     error={
                       ratesError && rate === ''
@@ -549,7 +551,7 @@ export default function Onboarding() {
                     label={t('ওয়েস্ট ফি (৳/রুম/মাস)', 'Waste fee (৳/room/month)')}
                     type="number"
                     inputMode="numeric"
-                    prefix="৳"
+                    prefix={currencyPrefix}
                     value={waste}
                     error={
                       ratesError && waste === ''
@@ -560,56 +562,106 @@ export default function Onboarding() {
                   />
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-border p-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-ink">
-                        {t('সাব-মিটার আছে', 'Has sub-meter')}
-                      </p>
-                      <span className="shrink-0 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-faint">
-                        {t('শীঘ্রই', 'Coming soon')}
+                {initialRooms === 0 ? (
+                  <>
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border bg-surface-soft px-3.5 py-2.5 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={skipRooms}
+                        onChange={(e) => {
+                          setSkipRooms(e.target.checked);
+                          setRatesError(false);
+                        }}
+                        className="h-4 w-4 accent-primary"
+                      />
+                      <span>
+                        {t('রুম পরে যোগ করব', 'Add rooms later')}
                       </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      {t(
-                        'আলাদা সাব-মিটার শীঘ্রই আসছে — এখন মেইন মিটারের রিডিং দিয়ে ভাগ হবে।',
-                        'Separate sub-meters are coming soon — for now it is split using the main meter reading.',
-                      )}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={submeter}
-                    aria-disabled="true"
-                    disabled
-                    aria-label={t(
-                      'সাব-মিটার আছে কিনা (শীঘ্রই আসছে)',
-                      'Has sub-meter (coming soon)',
-                    )}
-                    onClick={() => setSubmeter((value) => !value)}
-                    className={`relative h-[26px] w-11 shrink-0 rounded-pill opacity-60 transition-colors ${
-                      submeter ? 'bg-primary' : 'bg-border'
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-[22px] w-[22px] rounded-full bg-surface-raised shadow-pop transition-transform ${
-                        submeter ? 'translate-x-[18px]' : 'translate-x-0.5'
-                      }`}
-                      style={{ left: 0 }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
+                    </label>
 
-                <p className="mt-3 text-xs text-ink-faint">
-                  {`${fmt.number(roomCount)}${t('টি রুম', ' rooms')} ${
-                    initialRooms > 0 ? t('আছে', 'already added') : t('যোগ হবে', 'will be added')
-                  } · ${t(
-                    'ভাড়াটে যোগ করার সময় প্রতি রুমের ভাড়া বদলাতে পারবেন।',
-                    'You can change each room’s rent when you add a tenant.',
-                  )}`}
-                </p>
+                    {!skipRooms ? (
+                      <div className="space-y-3 rounded-md border border-border p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-ink">
+                              {t('রুম সংখ্যা', 'Number of rooms')}
+                            </p>
+                            <p className="mt-0.5 text-xs text-ink-faint">
+                              {t('ভাড়া দেওয়ার মোট রুম', 'Total rooms for rent')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              aria-label={t('রুম সংখ্যা কমান', 'Decrease number of rooms')}
+                              onClick={() =>
+                                setRoomCount((value) => Math.max(1, value - 1))
+                              }
+                              className="flex h-9 w-9 items-center justify-center rounded-md border border-secondary text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+                            >
+                              <MinusIcon />
+                            </button>
+                            <span className="w-8 text-center text-lg font-bold text-ink">
+                              {fmt.digits(roomCount)}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={t('রুম সংখ্যা বাড়ান', 'Increase number of rooms')}
+                              onClick={() =>
+                                setRoomCount((value) => Math.min(20, value + 1))
+                              }
+                              className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+                            >
+                              <PlusIcon />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <Input
+                            label={t('রুম নম্বর শুরু / প্রিফিক্স', 'Room prefix / start')}
+                            type="text"
+                            placeholder="101"
+                            value={roomPrefix}
+                            onChange={(e) => setRoomPrefix(e.target.value)}
+                          />
+                          <Input
+                            label={t('প্রতি রুমের মাসিক ভাড়া', 'Default monthly rent')}
+                            type="number"
+                            inputMode="numeric"
+                            prefix={currencyPrefix}
+                            placeholder="9000"
+                            value={defaultRent}
+                            error={
+                              ratesError && needsRooms && defaultRent.trim() === ''
+                                ? t('ভাড়া লিখুন', 'Enter monthly rent')
+                                : undefined
+                            }
+                            onChange={(e) => {
+                              setDefaultRent(e.target.value);
+                              setRatesError(false);
+                            }}
+                          />
+                        </div>
+
+                        <p className="text-xs text-ink-faint">
+                          {`${fmt.number(roomCount)}${t('টি রুম যোগ হবে', ' rooms will be added')} (${fmt.digits(previewFirst)}–${fmt.digits(previewLast)}) · ${t(
+                            'পরে প্রতি রুমের ভাড়া আলাদাভাবে বদলাতে পারবেন।',
+                            'You can edit each room’s rent later.',
+                          )}`}
+                        </p>
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="text-xs text-ink-faint">
+                    {`${fmt.number(initialRooms)}${t('টি রুম আগে থেকেই আছে।', ' rooms already added.')}`}
+                  </p>
+                )}
+
+                {submitError ? (
+                  <p className="text-xs font-medium text-danger">{submitError}</p>
+                ) : null}
               </div>
             </section>
           ) : null}

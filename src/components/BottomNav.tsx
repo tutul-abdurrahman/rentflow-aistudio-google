@@ -4,15 +4,8 @@ import { cn } from '../lib/cn';
 import { useI18n, type I18n } from '../lib/i18n';
 
 /**
- * RentFlow bottom navigation — port of design-output/components/bottom-nav.html.
- * Order: হোম · বিল · রেন্টি · আরও — four equal tabs (brief 26). Visible below lg
- * only, centered at max-w-md (md:max-w-3xl so it matches the tablet column).
- * হোম used to be the raised 56px middle circle of a five-tab bar; with four
- * tabs there is no middle, so every tab renders at the same size.
- *
- * Labels are translated at render time — both languages live at the call site.
- * The English wording is identical to the desktop sidebar for the same
- * destination (Home · Bills · Tenants · Ledger · Settings) — see Sidebar.tsx.
+ * RentFlow bottom navigation — 5-tab mobile bar (হোম · বিল · রেন্টি · খাতা · আরও).
+ * Visible below lg only, centered at max-w-md (md:max-w-3xl so it matches the tablet column).
  */
 export type BottomNavVariant = 'default' | 'no-bills' | 'no-more';
 
@@ -24,7 +17,7 @@ export interface BottomNavProps {
   variant?: BottomNavVariant;
 }
 
-type TabKey = 'bills' | 'tenants' | 'home' | 'more';
+type TabKey = 'home' | 'bills' | 'tenants' | 'ledger' | 'more';
 
 interface Tab {
   key: TabKey;
@@ -34,7 +27,7 @@ interface Tab {
   icon: ReactNode;
 }
 
-function StrokeIcon({ size = 24, children }: { size?: number; children: ReactNode }) {
+function StrokeIcon({ size = 22, children }: { size?: number; children: ReactNode }) {
   return (
     <svg
       width={size}
@@ -67,8 +60,6 @@ const TABS: Tab[] = [
   {
     key: 'bills',
     label: (t) => t('বিল', 'Bills'),
-    // The month starts at the meter entry, and the desktop sidebar already
-    // points here — both navs must open the same screen.
     to: '/bills/meters',
     icon: (
       <StrokeIcon>
@@ -91,6 +82,19 @@ const TABS: Tab[] = [
     ),
   },
   {
+    key: 'ledger',
+    label: (t) => t('খাতা', 'Ledger'),
+    to: '/summary',
+    icon: (
+      <StrokeIcon>
+        <path d="M3 3v18h18" />
+        <path d="M8 17v-5" />
+        <path d="M13 17V7" />
+        <path d="M18 17v-8" />
+      </StrokeIcon>
+    ),
+  },
+  {
     key: 'more',
     label: (t) => t('আরও', 'Settings'),
     to: '/more',
@@ -104,21 +108,15 @@ const TABS: Tab[] = [
   },
 ];
 
-/**
- * Which tab is the current page for. Every app route must highlight exactly
- * one tab or none — `/collection` and `/summary` belong to বিল, which is where
- * the owner reaches them from.
- */
 function activeKey(pathname: string): TabKey | null {
   if (pathname === '/') return 'home';
-  if (
-    pathname.startsWith('/bills') ||
-    pathname.startsWith('/collection') ||
-    pathname.startsWith('/summary')
-  ) {
+  if (pathname.startsWith('/bills') || pathname.startsWith('/collection')) {
     return 'bills';
   }
   if (pathname.startsWith('/tenants')) return 'tenants';
+  if (pathname.startsWith('/summary') || pathname.startsWith('/finance')) {
+    return 'ledger';
+  }
   if (
     pathname === '/more' ||
     pathname === '/profile' ||
@@ -142,7 +140,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[28rem] border-t border-border bg-surface-raised px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-[48rem] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[28rem] border-t border-border bg-surface-raised px-1.5 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:max-w-[48rem] lg:hidden"
       aria-label={t('প্রধান নেভিগেশন', 'Main navigation')}
     >
       <div className={tabs.length === 4 ? 'grid grid-cols-4' : 'grid grid-cols-5'}>
@@ -165,7 +163,7 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
             >
               <span
                 className={cn(
-                  'flex h-9 w-14 items-center justify-center rounded-pill',
+                  'flex h-8 w-12 items-center justify-center rounded-pill',
                   isCurrent ? 'bg-primary-tint' : 'bg-transparent',
                 )}
               >
