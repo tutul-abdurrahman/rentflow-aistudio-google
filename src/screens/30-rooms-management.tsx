@@ -5,17 +5,16 @@ import EmptyState from '../components/EmptyState';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import Input from '../components/Input';
 import Sheet from '../components/Sheet';
+import { TrashIcon } from '../components/Icons';
 import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { Room, Tenant } from '../lib/types';
+import type { Property, Room, Tenant } from '../lib/types';
 
 /**
  * Screen 30 — রুম ব্যবস্থাপনা (design-output/screens/30-rooms-management.html).
  *
- * listRooms / addRoom / updateRoom only. Room vacancy is NOT a bare toggle:
- * status follows the tenant flow (add tenant → occupied, move-out → vacant).
- * The canvas's vacant-room delete control is absent — the repository contract
- * exposes no deleteRoom, so it would be a dead control.
+ * listRooms / addRoom / updateRoom / deleteRoom. Room vacancy is NOT a bare
+ * toggle: status follows the tenant flow (add tenant → occupied, move-out → vacant).
  */
 
 const GRID = 'mt-4 grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-3 md:gap-4 xl:grid-cols-4';
@@ -75,9 +74,13 @@ export default function RoomsManagement() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [property, setProperty] = useState<Property | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [sheet, setSheet] = useState<SheetMode | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [roomNumber, setRoomNumber] = useState('');
   const [rent, setRent] = useState('');
   const [numberError, setNumberError] = useState<string | undefined>();
@@ -88,10 +91,12 @@ export default function RoomsManagement() {
   const [saveError, setSaveError] = useState<string | undefined>();
 
   const load = async () => {
-    const [roomRows, activeTenants] = await Promise.all([
+    const [prop, roomRows, activeTenants] = await Promise.all([
+      repo.getProperty(),
       repo.listRooms(),
       repo.listTenants('active'),
     ]);
+    setProperty(prop);
     setRooms(roomRows);
     setTenants(activeTenants);
     setLoading(false);
@@ -102,11 +107,13 @@ export default function RoomsManagement() {
     setLoadError(false);
     setLoading(true);
     (async () => {
-      const [roomRows, activeTenants] = await Promise.all([
+      const [prop, roomRows, activeTenants] = await Promise.all([
+        repo.getProperty(),
         repo.listRooms(),
         repo.listTenants('active'),
       ]);
       if (!alive) return;
+      setProperty(prop);
       setRooms(roomRows);
       setTenants(activeTenants);
       setLoading(false);
@@ -179,6 +186,13 @@ export default function RoomsManagement() {
       const code = error instanceof Error ? error.message : '';
       if (code === 'ROOM_EXISTS') {
         setNumberError(t('এই রুম নম্বর আগে থেকেই আছে।', 'This room number already exists.'));
+      } else if (code === 'ROOM_LIMIT_REACHED') {
+        setSaveError(
+          t(
+            'রুমের সর্বোচ্চ সীমা পূর্ণ হয়েছে। প্ল্যান আপগ্রেড করতে সাপোর্টে যোগাযোগ করুন।',
+            'Room limit reached for your plan. Contact support to upgrade.',
+          ),
+        );
       } else {
         setSaveError(
           t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
@@ -188,6 +202,44 @@ export default function RoomsManagement() {
       setSaving(false);
     }
   };
+
+  const confirmDeleteRoom = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await repo.deleteRoom(deleteTarget.id);
+      setDeleteTarget(null);
+      setSaved(true);
+      await load();
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'ROOM_HAS_HISTORY') {
+        setDeleteError(
+          t(
+            'এই রুমে বিল বা সমন্বয়ের ইতিহাস আছে — মুছে ফেলা যাবে না।',
+            'This room has bill or adjustment history and cannot be deleted.',
+          ),
+        );
+      } else if (code === 'ROOM_OCCUPIED') {
+        setDeleteError(
+          t(
+            'রুমে সক্রিয় ভাড়াটে আছেন — আগে মুভ-আউট সম্পন্ন করুন।',
+            'This room has an active tenant — complete move-out first.',
+          ),
+        );
+      } else {
+        setDeleteError(
+          t('রুম মুছে ফেলা যায়নি। আবার চেষ্টা করুন।', 'Could not delete room. Please try again.'),
+        );
+      }
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const roomLimit = property?.roomLimit ?? 5;
+  const atLimit = rooms.length >= roomLimit;
 
   const tenantNameFor = (roomId: string): string | undefined =>
     tenants.find((tenant) => tenant.roomId === roomId)?.name;
@@ -236,11 +288,15 @@ export default function RoomsManagement() {
             <p className="text-sm text-ink-muted">{subtitle}</p>
           </div>
         </div>
-        <div className="mt-4 flex items-center gap-2 lg:mt-0">
+        <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-0">
+          <span className="inline-flex items-center rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-ink-muted">
+            {`${fmt.digits(rooms.length)} / ${fmt.digits(roomLimit)} ${t('রুম', 'rooms')}`}
+          </span>
           <button
             type="button"
             onClick={openAdd}
-            className="inline-flex items-center justify-center gap-2 rounded-button border border-secondary bg-transparent px-4 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+            disabled={atLimit}
+            className="inline-flex items-center justify-center gap-2 rounded-button border border-secondary bg-transparent px-4 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
               width="16"
@@ -259,6 +315,15 @@ export default function RoomsManagement() {
           </button>
         </div>
       </header>
+
+      {atLimit ? (
+        <p className="mt-3 rounded-card border border-warning bg-warning-tint px-4 py-2.5 text-xs font-medium text-ink">
+          {t(
+            `আপনার প্ল্যানের সর্বোচ্চ ${fmt.digits(roomLimit)}টি রুম পূর্ণ হয়েছে।`,
+            `You have reached your plan limit of ${fmt.digits(roomLimit)} rooms.`,
+          )}
+        </p>
+      ) : null}
 
       {saved ? (
         <p className="mt-3 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p>
@@ -322,7 +387,7 @@ export default function RoomsManagement() {
                   </p>
                 ) : (
                   <Link
-                    to="/tenants/add"
+                    to={`/tenants/add?roomId=${encodeURIComponent(room.id)}`}
                     className="mt-3 block truncate text-sm font-semibold text-primary"
                   >
                     {t('খালি — রেন্টি যোগ করুন', 'Vacant — add a tenant')}
@@ -336,17 +401,35 @@ export default function RoomsManagement() {
                       {t('/মাস', '/month')}
                     </span>
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(room)}
-                    className={EDIT_BUTTON}
-                    aria-label={t(
-                      `রুম ${fmt.digits(room.number)} সম্পাদনা করুন`,
-                      `Edit room ${fmt.digits(room.number)}`,
-                    )}
-                  >
-                    <PencilIcon />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {!occupied ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteTarget(room);
+                        }}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-danger transition-colors hover:bg-danger-tint"
+                        aria-label={t(
+                          `রুম ${fmt.digits(room.number)} মুছুন`,
+                          `Delete room ${fmt.digits(room.number)}`,
+                        )}
+                      >
+                        <TrashIcon size={15} />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => openEdit(room)}
+                      className={EDIT_BUTTON}
+                      aria-label={t(
+                        `রুম ${fmt.digits(room.number)} সম্পাদনা করুন`,
+                        `Edit room ${fmt.digits(room.number)}`,
+                      )}
+                    >
+                      <PencilIcon />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -436,6 +519,55 @@ export default function RoomsManagement() {
         {saveError ? (
           <p className="mt-3 text-sm text-danger">{saveError}</p>
         ) : null}
+      </Sheet>
+
+      <Sheet
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        ariaLabel={t('রুম মুছুন', 'Delete room')}
+      >
+        <div className="mt-4 flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+            <TrashIcon size={22} />
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">
+              {deleteTarget
+                ? t(
+                    `রুম ${fmt.digits(deleteTarget.number)} মুছবেন?`,
+                    `Delete room ${fmt.digits(deleteTarget.number)}?`,
+                  )
+                : ''}
+            </h2>
+            <p className="text-sm text-ink-muted">
+              {t(
+                'শুধু ইতিহাসহীন খালি রুম মুছে ফেলা যায়।',
+                'Only vacant rooms with no billing history can be deleted.',
+              )}
+            </p>
+          </div>
+        </div>
+        {deleteError ? (
+          <p className="mt-3 text-sm text-danger">{deleteError}</p>
+        ) : null}
+        <div className="mt-5 flex gap-3">
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(null)}
+            className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover"
+          >
+            {t('বাতিল', 'Cancel')}
+          </button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={confirmDeleteRoom}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            <TrashIcon size={18} />
+            {deleting ? t('মুছা হচ্ছে…', 'Deleting…') : t('মুছুন', 'Delete')}
+          </button>
+        </div>
       </Sheet>
     </>
   );

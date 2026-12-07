@@ -8,9 +8,9 @@ import RadioCard from '../components/RadioCard';
 import Sheet from '../components/Sheet';
 import StatusChip from '../components/StatusChip';
 import { resolutionDescription, resolutionLabel, useI18n } from '../lib/i18n';
-import { initials, openAmount } from '../lib/view';
+import { initials } from '../lib/view';
 import { useAsync } from '../lib/useAsync';
-import type { Bill, MonthKey, Property, Room, Tenant } from '../lib/types';
+import type { MonthKey, Property, Room, Tenant } from '../lib/types';
 import type { MoveOutInput } from '../lib/repository/types';
 
 interface MoveOutData {
@@ -18,7 +18,8 @@ interface MoveOutData {
   room: Room | null;
   property: Property;
   activeMonth: MonthKey;
-  bill: Bill | null;
+  totalDue: number;
+  openBillsCount: number;
 }
 
 const RESOLUTIONS: MoveOutInput['resolution'][] = ['refund', 'hold', 'adjust'];
@@ -37,15 +38,21 @@ export default function MoveOut() {
     if (!id) return null;
     const tenant = await repository.getTenant(id);
     if (!tenant) return null;
-    const [rooms, property, activeMonth] = await Promise.all([
+    const [rooms, property, activeMonth, dueSummary] = await Promise.all([
       repository.listRooms(),
       repository.getProperty(),
       repository.getActiveMonth(),
+      repository.getTenantTotalDue(tenant.id),
     ]);
-    const bills = await repository.listBills(activeMonth);
-    const bill = bills.find((candidate) => candidate.tenantId === tenant.id) ?? null;
     const room = rooms.find((candidate) => candidate.id === tenant.roomId) ?? null;
-    return { tenant, room, property, activeMonth, bill };
+    return {
+      tenant,
+      room,
+      property,
+      activeMonth,
+      totalDue: dueSummary.totalDue,
+      openBillsCount: dueSummary.openBills.length,
+    };
   }, [repository, id]);
 
   const [resolution, setResolution] = useState<MoveOutInput['resolution']>('refund');
@@ -75,8 +82,10 @@ export default function MoveOut() {
     );
   }
 
-  const { tenant, room, property, activeMonth, bill } = data;
-  const outstanding = bill ? openAmount(bill.total, bill.paidAmount) : 0;
+  const { tenant, room, property, activeMonth, totalDue, openBillsCount } = data;
+  const outstanding = totalDue;
+  const deposit = tenant.depositAmount ?? 0;
+  const netBalance = deposit - outstanding;
 
   const applyMoveOut = async () => {
     setApplying(true);
@@ -171,11 +180,34 @@ export default function MoveOut() {
           <WalletIcon className="shrink-0 text-primary" />
           <h2 className="text-base font-semibold text-ink">{t('চূড়ান্ত হিসাব', 'Final calculation')}</h2>
         </div>
-        <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-          <span className="shrink-0 text-sm text-ink-muted">{t('মোট বকেয়া', 'Total due')}</span>
-          <span className={outstanding > 0 ? 'text-sm font-semibold text-danger' : 'text-sm font-semibold text-success'}>
-            {fmt.taka(outstanding)}
-          </span>
+        <div className="divide-y divide-border">
+          <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+            <span className="shrink-0 text-sm text-ink-muted">
+              {t('মোট বকেয়া', 'Total due')}
+              {openBillsCount > 0 ? (
+                <span className="ml-1.5 text-xs text-ink-faint">
+                  {t(`(${fmt.digits(openBillsCount)}টি খোলা বিল)`, `(${fmt.digits(openBillsCount)} open ${openBillsCount === 1 ? 'bill' : 'bills'})`)}
+                </span>
+              ) : null}
+            </span>
+            <span className={outstanding > 0 ? 'text-sm font-semibold text-danger' : 'text-sm font-semibold text-success'}>
+              {fmt.taka(outstanding)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+            <span className="shrink-0 text-sm text-ink-muted">{t('জমা / নিরাপত্তা আমানত', 'Security deposit')}</span>
+            <span className="text-sm font-semibold text-ink">{fmt.taka(deposit)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 bg-surface-soft px-5 py-3.5">
+            <span className="shrink-0 text-sm font-semibold text-ink">
+              {netBalance >= 0
+                ? t('ফেরতযোগ্য নিট টাকা', 'Net refundable')
+                : t('পাওনা নিট টাকা', 'Net payable')}
+            </span>
+            <span className={netBalance >= 0 ? 'text-sm font-bold text-success' : 'text-sm font-bold text-danger'}>
+              {fmt.taka(Math.abs(netBalance))}
+            </span>
+          </div>
         </div>
       </section>
 

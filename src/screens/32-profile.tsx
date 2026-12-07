@@ -593,7 +593,10 @@ export default function Profile() {
             <button
               type="button"
               aria-pressed={lang === 'bn'}
-              onClick={() => setLang('bn')}
+              onClick={() => {
+                setLang('bn');
+                repo.updateProfileLanguage('bn').catch(() => {});
+              }}
               className={
                 lang === 'bn'
                   ? 'rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop'
@@ -605,7 +608,10 @@ export default function Profile() {
             <button
               type="button"
               aria-pressed={lang === 'en'}
-              onClick={() => setLang('en')}
+              onClick={() => {
+                setLang('en');
+                repo.updateProfileLanguage('en').catch(() => {});
+              }}
               className={
                 lang === 'en'
                   ? 'rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop'

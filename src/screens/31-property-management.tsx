@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useRepository } from '../app/repository';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
+import { PlusIcon, TrashIcon } from '../components/Icons';
 import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
+import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { waterSplitRuleLabel } from '../lib/i18n/common';
+import type { ExtraCharge, WaterSplitRule } from '../lib/types';
 
 /**
  * Screen 31 — বাড়ির তথ্য + রেট + নিয়ম (design-output/screens/31-*.html).
@@ -19,9 +23,16 @@ const SECTION = 'mt-4 rounded-card border border-border bg-surface-raised p-4 md
 const SAVE_BUTTON =
   'inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint';
 
+const WATER_RULES: WaterSplitRule[] = [
+  'occupied_plus_one',
+  'occupied_only',
+  'fixed_per_room',
+  'none',
+];
+
 export default function PropertyManagement() {
   const repo = useRepository();
-  const { t } = useI18n();
+  const { lang, t, fmt } = useI18n();
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -32,9 +43,20 @@ export default function PropertyManagement() {
   const [ownerPhone, setOwnerPhone] = useState('');
   const [rate, setRate] = useState('');
   const [waste, setWaste] = useState('');
+  const [waterSplitRule, setWaterSplitRule] = useState<WaterSplitRule>('occupied_plus_one');
+  const [waterFixedFee, setWaterFixedFee] = useState('0');
+  const [extraCharges, setExtraCharges] = useState<ExtraCharge[]>([]);
+  const [newExtraLabel, setNewExtraLabel] = useState('');
+  const [newExtraAmount, setNewExtraAmount] = useState('');
+  const [extraError, setExtraError] = useState<string | undefined>();
+  const [extraSaved, setExtraSaved] = useState(false);
+  const [paymentReceiptEnabled, setPaymentReceiptEnabled] = useState(true);
+  const [receiptError, setReceiptError] = useState<string | undefined>();
   const [midMonthRule, setMidMonthRule] = useState<'day_wise' | 'full_month'>('day_wise');
   const [infoSaved, setInfoSaved] = useState(false);
   const [ratesSaved, setRatesSaved] = useState(false);
+  const [waterSaved, setWaterSaved] = useState(false);
+  const [waterError, setWaterError] = useState<string | undefined>();
   const [infoError, setInfoError] = useState<string | undefined>();
   const [ratesError, setRatesError] = useState<string | undefined>();
   const [ruleError, setRuleError] = useState<string | undefined>();
@@ -54,6 +76,10 @@ export default function PropertyManagement() {
       setOwnerPhone(property.ownerPhone);
       setRate(String(property.electricityRate));
       setWaste(String(property.wasteFee));
+      setWaterSplitRule(property.waterSplitRule);
+      setWaterFixedFee(String(property.waterFixedFee ?? 0));
+      setExtraCharges(property.extraCharges ?? []);
+      setPaymentReceiptEnabled(property.paymentReceiptEnabled);
       setMidMonthRule(property.midMonthRule);
       setLoaded(true);
     })().catch(() => {
@@ -123,6 +149,90 @@ export default function PropertyManagement() {
       setRuleError(
         t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
       );
+    }
+  };
+
+  const saveWaterRule = async (nextRule?: WaterSplitRule) => {
+    const rule = nextRule ?? waterSplitRule;
+    const parsedFixed = waterFixedFee.trim() === '' ? 0 : Number(asciiDigits(waterFixedFee));
+    if (rule === 'fixed_per_room' && (!Number.isFinite(parsedFixed) || parsedFixed < 0)) {
+      setWaterError(t('প্রতি রুমে নির্দিষ্ট পানির ফি লিখুন।', 'Enter a valid fixed water fee per room.'));
+      return;
+    }
+    setWaterError(undefined);
+    setWaterSaved(false);
+    setSaving(true);
+    try {
+      await repo.updateProperty({
+        waterSplitRule: rule,
+        waterFixedFee: Math.round(parsedFixed),
+      });
+      setWaterSaved(true);
+    } catch {
+      setWaterError(
+        t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addExtraCharge = async () => {
+    const label = newExtraLabel.trim();
+    const parsed = Number(asciiDigits(newExtraAmount));
+    if (!label) {
+      setExtraError(t('চার্জের নাম লিখুন (যেমন: গ্যাস / গার্ড)।', 'Enter charge name (e.g. Gas / Guard).'));
+      return;
+    }
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setExtraError(t('সঠিক টাকার পরিমাণ দিন।', 'Enter a valid positive amount.'));
+      return;
+    }
+    const next: ExtraCharge[] = [
+      ...extraCharges,
+      { id: `extra-${Date.now()}`, label, amount: Math.round(parsed) },
+    ];
+    setExtraError(undefined);
+    setExtraSaved(false);
+    setSaving(true);
+    try {
+      await repo.updateProperty({ extraCharges: next });
+      setExtraCharges(next);
+      setNewExtraLabel('');
+      setNewExtraAmount('');
+      setExtraSaved(true);
+    } catch {
+      setExtraError(t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeExtraCharge = async (id: string) => {
+    const next = extraCharges.filter((item) => item.id !== id);
+    setExtraError(undefined);
+    setExtraSaved(false);
+    setSaving(true);
+    try {
+      await repo.updateProperty({ extraCharges: next });
+      setExtraCharges(next);
+      setExtraSaved(true);
+    } catch {
+      setExtraError(t('মুছে ফেলা যায়নি। আবার চেষ্টা করুন।', 'Could not remove. Please try again.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const togglePaymentReceipt = async (next: boolean) => {
+    const previous = paymentReceiptEnabled;
+    setPaymentReceiptEnabled(next);
+    setReceiptError(undefined);
+    try {
+      await repo.updateProperty({ paymentReceiptEnabled: next });
+    } catch {
+      setPaymentReceiptEnabled(previous);
+      setReceiptError(t('সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save. Please try again.'));
     }
   };
 
@@ -260,43 +370,181 @@ export default function PropertyManagement() {
           {ratesError ? <p className="mt-2 text-xs text-danger">{ratesError}</p> : null}
         </section>
 
-        {/* পানির ভাগের নিয়ম — LOCKED, read-only */}
+        {/* পানির ভাগের নিয়ম */}
         <section className={SECTION} aria-label={t('পানির ভাগের নিয়ম', 'Water split rule')}>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">{t('পানির ভাগের নিয়ম', 'Water split rule')}</h2>
-            <span className="shrink-0 rounded-pill bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink-faint">
-              {t('লক করা', 'Locked')}
-            </span>
-          </div>
-          <div className="mt-3 flex items-center gap-3 rounded-input border border-border bg-surface-soft px-4 py-3">
-            <svg
-              className="shrink-0 text-ink-faint"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="4" y="11" width="16" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-            <p className="text-sm font-semibold text-ink">
-              {t(
-                'ব্যবহৃত ইউনিট ÷ (ব্যবহৃত রুম + ১)',
-                'Used units ÷ (occupied rooms + 1)',
-              )}
-            </p>
-          </div>
-          <p className="mt-2 text-xs text-ink-faint">
+          <h2 className="text-base font-semibold text-ink">{t('পানির ভাগের নিয়ম', 'Water split rule')}</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">
             {t(
-              'ভাড়া থাকা রুমের সংখ্যা অনুযায়ী পানির বিল ভাগ হয় — এই নিয়ম বদলানো যাবে না।',
-              'The water bill is split by the number of occupied rooms — this rule cannot be changed.',
+              'মাসিক বিল হিসাব করার সময় পানির বিল কীভাবে ভাগ হবে।',
+              'How water charges are split when monthly bills are calculated.',
             )}
           </p>
+
+          <div
+            className="mt-3 grid grid-cols-1 gap-2"
+            role="radiogroup"
+            aria-label={t('পানির ভাগের নিয়ম', 'Water split rule')}
+          >
+            {WATER_RULES.map((rule) => (
+              <RadioCard
+                key={rule}
+                name="water-split-rule"
+                value={rule}
+                checked={waterSplitRule === rule}
+                onChange={(val) => {
+                  const next = val as WaterSplitRule;
+                  setWaterSplitRule(next);
+                  setWaterSaved(false);
+                  if (next !== 'fixed_per_room') {
+                    void saveWaterRule(next);
+                  }
+                }}
+                title={waterSplitRuleLabel(lang, rule)}
+                className="px-3.5 py-3"
+              />
+            ))}
+          </div>
+
+          {waterSplitRule === 'fixed_per_room' ? (
+            <div className="mt-4 space-y-3">
+              <Input
+                label={t('প্রতি রুমে পানির ফি (৳/রুম/মাস)', 'Fixed water fee (৳/room/month)')}
+                prefix={t('৳', '৳')}
+                type="text"
+                inputMode="numeric"
+                value={waterFixedFee}
+                onChange={(event) => {
+                  setWaterSaved(false);
+                  setWaterError(undefined);
+                  setWaterFixedFee(asciiDigits(event.target.value).replace(/[^\d]/g, ''));
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => saveWaterRule('fixed_per_room')}
+                disabled={!loaded || saving}
+                className={SAVE_BUTTON}
+              >
+                {t('সেভ করুন', 'Save')}
+              </button>
+            </div>
+          ) : null}
+
+          {waterSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+          {waterError ? <p className="mt-2 text-xs text-danger">{waterError}</p> : null}
+        </section>
+
+        {/* অতিরিক্ত স্থায়ী চার্জ */}
+        <section className={SECTION} aria-label={t('অতিরিক্ত স্থায়ী চার্জ', 'Recurring extra charges')}>
+          <h2 className="text-base font-semibold text-ink">
+            {t('অতিরিক্ত স্থায়ী চার্জ', 'Recurring extra charges')}
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            {t(
+              'প্রতি মাসে ভাড়া-থাকা সব রুমে স্বয়ংক্রিয়ভাবে যোগ হবে (যেমন: গ্যাস, গার্ড, সার্ভিস চার্জ)।',
+              'Added automatically every month to each occupied room (e.g., gas, guard, service charge).',
+            )}
+          </p>
+
+          {extraCharges.length > 0 ? (
+            <div className="mt-3 divide-y divide-border rounded-card border border-border">
+              {extraCharges.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">{item.label}</p>
+                    <p className="text-xs text-ink-muted">{fmt.taka(item.amount)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => removeExtraCharge(item.id)}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-danger transition-colors hover:bg-danger-tint"
+                    aria-label={t(`${item.label} মুছুন`, `Remove ${item.label}`)}
+                  >
+                    <TrashIcon size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-ink-faint">
+              {t('এখনো কোনো স্থায়ী চার্জ যোগ করা হয়নি।', 'No recurring extra charges added yet.')}
+            </p>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
+            <Input
+              label={t('চার্জের নাম', 'Charge name')}
+              placeholder={t('যেমন: সার্ভিস চার্জ', 'e.g. Service charge')}
+              value={newExtraLabel}
+              onChange={(event) => {
+                setExtraError(undefined);
+                setExtraSaved(false);
+                setNewExtraLabel(event.target.value);
+              }}
+            />
+            <Input
+              label={t('টাকা', 'Amount')}
+              prefix={t('৳', '৳')}
+              type="text"
+              inputMode="numeric"
+              placeholder="300"
+              value={newExtraAmount}
+              onChange={(event) => {
+                setExtraError(undefined);
+                setExtraSaved(false);
+                setNewExtraAmount(asciiDigits(event.target.value).replace(/[^\d]/g, ''));
+              }}
+            />
+            <button
+              type="button"
+              disabled={!loaded || saving}
+              onClick={addExtraCharge}
+              className="inline-flex h-12 items-center justify-center gap-1.5 rounded-button border border-secondary bg-surface-raised px-4 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover disabled:opacity-50"
+            >
+              <PlusIcon size={16} />
+              {t('যোগ করুন', 'Add')}
+            </button>
+          </div>
+          {extraSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+          {extraError ? <p className="mt-2 text-xs text-danger">{extraError}</p> : null}
+        </section>
+
+        {/* পেমেন্ট রিসিট */}
+        <section className={SECTION} aria-label={t('পেমেন্ট রিসিট', 'Payment receipts')}>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-ink">
+                {t('পেমেন্ট রিসিট চালু রাখুন', 'Enable payment receipts')}
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {t(
+                  'চালু থাকলে আদায় নিশ্চিত করার পর প্রিন্টযোগ্য পেমেন্ট রিসিট দেখাবে।',
+                  'When enabled, shows a printable payment receipt after recording a collection.',
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={paymentReceiptEnabled}
+              disabled={!loaded}
+              onClick={() => togglePaymentReceipt(!paymentReceiptEnabled)}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                paymentReceiptEnabled
+                  ? 'border-primary bg-primary'
+                  : 'border-border-strong bg-surface-soft'
+              }`}
+              aria-label={t('পেমেন্ট রিসিট চালু রাখুন', 'Enable payment receipts')}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-surface-raised shadow transition-transform ${
+                  paymentReceiptEnabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+          {receiptError ? <p className="mt-2 text-xs text-danger">{receiptError}</p> : null}
         </section>
 
         {/* মাসের মাঝে ভাড়ার নিয়ম */}

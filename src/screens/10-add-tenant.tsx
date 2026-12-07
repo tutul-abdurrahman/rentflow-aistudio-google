@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import Button from '../components/Button';
 import { CalendarIcon, ChevronDownIcon, HomeIcon, InfoIcon, PlusIcon, UserIcon } from '../components/Icons';
@@ -39,7 +39,9 @@ function todayIso(): string {
 export default function AddTenant() {
   const repository = useRepository();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t, fmt } = useI18n();
+  const requestedRoomId = searchParams.get('roomId') ?? '';
 
   const { data, loading } = useAsync<AddTenantData>(async () => {
     const [property, rooms, activeMonth] = await Promise.all([
@@ -54,12 +56,27 @@ export default function AddTenant() {
   const [phone, setPhone] = useState('');
   const [roomId, setRoomId] = useState('');
   const [moveInDate, setMoveInDate] = useState(todayIso());
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; room?: string; date?: string }>({});
+  const [depositAmount, setDepositAmount] = useState('0');
+  const [nidNumber, setNidNumber] = useState('');
+  const [emergencyContact, setEmergencyContact] = useState('');
+  const [errors, setErrors] = useState<{
+    name?: string;
+    phone?: string;
+    room?: string;
+    date?: string;
+    deposit?: string;
+  }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const vacantRooms = data?.vacantRooms ?? [];
   const noVacancy = !loading && data !== null && vacantRooms.length === 0;
+
+  useEffect(() => {
+    if (!roomId && requestedRoomId && vacantRooms.some((r) => r.id === requestedRoomId)) {
+      setRoomId(requestedRoomId);
+    }
+  }, [roomId, requestedRoomId, vacantRooms]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -67,11 +84,14 @@ export default function AddTenant() {
 
     const nextErrors: typeof errors = {};
     const digits = asciiDigits(phone).replace(/\D/g, '');
+    const parsedDeposit = depositAmount.trim() === '' ? 0 : Number(asciiDigits(depositAmount));
     if (!name.trim()) nextErrors.name = t('নাম লিখুন', 'Enter the name');
-    if (digits.length !== 11)
-      nextErrors.phone = t('সঠিক ১১ সংখ্যার নম্বর দিন', 'Enter a valid 11-digit number');
+    if (digits.length < 7 || digits.length > 15)
+      nextErrors.phone = t('সঠিক ৭–১৫ সংখ্যার ফোন নম্বর দিন', 'Enter a valid 7–15 digit phone number');
     if (!roomId) nextErrors.room = t('রুম বেছে নিন', 'Choose a room');
     if (!moveInDate) nextErrors.date = t('তারিখ দিন', 'Enter a date');
+    if (!Number.isFinite(parsedDeposit) || parsedDeposit < 0)
+      nextErrors.deposit = t('সঠিক জমা পরিমাণ লিখুন', 'Enter a valid deposit amount');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -82,6 +102,9 @@ export default function AddTenant() {
         phone: digits,
         roomId,
         moveInDate,
+        depositAmount: Math.round(parsedDeposit),
+        nidNumber: nidNumber.trim() || undefined,
+        emergencyContact: emergencyContact.trim() || undefined,
       });
       navigate(`/tenants/${tenant.id}`);
     } catch (cause) {
@@ -130,9 +153,21 @@ export default function AddTenant() {
               inputMode="numeric"
               placeholder="01XXXXXXXXX"
               value={phone}
-              onChange={(event) => setPhone(asciiDigits(event.target.value).replace(/\D/g, '').slice(0, 11))}
+              onChange={(event) => setPhone(asciiDigits(event.target.value).replace(/\D/g, '').slice(0, 15))}
               error={errors.phone}
-              helper={t('১১ সংখ্যার মোবাইল নম্বর', '11-digit mobile number')}
+              helper={t('৭–১৫ সংখ্যার মোবাইল বা ফোন নম্বর', '7–15 digit mobile or phone number')}
+            />
+            <Input
+              label={t('এনআইডি নম্বর (ঐচ্ছিক)', 'NID number (optional)')}
+              placeholder={t('জাতীয় পরিচয়পত্র নম্বর', 'National ID number')}
+              value={nidNumber}
+              onChange={(event) => setNidNumber(event.target.value)}
+            />
+            <Input
+              label={t('জরুরি যোগাযোগ (ঐচ্ছিক)', 'Emergency contact (optional)')}
+              placeholder={t('নাম বা ফোন নম্বর', 'Contact name or phone')}
+              value={emergencyContact}
+              onChange={(event) => setEmergencyContact(event.target.value)}
             />
           </div>
         </section>
@@ -190,6 +225,19 @@ export default function AddTenant() {
                 <CalendarIcon size={18} className="pointer-events-none absolute inset-y-0 right-4 my-auto text-ink-faint" />
               </div>
               {errors.date ? <p className="mt-1.5 text-xs text-danger">{errors.date}</p> : null}
+            </div>
+
+            <div className="md:col-span-2">
+              <Input
+                label={t('জমা / নিরাপত্তা আমানত', 'Security deposit')}
+                prefix={t('৳', '৳')}
+                type="text"
+                inputMode="numeric"
+                value={depositAmount}
+                onChange={(event) => setDepositAmount(asciiDigits(event.target.value).replace(/[^\d]/g, ''))}
+                error={errors.deposit}
+                helper={t('আগে থেকে কোনো অগ্রিম বা জামানত না থাকলে ০ রাখুন', 'Leave 0 if no security deposit is held')}
+              />
             </div>
           </div>
         </section>

@@ -12,7 +12,7 @@ import StatusChip from '../components/StatusChip'
 import { cn } from '../lib/cn'
 import { useI18n } from '../lib/i18n'
 import { isMonthKey } from '../lib/screen-month'
-import type { Bill, DashboardSnapshot, MeterEntry, Property } from '../lib/types'
+import type { Bill, DashboardSnapshot, MeterEntry, Property, PropertyRole } from '../lib/types'
 
 /**
  * 02 — হোম / ড্যাশবোর্ড. Every number is recomputed from the repository.
@@ -85,6 +85,7 @@ interface DashboardData {
   /** the one month this screen shows — its papers, its dues, its collection */
   month: string
   property: Property
+  role: PropertyRole | null
   dashboard: DashboardSnapshot
   bills: Bill[]
   /** every month that holds stored data — the month picker's options */
@@ -343,15 +344,16 @@ export default function Dashboard() {
       const month = months.chosen ?? anchor
       if (!alive) return
       if (!months.anchor) setMonths((current) => ({ ...current, anchor }))
-      const [property, dashboard, bills, meter, dataMonths] = await Promise.all([
+      const [property, role, dashboard, bills, meter, dataMonths] = await Promise.all([
         repo.getProperty(),
+        repo.getMyRole(),
         repo.getDashboard(month),
         repo.listBills(month),
         repo.getMeterEntry(month),
         repo.listDataMonths(),
       ])
       if (!alive) return
-      setData({ month, property, dashboard, bills, meter, dataMonths })
+      setData({ month, property, role, dashboard, bills, meter, dataMonths })
       setLoading(false)
     })().catch(() => {
       if (!alive) return
@@ -386,7 +388,8 @@ export default function Dashboard() {
     return <DashboardSkeleton />
   }
 
-  const { month, property, dashboard, bills, meter, dataMonths } = data
+  const { month, property, role, dashboard, bills, meter, dataMonths } = data
+  const isCaretaker = role === 'caretaker'
 
   /** Dropdown = every month that holds stored data, plus the month on screen
    * (so the picker is never empty). Newest first; MonthSelect keeps the
@@ -441,8 +444,17 @@ export default function Dashboard() {
   const duesLeft = dashboard.dueList.length
 
   /* ---- the one action (a month with no bills is the EmptyState above) ---- */
-  const action =
-    duesLeft > 0
+  const action = isCaretaker
+    ? {
+        title: t('আজকের কাজ: মিটার রিডিং', 'Today’s job: meter readings'),
+        caption: t(
+          'এই মাসের মিটার রিডিং এন্ট্রি বা যাচাই করুন।',
+          'Enter or review meter readings for this month.',
+        ),
+        actionLabel: t('মিটার রিডিং', 'Meter readings'),
+        target: `/bills/meters?month=${month}`,
+      }
+    : duesLeft > 0
       ? {
           title: t('আজকের কাজ: আদায়', 'Today’s job: collect'),
           caption: `${fmt.digits(String(duesLeft))} ${t(
@@ -459,41 +471,43 @@ export default function Dashboard() {
           target: `/summary?month=${month}`,
         }
 
-  /* ---- this month's four steps, in order ---- */
+  /* ---- this month's steps, in order ---- */
   const steps = [
     {
       key: 'meter',
       to: `/bills/meters?month=${month}`,
       title: t('মিটার রিডিং', 'Meter readings'),
       done: meter !== null,
-      untracked: false,
+      readyPrint: false,
     },
     {
       key: 'bills',
       to: `/bills/preview?month=${month}`,
       title: t('বিল তৈরি', 'Bills made'),
       done: hasBills,
-      untracked: false,
+      readyPrint: false,
     },
     {
       key: 'print',
       to: `/bills/print?month=${month}`,
-      title: t('প্রিন্ট', 'Print'),
-      // Printing is not stored anywhere, so this row is never done and never
-      // "current" — claiming either would be a lie.
-      done: false,
-      untracked: true,
+      title: t('কাগজ প্রিন্ট', 'Print slips'),
+      done: hasBills,
+      readyPrint: hasBills,
     },
-    {
-      key: 'collection',
-      to: `/collection?month=${month}`,
-      title: t('আদায়', 'Collection'),
-      done: hasBills && duesLeft === 0,
-      untracked: false,
-    },
+    ...(isCaretaker
+      ? []
+      : [
+          {
+            key: 'collection',
+            to: `/collection?month=${month}`,
+            title: t('আদায়', 'Collection'),
+            done: hasBills && duesLeft === 0,
+            readyPrint: false,
+          },
+        ]),
   ]
-  /** the first step still to do, skipping the untracked print row */
-  const currentStep = steps.findIndex((step) => !step.untracked && !step.done)
+  /** the first step still to do */
+  const currentStep = steps.findIndex((step) => !step.done)
 
   return (
     <>
@@ -670,6 +684,7 @@ export default function Dashboard() {
         onClose={() => setNotifyOpen(false)}
         dashboard={dashboard}
         month={month}
+        isCaretaker={isCaretaker}
       />
 
       {/* money — one dominant number, then the two supporting cards */}
@@ -711,7 +726,7 @@ export default function Dashboard() {
               {t('বকেয়া তালিকা', 'Due list')}
             </h2>
             <Link
-              to={`/collection?month=${month}`}
+              to={isCaretaker ? `/bills/preview?month=${month}` : `/collection?month=${month}`}
               className="text-sm font-medium text-primary"
             >
               {t('সব দেখুন', 'See all')}
@@ -750,30 +765,32 @@ export default function Dashboard() {
                       variant={overdue ? 'overdue' : 'due'}
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPayAmount(String(row.amount))
-                      setPayMethod('নগদ')
-                      setPayNote('')
-                      setPayError(null)
-                      const bill = billByTenant.get(row.tenantId)
-                      setPayFor({
-                        billId: bill?.id ?? '',
-                        roomNumber: row.roomNumber,
-                        tenantName: row.tenantName,
-                        due: row.amount,
-                      })
-                    }}
-                    className={ICON_BUTTON_CLASS}
-                    aria-label={t(
-                      `${row.tenantName} থেকে আদায়`,
-                      `Collect from ${row.tenantName}`,
-                    )}
-                  >
-                    <CashIcon />
-                    {t('আদায়', 'Collect')}
-                  </button>
+                  {!isCaretaker ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayAmount(String(row.amount))
+                        setPayMethod('নগদ')
+                        setPayNote('')
+                        setPayError(null)
+                        const bill = billByTenant.get(row.tenantId)
+                        setPayFor({
+                          billId: bill?.id ?? '',
+                          roomNumber: row.roomNumber,
+                          tenantName: row.tenantName,
+                          due: row.amount,
+                        })
+                      }}
+                      className={ICON_BUTTON_CLASS}
+                      aria-label={t(
+                        `${row.tenantName} থেকে আদায়`,
+                        `Collect from ${row.tenantName}`,
+                      )}
+                    >
+                      <CashIcon />
+                      {t('আদায়', 'Collect')}
+                    </button>
+                  ) : null}
                 </div>
               )
             })}
@@ -793,10 +810,10 @@ export default function Dashboard() {
           {steps.map((step, index) => {
             const isCurrent = index === currentStep
             let stateLine = t('এখনো হয়নি', 'Not yet')
-            if (step.done) {
+            if (step.readyPrint) {
+              stateLine = t('প্রিন্ট করুন', 'Print slips')
+            } else if (step.done) {
               stateLine = t('হয়ে গেছে', 'Done')
-            } else if (step.untracked) {
-              stateLine = t('কাগজ ছাপুন', 'Print the papers')
             } else if (isCurrent) {
               stateLine = t('এবার করুন', 'Do this now')
             }
@@ -825,12 +842,14 @@ function NotificationSheet({
   onClose,
   dashboard,
   month,
+  isCaretaker,
 }: {
   open: boolean
   onClose: () => void
   dashboard: DashboardSnapshot
   /** the month the dashboard is showing — the 'আদায়' link must carry it */
   month: string
+  isCaretaker: boolean
 }) {
   const { t, fmt } = useI18n()
   const dues = dashboard.dueList
@@ -869,13 +888,15 @@ function NotificationSheet({
                   <span className="text-sm font-bold text-danger">
                     {fmt.taka(row.amount)}
                   </span>
-                  <Link
-                    to={`/collection?month=${month}`}
-                    onClick={onClose}
-                    className="rounded-button bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-                  >
-                    {t('আদায়', 'Collect')}
-                  </Link>
+                  {!isCaretaker ? (
+                    <Link
+                      to={`/collection?month=${month}`}
+                      onClick={onClose}
+                      className="rounded-button bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                    >
+                      {t('আদায়', 'Collect')}
+                    </Link>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -889,13 +910,6 @@ function NotificationSheet({
           )}
         </p>
       )}
-
-      <p className="mt-3 px-1 text-xs text-ink-faint">
-        {t(
-          'মিটার ও লোনের রিমাইন্ডার — শীঘ্রই আসছে।',
-          'Meter and loan reminders — coming soon.',
-        )}
-      </p>
     </Sheet>
   )
 }

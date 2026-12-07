@@ -8,10 +8,11 @@ import Sheet from '../components/Sheet';
 import StatusChip from '../components/StatusChip';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
+import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
 import { initials } from '../lib/view';
-import type { Bill, Property, Room, Tenant } from '../lib/types';
+import type { Bill, LedgerEntry, Property, PropertyRole, Room, Tenant } from '../lib/types';
 
 /**
  * 19 — কালেকশন. The owner records what came in against the papers already
@@ -30,6 +31,7 @@ interface DueView {
   bill: Bill;
   roomNumber: string;
   tenantName: string;
+  tenantPhone: string;
   total: number;
   paid: number;
   due: number;
@@ -104,7 +106,33 @@ function CheckIcon() {
   );
 }
 
+function MessageIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
 const METHODS = ['নগদ', 'বিকাশ'] as const;
+
+function buildWaPhone(rawPhone: string): string {
+  const digits = asciiDigits(rawPhone).replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 11) return `88${digits}`;
+  if (digits.startsWith('880')) return digits;
+  return digits;
+}
 
 export default function CollectionDueList() {
   const repo = useRepository();
@@ -120,14 +148,22 @@ export default function CollectionDueList() {
 
   const [month, setMonth] = useState('');
   const [property, setProperty] = useState<Property | null>(null);
+  const [role, setRole] = useState<PropertyRole | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
+  const [ledgerEntries, setLedgerEntries] = useState<LedgerEntry[]>([]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<(typeof METHODS)[number]>('নগদ');
   const [note, setNote] = useState('');
+  const [copiedBillId, setCopiedBillId] = useState<string | null>(null);
+
+  const [voidTarget, setVoidTarget] = useState<LedgerEntry | null>(null);
+  const [voidReason, setVoidReason] = useState('');
+  const [voidError, setVoidError] = useState<string | null>(null);
+  const [voiding, setVoiding] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -135,18 +171,22 @@ export default function CollectionDueList() {
     setLoading(true);
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
-      const [prop, roomList, tenantList, billList] = await Promise.all([
+      const [prop, myRole, roomList, tenantList, billList, ledgerList] = await Promise.all([
         repo.getProperty(),
+        repo.getMyRole(),
         repo.listRooms(),
         repo.listTenants(),
         repo.listBills(resolvedMonth),
+        repo.listLedger(resolvedMonth),
       ]);
       if (!alive) return;
       setMonth(resolvedMonth);
       setProperty(prop);
+      setRole(myRole);
       setRooms(roomList);
       setTenants(tenantList);
       setBills(billList);
+      setLedgerEntries(ledgerList);
       setLoading(false);
     })().catch(() => {
       if (!alive) return;
@@ -164,10 +204,10 @@ export default function CollectionDueList() {
     return (id: string): string => map.get(id) ?? '';
   }, [rooms]);
 
-  const tenantName = useMemo(() => {
-    const map = new Map(tenants.map((tenant) => [tenant.id, tenant.name]));
-    return (id: string): string => map.get(id) ?? '';
-  }, [tenants]);
+  const tenantById = useMemo(
+    () => new Map(tenants.map((tenant) => [tenant.id, tenant])),
+    [tenants],
+  );
 
   const views = useMemo<DueView[]>(
     () =>
@@ -176,10 +216,12 @@ export default function CollectionDueList() {
         const due = Math.max(0, bill.total - bill.paidAmount);
         const status: BillStatus =
           due <= 0 ? 'paid' : hasPrevDue ? 'overdue' : bill.paidAmount > 0 ? 'partial' : 'due';
+        const tenant = tenantById.get(bill.tenantId);
         return {
           bill,
           roomNumber: roomNumber(bill.roomId),
-          tenantName: tenantName(bill.tenantId),
+          tenantName: tenant?.name ?? '',
+          tenantPhone: tenant?.phone ?? '',
           total: bill.total,
           paid: bill.paidAmount,
           due,
@@ -187,7 +229,7 @@ export default function CollectionDueList() {
           status,
         };
       }),
-    [bills, roomNumber, tenantName],
+    [bills, roomNumber, tenantById],
   );
 
   const { billed, collected, remaining, percent } = useMemo(() => collectionTotals(bills), [bills]);
@@ -195,6 +237,65 @@ export default function CollectionDueList() {
   const paidCount = views.length - openCount;
 
   const selected = views.find((view) => view.bill.id === selectedId) ?? null;
+  const canVoid = role === 'owner' || role === 'manager';
+
+  const ledgerByBill = useMemo(() => {
+    const map = new Map<string, LedgerEntry[]>();
+    for (const entry of ledgerEntries) {
+      if (entry.voidedAt) continue;
+      const list = map.get(entry.billId) ?? [];
+      list.push(entry);
+      map.set(entry.billId, list);
+    }
+    return map;
+  }, [ledgerEntries]);
+
+  const selectedEntries = selected ? (ledgerByBill.get(selected.bill.id) ?? []) : [];
+
+  const shareDueReminder = async (view: DueView) => {
+    const message = t(
+      `আসসালামু আলাইকুম ${view.tenantName}, ${property?.name ?? ''}-এর ${fmt.month(month)} মাসের রুম ${fmt.digits(view.roomNumber)}-এর বকেয়া বিল ${fmt.taka(view.due)} (কাগজ নং: ${view.bill.paperRef})। অনুগ্রহ করে পরিশোধ করুন।`,
+      `Hello ${view.tenantName}, due rent bill for ${property?.name ?? ''}, Room ${fmt.digits(view.roomNumber)} (${fmt.month(month)}) is ${fmt.taka(view.due)} (Slip: ${view.bill.paperRef}). Please pay at your convenience.`,
+    );
+    const waPhone = buildWaPhone(view.tenantPhone);
+    if (waPhone) {
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    try {
+      await navigator.clipboard?.writeText(message);
+      setCopiedBillId(view.bill.id);
+      setTimeout(() => setCopiedBillId((cur) => (cur === view.bill.id ? null : cur)), 2500);
+    } catch {
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const confirmVoidPayment = async () => {
+    if (!voidTarget) return;
+    const reason = voidReason.trim();
+    if (!reason) {
+      setVoidError(t('বাতিলের কারণ লিখুন।', 'Enter a reason to void.'));
+      return;
+    }
+    setVoiding(true);
+    setVoidError(null);
+    try {
+      await repo.voidPayment(voidTarget.id, reason);
+      const [billList, ledgerList] = await Promise.all([
+        repo.listBills(month),
+        repo.listLedger(month),
+      ]);
+      setBills(billList);
+      setLedgerEntries(ledgerList);
+      setVoidTarget(null);
+      setVoidReason('');
+    } catch {
+      setVoidError(t('পেমেন্ট বাতিল করা যায়নি। আবার চেষ্টা করুন।', 'Could not void the payment. Please try again.'));
+    } finally {
+      setVoiding(false);
+    }
+  };
 
   /**
    * Payment method copy for the picker. The stored value stays Bangla — it
@@ -207,10 +308,13 @@ export default function CollectionDueList() {
 
   const openSheet = (view: DueView) => {
     setSelectedId(view.bill.id);
-    setAmount(String(view.due));
+    setAmount(String(view.due > 0 ? view.due : ''));
     setMethod('নগদ');
     setNote('');
     setError(null);
+    setVoidTarget(null);
+    setVoidReason('');
+    setVoidError(null);
   };
 
   const confirmPayment = async () => {
@@ -353,8 +457,9 @@ export default function CollectionDueList() {
           ) : (
             views.map((view) => {
               const isPaid = view.status === 'paid';
+              const billPayments = ledgerByBill.get(view.bill.id) ?? [];
               return (
-                <div key={view.bill.id} className="flex items-center gap-3 p-4">
+                <div key={view.bill.id} className="flex flex-wrap items-center gap-3 p-4">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
                     {initials(view.tenantName)}
                   </span>
@@ -383,20 +488,51 @@ export default function CollectionDueList() {
                       className="mt-0.5"
                     />
                   </div>
-                  <button
-                    type="button"
-                    disabled={isPaid}
-                    onClick={() => openSheet(view)}
-                    className={cn(
-                      'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button px-3 py-2 text-sm font-semibold',
-                      isPaid
-                        ? 'bg-surface-soft text-ink-faint'
-                        : 'bg-primary text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active',
+                  <div className="flex shrink-0 items-center gap-2">
+                    {!isPaid ? (
+                      <button
+                        type="button"
+                        onClick={() => shareDueReminder(view)}
+                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-button border border-border bg-surface-raised px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                        aria-label={t(
+                          `${view.tenantName}-কে WhatsApp রিমাইন্ডার`,
+                          `WhatsApp reminder to ${view.tenantName}`,
+                        )}
+                      >
+                        <MessageIcon />
+                        <span className="hidden sm:inline">
+                          {copiedBillId === view.bill.id
+                            ? t('কপি হয়েছে', 'Copied')
+                            : t('রিমাইন্ডার', 'Reminder')}
+                        </span>
+                      </button>
+                    ) : null}
+                    {billPayments.length > 0 && isPaid ? (
+                      <button
+                        type="button"
+                        onClick={() => openSheet(view)}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-secondary bg-transparent px-3 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-secondary-hover"
+                      >
+                        <CheckIcon />
+                        {t('লেনদেন', 'Payments')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isPaid}
+                        onClick={() => openSheet(view)}
+                        className={cn(
+                          'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button px-3 py-2 text-sm font-semibold',
+                          isPaid
+                            ? 'bg-surface-soft text-ink-faint'
+                            : 'bg-primary text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active',
+                        )}
+                      >
+                        {isPaid ? <CheckIcon /> : <BanknoteIcon />}
+                        {t('আদায়', 'Collect')}
+                      </button>
                     )}
-                  >
-                    {isPaid ? <CheckIcon /> : <BanknoteIcon />}
-                    {t('আদায়', 'Collect')}
-                  </button>
+                  </div>
                 </div>
               );
             })
@@ -425,89 +561,184 @@ export default function CollectionDueList() {
               </div>
             </div>
 
-            <div className="mt-4">
-              <label htmlFor="sheet-amount" className="mb-1.5 block text-sm font-medium text-ink">
-                {t('আদায়ের পরিমাণ', 'Collection amount')}
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">
-                  ৳
-                </span>
-                <input
-                  id="sheet-amount"
-                  type="text"
-                  inputMode="numeric"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  className="w-full rounded-input border border-border bg-surface-raised py-3 pl-10 pr-4 text-md font-semibold text-ink transition-colors focus:border-border-focus"
-                />
-              </div>
-            </div>
-
-            <p className="mt-4 text-sm font-medium text-ink">{t('আদায়ের মাধ্যম', 'Payment method')}</p>
-            <div className="mt-2 grid grid-cols-2 gap-3">
-              {METHODS.map((option) => {
-                const isSelected = method === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setMethod(option)}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      'flex items-center justify-center gap-2 rounded-card border px-4 py-3 text-sm font-semibold text-ink transition-colors',
-                      isSelected
-                        ? 'border-border-focus bg-primary-tint'
-                        : 'border-border bg-surface-raised hover:bg-surface-soft',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'h-3 w-3 rounded-full border-[1.5px]',
-                        isSelected
-                          ? 'border-primary bg-primary'
-                          : 'border-border-strong bg-transparent',
-                      )}
+            {selected.due > 0 ? (
+              <>
+                <div className="mt-4">
+                  <label htmlFor="sheet-amount" className="mb-1.5 block text-sm font-medium text-ink">
+                    {t('আদায়ের পরিমাণ', 'Collection amount')}
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-md font-medium text-ink-faint">
+                      ৳
+                    </span>
+                    <input
+                      id="sheet-amount"
+                      type="text"
+                      inputMode="numeric"
+                      value={amount}
+                      onChange={(event) => setAmount(event.target.value)}
+                      className="w-full rounded-input border border-border bg-surface-raised py-3 pl-10 pr-4 text-md font-semibold text-ink transition-colors focus:border-border-focus"
                     />
-                    {methodLabel(option)}
-                  </button>
-                );
-              })}
-            </div>
+                  </div>
+                </div>
 
-            <div className="mt-4">
-              <label htmlFor="sheet-note" className="mb-1.5 block text-sm font-medium text-ink">
-                {t('নোট (ইচ্ছা হলে)', 'Note (optional)')}
-              </label>
-              <input
-                id="sheet-note"
-                type="text"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder={t('যেমন: বিকাশে পাঠিয়েছে', 'e.g. Sent via bKash')}
-                className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
-              />
-            </div>
+                <p className="mt-4 text-sm font-medium text-ink">{t('আদায়ের মাধ্যম', 'Payment method')}</p>
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                  {METHODS.map((option) => {
+                    const isSelected = method === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setMethod(option)}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          'flex items-center justify-center gap-2 rounded-card border px-4 py-3 text-sm font-semibold text-ink transition-colors',
+                          isSelected
+                            ? 'border-border-focus bg-primary-tint'
+                            : 'border-border bg-surface-raised hover:bg-surface-soft',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'h-3 w-3 rounded-full border-[1.5px]',
+                            isSelected
+                              ? 'border-primary bg-primary'
+                              : 'border-border-strong bg-transparent',
+                          )}
+                        />
+                        {methodLabel(option)}
+                      </button>
+                    );
+                  })}
+                </div>
 
-            {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+                <div className="mt-4">
+                  <label htmlFor="sheet-note" className="mb-1.5 block text-sm font-medium text-ink">
+                    {t('নোট (ইচ্ছা হলে)', 'Note (optional)')}
+                  </label>
+                  <input
+                    id="sheet-note"
+                    type="text"
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder={t('যেমন: বিকাশে পাঠিয়েছে', 'e.g. Sent via bKash')}
+                    className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                  />
+                </div>
 
-            <div className="mt-5 flex gap-3">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setSelectedId(null)}
-              >
-                {t('বাতিল', 'Cancel')}
-              </Button>
-              <Button
-                className="flex-1"
-                onClick={confirmPayment}
-                disabled={busy}
-                leadingIcon={<CheckIcon />}
-              >
-                {t('আদায় নিশ্চিত করুন', 'Confirm collection')}
-              </Button>
-            </div>
+                {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+
+                <div className="mt-5 flex gap-3">
+                  <Button
+                    variant="secondary"
+                    className="flex-1"
+                    onClick={() => setSelectedId(null)}
+                  >
+                    {t('বাতিল', 'Cancel')}
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    onClick={confirmPayment}
+                    disabled={busy}
+                    leadingIcon={<CheckIcon />}
+                  >
+                    {t('আদায় নিশ্চিত করুন', 'Confirm collection')}
+                  </Button>
+                </div>
+              </>
+            ) : null}
+
+            {selectedEntries.length > 0 ? (
+              <div className="mt-5 border-t border-border pt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  {t('রেকর্ড করা পেমেন্ট', 'Recorded payments')}
+                </p>
+                <div className="mt-2 space-y-2">
+                  {selectedEntries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex items-center justify-between gap-3 rounded-input border border-border bg-surface-soft px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink">
+                          {fmt.taka(entry.amount)}
+                          {entry.method ? (
+                            <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                              · {entry.method === METHODS[0] ? t('নগদ', 'Cash') : entry.method === METHODS[1] ? t('বিকাশ', 'bKash') : entry.method}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-xs text-ink-faint">
+                          {fmt.date(entry.paidAt)}
+                          {entry.note ? ` · ${entry.note}` : ''}
+                        </p>
+                      </div>
+                      {canVoid ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVoidTarget(entry);
+                            setVoidReason('');
+                            setVoidError(null);
+                          }}
+                          className="shrink-0 rounded-button border border-danger px-2.5 py-1 text-xs font-semibold text-danger transition-colors hover:bg-danger-tint"
+                        >
+                          {t('বাতিল', 'Void')}
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+
+                {voidTarget ? (
+                  <div className="mt-3 rounded-card border border-danger bg-danger-tint p-3">
+                    <p className="text-xs font-semibold text-danger">
+                      {t(
+                        `${fmt.taka(voidTarget.amount)} পেমেন্ট বাতিল করতে কারণ লিখুন`,
+                        `Enter reason to void ${fmt.taka(voidTarget.amount)} payment`,
+                      )}
+                    </p>
+                    <input
+                      type="text"
+                      value={voidReason}
+                      onChange={(event) => {
+                        setVoidError(null);
+                        setVoidReason(event.target.value);
+                      }}
+                      placeholder={t('যেমন: ভুল রুমে এন্ট্রি হয়েছিল', 'e.g. Entered on wrong room')}
+                      className="mt-2 w-full rounded-input border border-border bg-surface-raised px-3 py-2 text-sm text-ink focus:border-border-focus"
+                    />
+                    {voidError ? <p className="mt-1.5 text-xs text-danger">{voidError}</p> : null}
+                    <div className="mt-2.5 flex gap-2">
+                      <Button
+                        variant="secondary"
+                        className="flex-1 py-2 text-xs"
+                        onClick={() => setVoidTarget(null)}
+                      >
+                        {t('থাক', 'Keep')}
+                      </Button>
+                      <button
+                        type="button"
+                        disabled={voiding}
+                        onClick={confirmVoidPayment}
+                        className="flex-1 rounded-button bg-danger px-3 py-2 text-xs font-semibold text-surface-raised transition-opacity hover:opacity-90 disabled:opacity-60"
+                      >
+                        {voiding ? t('বাতিল হচ্ছে…', 'Voiding…') : t('বাতিল নিশ্চিত করুন', 'Confirm void')}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {selected.due <= 0 ? (
+              <div className="mt-5">
+                <Button variant="secondary" fullWidth onClick={() => setSelectedId(null)}>
+                  {t('বন্ধ করুন', 'Close')}
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : null}
       </Sheet>

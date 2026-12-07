@@ -74,6 +74,26 @@ function HomeIcon() {
   );
 }
 
+function PrintIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 9V2h12v7" />
+      <path d="M6 18H4a1 1 0 0 1-1-1v-5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v5a1 1 0 0 1-1 1h-2" />
+      <path d="M6 14h12v8H6z" />
+    </svg>
+  );
+}
+
 export default function PaymentSuccess() {
   const repo = useRepository();
   const location = useLocation();
@@ -178,10 +198,18 @@ export default function PaymentSuccess() {
       : METHOD_EN[state.method] ?? state.method
     : '';
 
+  const methodDisplay = state.method
+    ? METHOD_EN[state.method]
+      ? t(state.method, METHOD_EN[state.method])
+      : state.method
+    : '';
+  const paidDate = new Date().toISOString().slice(0, 10);
+  const showReceipt = property.paymentReceiptEnabled;
+
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-ink">
       <main className="mx-auto flex w-full max-w-[28rem] flex-1 flex-col items-center justify-center px-5 py-12">
-        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-primary-tint">
+        <span className="no-print flex h-24 w-24 items-center justify-center rounded-full bg-primary-tint">
           <svg
             className="text-primary"
             width="52"
@@ -198,18 +226,18 @@ export default function PaymentSuccess() {
           </svg>
         </span>
 
-        <h1 className="mt-6 text-2xl font-bold text-ink">
+        <h1 className="no-print mt-6 text-2xl font-bold text-ink">
           {t('লেজারে আদায় লেখা হয়েছে', 'Collection recorded in the ledger')}
         </h1>
-        <p className="mt-1.5 text-sm text-ink-muted">
+        <p className="no-print mt-1.5 text-sm text-ink-muted">
           {t(`রুম ${fmt.digits(roomNumber)}`, `Room ${fmt.digits(roomNumber)}`)} · {tenantName}
           {methodLabel ? ` · ${methodLabel}` : ''}
         </p>
 
-        <p className="mt-5 text-4xl leading-none font-bold tracking-tight text-ink">
+        <p className="no-print mt-5 text-4xl leading-none font-bold tracking-tight text-ink">
           {fmt.taka(amount)}
         </p>
-        <p className="mt-2 text-xs text-ink-faint">
+        <p className="no-print mt-2 text-xs text-ink-faint">
           {fmt.month(bill.month)} ·{' '}
           {t(
             `${takaInWords(lang, amount)} টাকা মাত্র`,
@@ -217,31 +245,101 @@ export default function PaymentSuccess() {
           )}
         </p>
 
-        <div className="mt-6 w-full rounded-card border border-border bg-surface-raised px-4 py-3">
-          <div className="flex items-baseline justify-between text-sm">
-            <span className="text-ink-muted">{t('এই মাসের মোট', 'Total for this month')}</span>
-            <span className="font-semibold text-ink">{fmt.taka(bill.total)}</span>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between text-sm">
-            <span className="text-ink-muted">{t('এই আদায়', 'This collection')}</span>
-            <span className="font-semibold text-ink">{fmt.taka(bill.paidAmount)}</span>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between border-t border-border pt-2 text-sm">
-            <span className="text-ink-muted">{t('বাকি', 'Remaining')}</span>
-            <span className="font-bold text-success">{fmt.taka(dueLeft)}</span>
-          </div>
-          <p className="mt-2 text-xs text-ink-faint">
-            {t(
-              'কাগজ আগেই প্রিন্ট হয়ে গেছে। নতুন রিসিট লাগবে না।',
-              'The slip was already printed. No new receipt is needed.',
-            )}
-          </p>
-        </div>
+        {showReceipt ? (
+          <section
+            className="mt-6 w-full rounded-card border-2 border-border-strong bg-surface-raised p-5"
+            aria-label={t('পেমেন্ট রিসিট', 'Payment receipt')}
+          >
+            <div className="border-b border-border pb-3 text-center">
+              <p className="text-[11px] font-semibold tracking-[0.2em] text-ink-muted uppercase">
+                {t('পেমেন্ট রিসিট', 'Payment receipt')}
+              </p>
+              <p className="mt-1 text-base font-bold text-ink">{property.name}</p>
+              {property.address ? (
+                <p className="text-xs text-ink-muted">{property.address}</p>
+              ) : null}
+            </div>
 
-        <div className="mt-5 w-full space-y-2.5">
+            <dl className="mt-3 space-y-2 text-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{t('রিসিট নং', 'Receipt ref')}</dt>
+                <dd className="font-semibold text-ink">{bill.paperRef}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{t('তারিখ', 'Date')}</dt>
+                <dd className="font-medium text-ink">{fmt.date(paidDate)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{t('রুম ও ভাড়াটে', 'Room & tenant')}</dt>
+                <dd className="text-right font-medium text-ink">
+                  {t(`রুম ${fmt.digits(roomNumber)}`, `Room ${fmt.digits(roomNumber)}`)} · {tenantName}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{t('বিলের মাস', 'Bill month')}</dt>
+                <dd className="font-medium text-ink">{fmt.month(bill.month)}</dd>
+              </div>
+              {methodDisplay ? (
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-ink-muted">{t('মাধ্যম', 'Method')}</dt>
+                  <dd className="font-medium text-ink">{methodDisplay}</dd>
+                </div>
+              ) : null}
+              <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+                <dt className="font-semibold text-ink">{t('পরিশোধিত টাকা', 'Paid amount')}</dt>
+                <dd className="text-base font-bold text-success">{fmt.taka(amount)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <dt className="text-ink-muted">{t('এই মাসের মোট', 'Total for month')}</dt>
+                <dd className="font-medium text-ink">{fmt.taka(bill.total)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <dt className="text-ink-muted">{t('বাকি', 'Remaining')}</dt>
+                <dd className="font-semibold text-ink">{fmt.taka(dueLeft)}</dd>
+              </div>
+            </dl>
+          </section>
+        ) : (
+          <div className="mt-6 w-full rounded-card border border-border bg-surface-raised px-4 py-3">
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="text-ink-muted">{t('এই মাসের মোট', 'Total for this month')}</span>
+              <span className="font-semibold text-ink">{fmt.taka(bill.total)}</span>
+            </div>
+            <div className="mt-2 flex items-baseline justify-between text-sm">
+              <span className="text-ink-muted">{t('এই আদায়', 'This collection')}</span>
+              <span className="font-semibold text-ink">{fmt.taka(bill.paidAmount)}</span>
+            </div>
+            <div className="mt-2 flex items-baseline justify-between border-t border-border pt-2 text-sm">
+              <span className="text-ink-muted">{t('বাকি', 'Remaining')}</span>
+              <span className="font-bold text-success">{fmt.taka(dueLeft)}</span>
+            </div>
+            <p className="mt-2 text-xs text-ink-faint">
+              {t(
+                'কাগজ আগেই প্রিন্ট হয়ে গেছে। নতুন রিসিট লাগবে না।',
+                'The slip was already printed. No new receipt is needed.',
+              )}
+            </p>
+          </div>
+        )}
+
+        <div className="no-print mt-5 w-full space-y-2.5">
+          {showReceipt ? (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            >
+              <PrintIcon />
+              {t('রিসিট প্রিন্ট করুন', 'Print receipt')}
+            </button>
+          ) : null}
           <Link
             to={`/collection?month=${monthParam || bill.month}`}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active"
+            className={
+              showReceipt
+                ? 'inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active'
+                : 'inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active'
+            }
           >
             <BanknoteIcon />
             {t('আরেকটি আদায়', 'Collect another')}

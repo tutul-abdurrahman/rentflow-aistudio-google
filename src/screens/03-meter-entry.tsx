@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import MonthSelect from '../components/MonthSelect'
 import PageHeader from '../components/PageHeader'
+import Sheet from '../components/Sheet'
 import { useRepository } from '../app/repository'
 import { cn } from '../lib/cn'
 import {
@@ -15,7 +16,7 @@ import {
 import { useI18n } from '../lib/i18n'
 import { isMonthKey, monthPickerOptions } from '../lib/screen-month'
 import { addMonths, currentMonth } from '../lib/view'
-import type { MeterEntry, Property, Room } from '../lib/types'
+import type { MeterEntry, Property, PropertyRole, Room } from '../lib/types'
 
 /**
  * 03 — মিটার রিডিং. Monthly cycle step 1: per-room electricity + one building
@@ -36,10 +37,11 @@ import type { MeterEntry, Property, Room } from '../lib/types'
 interface RoomDraft {
   previous: string
   current: string
+  isReset: boolean
   touched: boolean
 }
 
-const EMPTY_DRAFT: RoomDraft = { previous: '', current: '', touched: false }
+const EMPTY_DRAFT: RoomDraft = { previous: '', current: '', isReset: false, touched: false }
 
 function WarnIcon() {
   return (
@@ -99,9 +101,14 @@ export default function MeterEntry() {
   const [month, setMonth] = useState('')
   const [monthOptions, setMonthOptions] = useState<string[]>([])
   const [property, setProperty] = useState<Property | null>(null)
+  const [role, setRole] = useState<PropertyRole | null>(null)
   const [rooms, setRooms] = useState<Room[]>([])
   const [tenancies, setTenancies] = useState<Tenancy[]>([])
   const [hasPapers, setHasPapers] = useState(false)
+  const [monthHasPayments, setMonthHasPayments] = useState(false)
+  const [unlockOpen, setUnlockOpen] = useState(false)
+  const [unlocking, setUnlocking] = useState(false)
+  const [unlockError, setUnlockError] = useState<string | null>(null)
 
   const [drafts, setDrafts] = useState<Record<string, RoomDraft>>({})
   const [waterPrevious, setWaterPrevious] = useState('')
@@ -117,16 +124,18 @@ export default function MeterEntry() {
     setLoading(true)
     ;(async () => {
       const requested = searchParams.get('month')
-      const [activeMonth, prop, roomList, tenantList, dataMonths] =
+      const [activeMonth, prop, myRole, roomList, tenantList, dataMonths] =
         await Promise.all([
           repo.getActiveMonth(),
           repo.getProperty(),
+          repo.getMyRole(),
           repo.listRooms(),
           repo.listTenants(),
           repo.listDataMonths(),
         ])
       if (!alive) return
       setProperty(prop)
+      setRole(myRole)
       setRooms(roomList)
       setTenancies(toTenancies(tenantList))
       setMonthOptions(monthPickerOptions(dataMonths, currentMonth()))
@@ -175,6 +184,7 @@ export default function MeterEntry() {
         nextDrafts[room.id] = {
           previous,
           current,
+          isReset: Boolean(row?.isReset),
           touched: false,
         }
       }
@@ -193,6 +203,8 @@ export default function MeterEntry() {
       )
       setWaterTouched(false)
       setHasPapers(bills.length > 0)
+      setMonthHasPayments(bills.some((b) => b.paidAmount > 0))
+      setUnlockError(null)
       setRate(String(property?.electricityRate ?? 0))
       setWaste(String(property?.wasteFee ?? 0))
       setLoading(false)
@@ -235,11 +247,12 @@ export default function MeterEntry() {
           draft.current === '' ? Number.NaN : Number(draft.current)
         const previousValid =
           draft.previous !== '' && !Number.isNaN(previous) && previous >= 0
+        const currentValid =
+          draft.current !== '' && !Number.isNaN(current) && current >= 0
         const valid =
           previousValid &&
-          draft.current !== '' &&
-          !Number.isNaN(current) &&
-          current >= previous
+          currentValid &&
+          (draft.isReset || current >= previous)
 
         let error: string | null = null
         if (!previousValid)
@@ -249,7 +262,12 @@ export default function MeterEntry() {
           )
         else if (draft.current === '')
           error = t('বর্তমান রিডিং লিখুন', 'Enter the current reading')
-        else if (Number.isNaN(current) || current < previous)
+        else if (Number.isNaN(current) || current < 0)
+          error = t(
+            'বর্তমান রিডিং ০ বা তার বেশি হতে হবে',
+            'Current reading must be 0 or more',
+          )
+        else if (!draft.isReset && current < previous)
           error = t(
             'বর্তমান রিডিং পূর্বের চেয়ে কম',
             'Current reading is lower than the previous one',
@@ -263,7 +281,7 @@ export default function MeterEntry() {
           valid,
           error,
           showError: !valid && draft.touched,
-          used: valid ? current - previous : null,
+          used: valid ? (draft.isReset ? current : current - previous) : null,
         }
       }),
     [rooms, drafts, monthTenants, t],
@@ -335,6 +353,7 @@ export default function MeterEntry() {
         tenantName: monthTenants.get(room.id)?.name,
         previous,
         current,
+        ...(draft?.isReset ? { isReset: true } : {}),
       }
     }),
     water: {
@@ -356,6 +375,31 @@ export default function MeterEntry() {
     if (!next || next === month) return
     setSearchParams({ month: next }, { replace: true })
     setMonth(next)
+  }
+
+  const confirmUnlock = async () => {
+    setUnlocking(true)
+    setUnlockError(null)
+    try {
+      await repo.unlockMonthBills(month)
+      setUnlockOpen(false)
+      setReloadKey((value) => value + 1)
+    } catch (err) {
+      const code = err instanceof Error ? err.message : ''
+      setUnlockError(
+        code === 'MONTH_HAS_PAYMENTS'
+          ? t(
+              'পেমেন্ট এন্ট্রি আছে — আগে পেমেন্ট বাতিল করুন বা সমন্বয় ব্যবহার করুন।',
+              'Payments exist — void the payments first or use adjustments.',
+            )
+          : t(
+              'বিল আনলক করা যায়নি। আবার চেষ্টা করুন।',
+              'Could not unlock the bills. Please try again.',
+            ),
+      )
+    } finally {
+      setUnlocking(false)
+    }
   }
 
   const onSaveDraft = async () => {
@@ -484,22 +528,41 @@ export default function MeterEntry() {
       />
 
       {readOnly ? (
-        <div className="mt-4 flex items-start gap-2.5 rounded-card border border-border bg-surface-soft px-4 py-3">
-          <LockIcon />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink">
-              {t(
-                'এই মাসের বিল ইতিমধ্যে হিসাব হয়েছে — বদলানো যাবে না',
-                "This month's bill is already calculated — it cannot be changed",
-              )}
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-              {t(
-                'রিডিং শুধু দেখার জন্য। নতুন মাসের রিডিং দিতে পরের মাসের খসড়া শুরু করুন।',
-                'Readings are view-only. Start next month’s draft to enter new readings.',
-              )}
-            </p>
+        <div className="mt-4 flex flex-col gap-3 rounded-card border border-border bg-surface-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <LockIcon />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">
+                {t(
+                  'এই মাসের বিল ইতিমধ্যে হিসাব হয়েছে — বদলানো যাবে না',
+                  "This month's bill is already calculated — it cannot be changed",
+                )}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                {monthHasPayments
+                  ? t(
+                      'পেমেন্ট এন্ট্রি আছে — আগে পেমেন্ট বাতিল করুন বা সমন্বয় ব্যবহার করুন।',
+                      'Payments exist — void payments first or use adjustments.',
+                    )
+                  : t(
+                      'রিডিং শুধু দেখার জন্য। নতুন মাসের রিডিং দিতে পরের মাসের খসড়া শুরু করুন।',
+                      'Readings are view-only. Start next month’s draft to enter new readings.',
+                    )}
+              </p>
+            </div>
           </div>
+          {role === 'owner' && !monthHasPayments ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setUnlockError(null)
+                setUnlockOpen(true)
+              }}
+              className="shrink-0"
+            >
+              {t('আনলক করে ঠিক করুন', 'Unlock & edit')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -636,6 +699,32 @@ export default function MeterEntry() {
                       {used === null ? '—' : fmt.number(used)}
                     </p>
                   </div>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
+                    <input
+                      type="checkbox"
+                      disabled={readOnly}
+                      checked={draft.isReset}
+                      onChange={(event) =>
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [room.id]: {
+                            ...(prev[room.id] ?? EMPTY_DRAFT),
+                            isReset: event.target.checked,
+                            touched: true,
+                          },
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-border accent-primary"
+                    />
+                    <span>{t('মিটার বদলানো / রিসেট', 'Meter reset')}</span>
+                  </label>
+                  {draft.isReset ? (
+                    <span className="text-[11px] font-medium text-info">
+                      {t('নতুন মিটার: ০ থেকে হিসাব হবে', 'New meter: usage = current reading')}
+                    </span>
+                  ) : null}
                 </div>
                 {showError && error ? (
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
@@ -877,6 +966,48 @@ export default function MeterEntry() {
           {t('খসড়া সেভ হয়েছে।', 'Draft saved.')}
         </p>
       ) : null}
+
+      <Sheet
+        open={unlockOpen}
+        onClose={() => setUnlockOpen(false)}
+        ariaLabel={t('বিল আনলক করুন', 'Unlock bills')}
+      >
+        <div className="mt-4 flex items-start gap-3">
+          <LockIcon />
+          <div>
+            <h2 className="text-lg font-semibold text-ink">
+              {t('আনলক করে ঠিক করুন', 'Unlock & edit')}
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              {t(
+                `${fmt.month(month)} মাসের তৈরি করা বিল মুছে খসড়ায় ফেরত যাবে, যাতে মিটার রিডিং বা রেট ঠিক করে আবার বিল তৈরি করতে পারেন।`,
+                `This removes the calculated slips for ${fmt.month(month)} and reopens the draft so you can fix meter readings or rates and recalculate.`,
+              )}
+            </p>
+          </div>
+        </div>
+        {unlockError ? (
+          <p className="mt-3 text-sm text-danger">{unlockError}</p>
+        ) : null}
+        <div className="mt-5 flex gap-3">
+          <Button
+            variant="secondary"
+            className="flex-1"
+            onClick={() => setUnlockOpen(false)}
+          >
+            {t('বাতিল', 'Cancel')}
+          </Button>
+          <Button
+            className="flex-1"
+            disabled={unlocking}
+            onClick={confirmUnlock}
+          >
+            {unlocking
+              ? t('আনলক হচ্ছে…', 'Unlocking…')
+              : t('নিশ্চিত করুন', 'Confirm unlock')}
+          </Button>
+        </div>
+      </Sheet>
     </>
   )
 }

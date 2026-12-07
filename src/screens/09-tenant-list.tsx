@@ -89,7 +89,7 @@ function VacantCard({ room }: { room: Room }) {
   const { t, fmt } = useI18n();
   return (
     <Link
-      to="/tenants/add"
+      to={`/tenants/add?roomId=${encodeURIComponent(room.id)}`}
       className="flex items-center gap-3 rounded-card border border-dashed border-border-strong bg-surface-raised p-4 transition-colors hover:bg-surface-soft"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-bold text-ink-faint">
