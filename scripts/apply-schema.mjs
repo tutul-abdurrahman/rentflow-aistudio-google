@@ -5,10 +5,9 @@
  * Tries the direct db host first, then the IPv4 session pooler.
  * Idempotent: schema.sql uses create-if-not-exists + drop-if-exists policies.
  *
- * The script asserts what it applied: the 11 public tables and the 11 RLS
- * policies must both be there afterwards, otherwise it exits non-zero — a
- * half-applied schema used to print a cheerful "schema applied." and protect
- * nothing.
+ * The script asserts what it applied: the 14 public tables and expected
+ * role-based RLS policies must both be there afterwards, otherwise it exits
+ * non-zero.
  */
 
 import { readFileSync } from 'node:fs';
@@ -17,20 +16,23 @@ import pg from 'pg';
 /** The tables the app needs. */
 const EXPECTED_TABLES = [
   'adjustments',
+  'audit_logs',
   'bills',
   'finance_entries',
   'ledger_entries',
-  'loans',
   'meter_readings',
+  'platform_admins',
   'profiles',
   'properties',
+  'property_invites',
+  'property_members',
   'rooms',
   'tenant_events',
   'tenants',
 ];
 
-/** One "for all" RLS policy per table. */
-const EXPECTED_POLICIES = EXPECTED_TABLES.length;
+/** Minimum number of RLS policies expected across the 14 tables. */
+const EXPECTED_MIN_POLICIES = 26;
 
 const ref = process.env.SUPABASE_PROJECT_REF;
 const password = process.env.SUPABASE_DB_PASSWORD;
@@ -103,8 +105,8 @@ if (unexpected.length > 0) failures.push(`unexpected tables: ${unexpected.join('
 if (found.length !== EXPECTED_TABLES.length) {
   failures.push(`expected ${EXPECTED_TABLES.length} tables, found ${found.length}`);
 }
-if (policyCount !== EXPECTED_POLICIES) {
-  failures.push(`expected ${EXPECTED_POLICIES} RLS policies, found ${policyCount}`);
+if (policyCount < EXPECTED_MIN_POLICIES) {
+  failures.push(`expected at least ${EXPECTED_MIN_POLICIES} RLS policies, found ${policyCount}`);
 }
 
 await client.end();

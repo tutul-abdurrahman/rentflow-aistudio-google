@@ -4,41 +4,35 @@
  * Full RentFlowRepository over the engine + §9 demo seed. State is initialized
  * lazily from buildDemoState(); nothing here does IO. Every derived number is
  * recomputed through the engine — there is no stored dashboard snapshot.
- *
- * Cycle semantics (handoff §10, §14):
- * - calculatePapers: build + persist + shift readings; idempotent per month.
- * - adjustBill: mutate the stored bill in place, never regenerate.
- * - recordPayment: ledger entry only; bill paidAmount/status follow. When the
- *   bill carries a loan line, the paying tenant's active add-to-bill loan
- *   advances one installment (handoff §10).
- * - getPrevDueByRoom: Σ prior billed − Σ prior paid, per room. Only prev_due
- *   lines that were TRANSFERRED into a later bill are subtracted; OPENING
- *   (pre-history) prev_due lines are genuine debt and stay in the carry.
  */
 
 import type {
   Adjustment,
+  AdminUserSummary,
+  AuditLogEntry,
   Bill,
   BillId,
   CashflowRow,
   DashboardSnapshot,
   FinanceEntry,
   HistoryEvent,
-  Loan,
-  LoanId,
   LedgerEntry,
   MeterEntry,
   MonthlyLedgerRow,
   MonthKey,
   Property,
+  PropertyInvite,
+  PropertyMember,
+  PropertyRole,
   Room,
   RoomId,
   Tenant,
 } from '../types'
 import type {
   AddFinanceInput,
-  AddLoanInput,
   AddTenantInput,
+  AdminReviewPropertyInput,
+  CreatePropertyInput,
   MoveOutInput,
   PaymentInput,
   RentFlowRepository,
@@ -47,15 +41,18 @@ import {
   BILL_LABELS,
   adjustmentDetail,
   buildMonthBills,
-  cycleTotal,
+  cashflowSummary,
   dashboardSnapshot,
-  monthTenantByRoom,
   shiftReadings,
   toTenancies,
-  type Tenancy,
 } from '../engine'
 import { addMonths, currentMonth } from '../view'
-import { buildDemoState, buildEmptyState, type DemoState } from '../seed/demo'
+import {
+  DEMO_PROPERTY,
+  buildDemoState,
+  buildEmptyState,
+  type DemoState,
+} from '../seed/demo'
 
 function cloneBill(bill: Bill): Bill {
   return { ...bill, lines: bill.lines.map((line) => ({ ...line })) }
@@ -69,6 +66,13 @@ function cloneMeterEntry(entry: MeterEntry): MeterEntry {
   }
 }
 
+function cloneProperty(property: Property): Property {
+  return {
+    ...property,
+    extraCharges: property.extraCharges.map((charge) => ({ ...charge })),
+  }
+}
+
 export interface MemoryRepositoryOptions {
   /**
    * Test-only escape hatch: `seed: false` starts from an empty state (property
@@ -78,19 +82,92 @@ export interface MemoryRepositoryOptions {
   seed?: boolean
 }
 
+interface PropertyStore {
+  state: DemoState
+  members: PropertyMember[]
+  invites: PropertyInvite[]
+  ownerEmail: string
+}
+
 export function createMemoryRepository(
   options: MemoryRepositoryOptions = {},
 ): RentFlowRepository {
   const seed = options.seed ?? true
-  let state: DemoState | null = null
+  const currentUserId = 'user-owner-1'
+  const currentUserEmail = 'owner@rentflow.local'
+  let platformAdmin = true
+  let profileLanguage: 'bn' | 'en' = 'bn'
   let sequence = 1
 
-  const ensure = (): DemoState => {
-    if (!state) state = seed ? buildDemoState() : buildEmptyState()
-    return state
-  }
+  let stores: Map<string, PropertyStore> | null = null
+  let activePropertyId: string | null = null
+  let auditLogs: AuditLogEntry[] = []
+
   const nextId = (prefix: string): string => `${prefix}-${sequence++}`
   const nowIso = (): string => new Date().toISOString()
+
+  const initStoreFromState = (
+    demoState: DemoState,
+    ownerEmail = currentUserEmail,
+  ): PropertyStore => ({
+    state: demoState,
+    ownerEmail,
+    members: [
+      {
+        id: `mem-${demoState.property.id}-${currentUserId}`,
+        propertyId: demoState.property.id,
+        userId: currentUserId,
+        email: ownerEmail,
+        name: demoState.property.ownerName,
+        role: 'owner',
+        status: 'active',
+        createdAt: demoState.property.createdAt,
+      },
+    ],
+    invites: [],
+  })
+
+  const ensureStores = (): Map<string, PropertyStore> => {
+    if (!stores) {
+      const initial = seed ? buildDemoState() : buildEmptyState()
+      const store = initStoreFromState(initial)
+      stores = new Map([[initial.property.id, store]])
+      activePropertyId = initial.property.id
+    }
+    return stores
+  }
+
+  const ensureStore = (): PropertyStore => {
+    const map = ensureStores()
+    if (activePropertyId && map.has(activePropertyId)) {
+      return map.get(activePropertyId)!
+    }
+    const first = map.values().next().value as PropertyStore | undefined
+    if (!first) throw new Error('PROPERTY_NOT_FOUND')
+    activePropertyId = first.state.property.id
+    return first
+  }
+
+  const ensure = (): DemoState => ensureStore().state
+
+  const recordAudit = (
+    propertyId: string | null,
+    action: string,
+    entityType: string,
+    entityId?: string,
+    detail: Record<string, unknown> = {},
+  ): void => {
+    auditLogs.unshift({
+      id: nextId('audit'),
+      propertyId,
+      actorId: currentUserId,
+      action,
+      entityType,
+      entityId,
+      detail,
+      createdAt: nowIso(),
+    })
+  }
 
   const findRoom = (s: DemoState, id: RoomId): Room | null =>
     s.rooms.find((room) => room.id === id) ?? null
@@ -112,33 +189,10 @@ export function createMemoryRepository(
           a.roomId.localeCompare(b.roomId),
       )
 
-  const loanInstallmentsByRoom = (
-    s: DemoState,
-    monthTenants: Map<string, Tenancy>,
-  ): Map<string, number> => {
-    const map = new Map<string, number>()
-    for (const loan of s.loans) {
-      if (loan.status !== 'active' || !loan.addToBill) continue
-      if (loan.paidInstallments >= loan.installmentCount) continue
-      const tenant = s.tenants.find((t) => t.id === loan.tenantId)
-      if (!tenant?.roomId) continue
-      // The installment is the LOAN TENANT's debt: it may only ride on that
-      // tenant's own paper for this month. Without this guard an archived
-      // tenant's installment would land on the next tenant's bill once the
-      // room is re-let.
-      if (monthTenants.get(tenant.roomId)?.id !== tenant.id) continue
-      map.set(tenant.roomId, loan.installmentAmount)
-    }
-    return map
-  }
-
   /**
-   * Carried due entering `month`. Σ prior billed − Σ prior paid, minus the
-   * prev_due lines that were transferred into later bills (otherwise the same
-   * leftover is counted once in its own month and again inside the next bill).
-   * Telescopes to the latest prior cycle's leftover, matching handoff §14.
-   * OPENING prev_due lines are pre-history debt the owner entered: they are NOT
-   * subtracted, so the carry into the next month keeps them.
+   * Carried due entering `month`. Σ prior billed − Σ prior paid (non-voided),
+   * minus the prev_due lines that were transferred into later bills.
+   * OPENING prev_due lines are pre-history debt: they are NOT subtracted.
    */
   const computePrevDue = (
     s: DemoState,
@@ -160,6 +214,7 @@ export function createMemoryRepository(
       )
       const paid = s.ledger
         .filter((entry) => {
+          if (entry.voidedAt) return false
           const bill = s.bills.find((b) => b.id === entry.billId)
           return (
             bill !== undefined && bill.month < month && bill.roomId === room.id
@@ -187,7 +242,6 @@ export function createMemoryRepository(
       wasteFee: sumKind('waste'),
       adjustments: sumKind('adjustment'),
       prevDue: sumKind('prev_due'),
-      loan: sumKind('loan'),
       total: bill.total,
       paid: bill.paidAmount,
       status: bill.status,
@@ -195,16 +249,227 @@ export function createMemoryRepository(
     }
   }
 
+  const recalcBillPaid = (s: DemoState, bill: Bill): void => {
+    const paid = s.ledger
+      .filter((entry) => entry.billId === bill.id && !entry.voidedAt)
+      .reduce((sum, entry) => sum + entry.amount, 0)
+    bill.paidAmount = paid
+    bill.status =
+      paid >= bill.total ? 'paid' : paid > 0 ? 'partial' : 'due'
+  }
+
   return {
+    // ---- multi-property context & lifecycle ----
+    async listMyProperties(): Promise<(Property & { role: PropertyRole })[]> {
+      const map = ensureStores()
+      const list: (Property & { role: PropertyRole })[] = []
+      for (const store of map.values()) {
+        const member = store.members.find(
+          (m) => m.userId === currentUserId && m.status === 'active',
+        )
+        if (!member) continue
+        list.push({
+          ...cloneProperty(store.state.property),
+          role: member.role,
+        })
+      }
+      return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    },
+
+    getActivePropertyId(): string | null {
+      ensureStores()
+      return activePropertyId
+    },
+
+    setActivePropertyId(id: string | null): void {
+      if (id === null) {
+        activePropertyId = null
+        return
+      }
+      const map = ensureStores()
+      if (!map.has(id)) throw new Error('PROPERTY_NOT_FOUND')
+      activePropertyId = id
+    },
+
+    async createProperty(input: CreatePropertyInput): Promise<Property> {
+      const map = ensureStores()
+      const id = nextId('prop')
+      const createdAt = nowIso()
+      const property: Property = {
+        ...DEMO_PROPERTY,
+        id,
+        name: input.name,
+        address: input.address ?? '',
+        ownerName: input.ownerName ?? DEMO_PROPERTY.ownerName,
+        ownerPhone: input.ownerPhone ?? '',
+        electricityRate: input.electricityRate ?? 0,
+        wasteFee: input.wasteFee ?? 0,
+        waterSplitRule: input.waterSplitRule ?? 'occupied_plus_one',
+        waterFixedFee: input.waterFixedFee ?? 0,
+        extraCharges: [],
+        paymentReceiptEnabled: true,
+        midMonthRule: input.midMonthRule ?? 'day_wise',
+        approvalStatus: 'pending',
+        rejectionReason: undefined,
+        planName: 'free',
+        roomLimit: 5,
+        subscriptionStatus: 'trial',
+        subscriptionEndsAt: undefined,
+        createdAt,
+      }
+      const empty = buildEmptyState()
+      empty.property = property
+      map.set(id, initStoreFromState(empty))
+      activePropertyId = id
+      recordAudit(id, 'property.create', 'property', id, { name: property.name })
+      return cloneProperty(property)
+    },
+
+    resetContext(): void {
+      activePropertyId = null
+    },
+
     // ---- property / settings ----
     async getProperty(): Promise<Property> {
-      return { ...ensure().property }
+      return cloneProperty(ensure().property)
     },
 
     async updateProperty(patch): Promise<Property> {
       const s = ensure()
-      s.property = { ...s.property, ...patch }
-      return { ...s.property }
+      const safePatch = { ...patch } as Record<string, unknown>
+      delete safePatch.approvalStatus
+      delete safePatch.rejectionReason
+      delete safePatch.planName
+      delete safePatch.roomLimit
+      delete safePatch.subscriptionStatus
+      delete safePatch.subscriptionEndsAt
+      s.property = {
+        ...s.property,
+        ...(safePatch as Partial<Property>),
+      }
+      recordAudit(s.property.id, 'property.update', 'property', s.property.id)
+      return cloneProperty(s.property)
+    },
+
+    // ---- RBAC & team ----
+    async getMyRole(): Promise<PropertyRole | null> {
+      const store = ensureStore()
+      const member = store.members.find(
+        (m) => m.userId === currentUserId && m.status === 'active',
+      )
+      return member?.role ?? null
+    },
+
+    async listMembers(): Promise<PropertyMember[]> {
+      return ensureStore().members.map((m) => ({ ...m }))
+    },
+
+    async inviteMember(input): Promise<PropertyInvite> {
+      const store = ensureStore()
+      const invite: PropertyInvite = {
+        id: nextId('inv'),
+        propertyId: store.state.property.id,
+        email: input.email.trim().toLowerCase(),
+        role: input.role,
+        token: nextId('tok'),
+        invitedBy: currentUserId,
+        status: 'pending',
+        createdAt: nowIso(),
+        expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+      }
+      store.invites.push(invite)
+      recordAudit(
+        store.state.property.id,
+        'member.invite',
+        'property_invite',
+        invite.id,
+        { email: invite.email, role: invite.role },
+      )
+      return { ...invite }
+    },
+
+    async listInvites(): Promise<PropertyInvite[]> {
+      return ensureStore().invites.map((inv) => ({ ...inv }))
+    },
+
+    async revokeInvite(inviteId: string): Promise<void> {
+      const store = ensureStore()
+      const invite = store.invites.find((inv) => inv.id === inviteId)
+      if (!invite) throw new Error('INVITE_NOT_FOUND')
+      invite.status = 'revoked'
+      recordAudit(
+        store.state.property.id,
+        'member.invite_revoke',
+        'property_invite',
+        inviteId,
+      )
+    },
+
+    async acceptInvite(token: string): Promise<string> {
+      const map = ensureStores()
+      for (const store of map.values()) {
+        const invite = store.invites.find((inv) => inv.token === token)
+        if (!invite) continue
+        if (invite.status !== 'pending') throw new Error('INVITE_NOT_PENDING')
+        if (invite.expiresAt < nowIso()) throw new Error('INVITE_EXPIRED')
+        invite.status = 'accepted'
+        const existing = store.members.find(
+          (m) => m.email?.toLowerCase() === invite.email.toLowerCase(),
+        )
+        if (existing) {
+          existing.role = invite.role
+          existing.status = 'active'
+        } else {
+          store.members.push({
+            id: nextId('mem'),
+            propertyId: store.state.property.id,
+            userId: nextId('user'),
+            email: invite.email,
+            role: invite.role,
+            status: 'active',
+            createdAt: nowIso(),
+          })
+        }
+        recordAudit(
+          store.state.property.id,
+          'member.invite_accept',
+          'property_invite',
+          invite.id,
+        )
+        return store.state.property.id
+      }
+      throw new Error('INVITE_NOT_FOUND')
+    },
+
+    async updateMemberRole(memberId: string, role: PropertyRole): Promise<void> {
+      const store = ensureStore()
+      const member = store.members.find((m) => m.id === memberId)
+      if (!member) throw new Error('MEMBER_NOT_FOUND')
+      member.role = role
+      recordAudit(
+        store.state.property.id,
+        'member.role_update',
+        'property_member',
+        memberId,
+        { role },
+      )
+    },
+
+    async toggleMemberStatus(
+      memberId: string,
+      status: 'active' | 'disabled',
+    ): Promise<void> {
+      const store = ensureStore()
+      const member = store.members.find((m) => m.id === memberId)
+      if (!member) throw new Error('MEMBER_NOT_FOUND')
+      member.status = status
+      recordAudit(
+        store.state.property.id,
+        'member.status_update',
+        'property_member',
+        memberId,
+        { status },
+      )
     },
 
     // ---- rooms ----
@@ -221,6 +486,9 @@ export function createMemoryRepository(
 
     async addRoom(input): Promise<Room> {
       const s = ensure()
+      if (s.rooms.length >= s.property.roomLimit) {
+        throw new Error('ROOM_LIMIT_REACHED')
+      }
       if (s.rooms.some((room) => room.number === input.number)) {
         throw new Error('ROOM_EXISTS')
       }
@@ -244,6 +512,21 @@ export function createMemoryRepository(
       if (!room) throw new Error('ROOM_NOT_FOUND')
       Object.assign(room, patch)
       return { ...room }
+    },
+
+    async deleteRoom(roomId: RoomId): Promise<void> {
+      const s = ensure()
+      const room = findRoom(s, roomId)
+      if (!room) throw new Error('ROOM_NOT_FOUND')
+      if (activeTenantInRoom(s, roomId)) throw new Error('ROOM_OCCUPIED')
+      if (
+        s.bills.some((b) => b.roomId === roomId) ||
+        s.adjustments.some((a) => a.roomId === roomId)
+      ) {
+        throw new Error('ROOM_HAS_HISTORY')
+      }
+      s.rooms = s.rooms.filter((r) => r.id !== roomId)
+      recordAudit(s.property.id, 'room.delete', 'room', roomId)
     },
 
     // ---- tenants ----
@@ -274,6 +557,9 @@ export function createMemoryRepository(
         roomId: input.roomId,
         status: 'active',
         moveInDate: input.moveInDate,
+        depositAmount: input.depositAmount ?? 0,
+        nidNumber: input.nidNumber,
+        emergencyContact: input.emergencyContact,
         createdAt: nowIso(),
       }
       s.tenants.push(tenant)
@@ -324,10 +610,6 @@ export function createMemoryRepository(
         const room = findRoom(s, tenant.roomId)
         if (room) room.status = 'vacant'
       }
-      // The room is KEPT on the archived tenant: `moveOutDate` bounds the
-      // tenancy interval, so the engine can still bill the final month
-      // (rent + utilities) of the tenant who moved out. The room itself is
-      // vacant now — occupancy is the interval, never today's room status.
       tenant.status = 'archived'
       tenant.moveOutDate = input.date
       tenant.moveOutResolution = input.resolution
@@ -340,8 +622,6 @@ export function createMemoryRepository(
       const tenant = s.tenants.find((t) => t.id === tenantId)
       if (!tenant) throw new Error('TENANT_NOT_FOUND')
       if (tenant.status !== 'archived') throw new Error('TENANT_ACTIVE')
-      // Financial history is protected: bills and ledger entries must survive
-      // the tenant record (handoff §10). Deleting would orphan the archive.
       const hasHistory =
         s.bills.some((bill) => bill.tenantId === tenantId) ||
         s.ledger.some((entry) => entry.tenantId === tenantId)
@@ -378,7 +658,7 @@ export function createMemoryRepository(
         })
       }
       for (const entry of s.ledger) {
-        if (entry.tenantId !== tenantId) continue
+        if (entry.tenantId !== tenantId || entry.voidedAt) continue
         events.push({
           id: `hist-pay-${entry.id}`,
           date: entry.paidAt,
@@ -410,6 +690,23 @@ export function createMemoryRepository(
       )
     },
 
+    async getTenantTotalDue(
+      tenantId,
+    ): Promise<{ totalDue: number; openBills: Bill[] }> {
+      const s = ensure()
+      const openBills = s.bills
+        .filter(
+          (bill) => bill.tenantId === tenantId && bill.total > bill.paidAmount,
+        )
+        .sort((a, b) => a.month.localeCompare(b.month))
+        .map(cloneBill)
+      const totalDue = openBills.reduce(
+        (sum, bill) => sum + (bill.total - bill.paidAmount),
+        0,
+      )
+      return { totalDue, openBills }
+    },
+
     // ---- meters ----
     async getMeterEntry(month: MonthKey): Promise<MeterEntry | null> {
       const entry = ensure().meterEntries.get(month)
@@ -432,7 +729,6 @@ export function createMemoryRepository(
       const s = ensure()
       const rooms = new Map<RoomId, number>()
       let water = 0
-      // Ascending, so the latest earlier month wins per room meter.
       for (const key of [...s.meterEntries.keys()]
         .filter((entryMonth) => entryMonth < month)
         .sort()) {
@@ -495,15 +791,12 @@ export function createMemoryRepository(
       const s = ensure()
       const stored = s.bills.filter((bill) => bill.month === month)
       if (stored.length > 0) {
-        // Idempotent: never regenerate an already-calculated month.
         return sortBills(s, stored).map(cloneBill)
       }
 
       const meterEntry = s.meterEntries.get(month)
       if (!meterEntry) throw new Error('NO_METER_ENTRY')
 
-      // Every tenancy (active + archived) — the engine picks the month's
-      // tenant, so a moved-out tenant's final month is billed.
       const tenancyList = toTenancies(s.tenants)
 
       const built = buildMonthBills({
@@ -514,16 +807,33 @@ export function createMemoryRepository(
         meterEntry,
         adjustmentsByRoom: new Map(),
         prevDueByRoom: computePrevDue(s, month),
-        loanInstallmentByRoom: loanInstallmentsByRoom(
-          s,
-          monthTenantByRoom(tenancyList, month),
-        ),
         existingRefs: s.bills.map((bill) => bill.paperRef),
       })
 
       s.bills.push(...built)
       s.meterEntries.set(month, shiftReadings(meterEntry))
+      recordAudit(s.property.id, 'bills.calculate', 'bill', month, {
+        count: built.length,
+      })
       return sortBills(s, built).map(cloneBill)
+    },
+
+    async unlockMonthBills(month: MonthKey): Promise<void> {
+      const s = ensure()
+      const monthBills = s.bills.filter((bill) => bill.month === month)
+      const monthBillIds = new Set(monthBills.map((bill) => bill.id))
+      const hasPayments =
+        monthBills.some((bill) => bill.paidAmount > 0) ||
+        s.ledger.some(
+          (entry) => monthBillIds.has(entry.billId) && !entry.voidedAt,
+        )
+      if (hasPayments) {
+        throw new Error('MONTH_HAS_PAYMENTS')
+      }
+      s.bills = s.bills.filter((bill) => bill.month !== month)
+      recordAudit(s.property.id, 'bills.unlock', 'bill', month, {
+        deleted: monthBills.length,
+      })
     },
 
     async adjustBill(
@@ -546,15 +856,9 @@ export function createMemoryRepository(
         note: adjustment.note,
         createdAt: nowIso(),
       }
-      // The unit count is stored, so the bill line can print the unit figure
-      // the bill was priced at (PRODUCTION.md §4.1 — a historical unit figure
-      // comes from the stored bill, not from today's rate).
       if (adjustment.units !== undefined) record.units = adjustment.units
       s.adjustments.push(record)
 
-      // In place — add a line, recompute the total. Never regenerate the bill.
-      // 'prev_due' seeds opening (pre-history) debt: an OPENING line, so the
-      // ledger carry keeps it instead of subtracting it as a transfer.
       bill.lines.push(
         kind === 'prev_due'
           ? {
@@ -575,12 +879,7 @@ export function createMemoryRepository(
             },
       )
       bill.total = bill.lines.reduce((sum, line) => sum + line.amount, 0)
-      bill.status =
-        bill.paidAmount >= bill.total
-          ? 'paid'
-          : bill.paidAmount > 0
-            ? 'partial'
-            : 'due'
+      recalcBillPaid(s, bill)
       return cloneBill(bill)
     },
 
@@ -592,7 +891,7 @@ export function createMemoryRepository(
     async listLedger(month?): Promise<LedgerEntry[]> {
       const s = ensure()
       return s.ledger
-        .filter((entry) => (month ? entry.month === month : true))
+        .filter((entry) => !entry.voidedAt && (month ? entry.month === month : true))
         .slice()
         .sort(
           (a, b) =>
@@ -618,34 +917,28 @@ export function createMemoryRepository(
         createdAt: nowIso(),
       }
       s.ledger.push(entry)
-      bill.paidAmount += input.amount
-      bill.status =
-        bill.paidAmount >= bill.total
-          ? 'paid'
-          : bill.paidAmount > 0
-            ? 'partial'
-            : 'due'
-
-      // A loan folded into this bill is settled installment-by-installment as
-      // the bill gets paid: advance the paying tenant's active add-to-bill loan.
-      if (bill.lines.some((line) => line.kind === 'loan')) {
-        const loan = s.loans.find(
-          (item) =>
-            item.tenantId === bill.tenantId &&
-            item.status === 'active' &&
-            item.addToBill,
-        )
-        if (loan) {
-          loan.paidInstallments = Math.min(
-            loan.paidInstallments + 1,
-            loan.installmentCount,
-          )
-          if (loan.paidInstallments >= loan.installmentCount)
-            loan.status = 'completed'
-        }
-      }
-
+      recalcBillPaid(s, bill)
+      recordAudit(s.property.id, 'payment.record', 'ledger_entry', entry.id, {
+        billId: bill.id,
+        amount: input.amount,
+      })
       return { ...entry }
+    },
+
+    async voidPayment(ledgerId: string, reason: string): Promise<void> {
+      const s = ensure()
+      const entry = s.ledger.find((e) => e.id === ledgerId)
+      if (!entry) throw new Error('LEDGER_NOT_FOUND')
+      if (entry.voidedAt) return
+      entry.voidedAt = nowIso()
+      entry.voidedBy = currentUserId
+      entry.voidReason = reason
+      const bill = s.bills.find((b) => b.id === entry.billId)
+      if (bill) recalcBillPaid(s, bill)
+      recordAudit(s.property.id, 'payment.void', 'ledger_entry', ledgerId, {
+        reason,
+        amount: entry.amount,
+      })
     },
 
     // ---- adjustments history ----
@@ -659,90 +952,6 @@ export function createMemoryRepository(
             a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
         )
         .map((adjustment) => ({ ...adjustment }))
-    },
-
-    // ---- loans ----
-    async listLoans(): Promise<Loan[]> {
-      return ensure().loans.map((loan) => ({ ...loan }))
-    },
-
-    async getLoan(id: LoanId): Promise<Loan | null> {
-      const loan = ensure().loans.find((l) => l.id === id)
-      return loan ? { ...loan } : null
-    },
-
-    async addLoan(input: AddLoanInput): Promise<Loan> {
-      const s = ensure()
-      const tenant = s.tenants.find((t) => t.id === input.tenantId)
-      if (!tenant) throw new Error('TENANT_NOT_FOUND')
-      const loan: Loan = {
-        id: nextId('loan'),
-        propertyId: s.property.id,
-        tenantId: input.tenantId,
-        totalAmount: input.totalAmount,
-        installmentCount: input.installmentCount,
-        installmentAmount: input.installmentAmount,
-        paidInstallments: 0,
-        addToBill: input.addToBill,
-        status: 'active',
-        note: input.note,
-        createdAt: nowIso(),
-      }
-      s.loans.push(loan)
-      // ক্যাশ বেরিয়ে গেল — অটো ব্যয় এন্ট্রি। note-এ loan id থাকায় ডুবল হয় না।
-      const loanTag = `loan-auto:${loan.id}`
-      const already = s.finance.some((entry) => entry.note === loanTag)
-      if (!already) {
-        s.finance.push({
-          id: nextId('fin'),
-          propertyId: s.property.id,
-          kind: 'expense',
-          category: 'লোন',
-          amount: input.totalAmount,
-          date: nowIso().slice(0, 10),
-          note: loanTag,
-          createdAt: nowIso(),
-        })
-      }
-      return { ...loan }
-    },
-
-    async cancelLoan(id: LoanId): Promise<Loan> {
-      const s = ensure()
-      const loan = s.loans.find((l) => l.id === id)
-      if (!loan) throw new Error('LOAN_NOT_FOUND')
-      loan.status = 'cancelled'
-      loan.cancelledAt = nowIso()
-      return { ...loan }
-    },
-
-    async payLoanInstallment(id: LoanId): Promise<Loan> {
-      const s = ensure()
-      const loan = s.loans.find((l) => l.id === id)
-      if (!loan) throw new Error('LOAN_NOT_FOUND')
-      if (loan.status === 'cancelled') throw new Error('LOAN_CANCELLED')
-      loan.paidInstallments = Math.min(
-        loan.paidInstallments + 1,
-        loan.installmentCount,
-      )
-      // ম্যানুয়াল কিস্তি = ক্যাশ ফেরত এসেছে — অটো আয় এন্ট্রি (bill-পথে এলে সেখানে ledger-ই আছে, ডুবল নয়)।
-      const tag = `loan-installment-auto:${loan.id}:${loan.paidInstallments}`
-      const already = s.finance.some((entry) => entry.note === tag)
-      if (!already) {
-        s.finance.push({
-          id: nextId('fin'),
-          propertyId: s.property.id,
-          kind: 'income',
-          category: 'লোন কিস্তি',
-          amount: loan.installmentAmount,
-          date: nowIso().slice(0, 10),
-          note: tag,
-          createdAt: nowIso(),
-        })
-      }
-      if (loan.paidInstallments >= loan.installmentCount)
-        loan.status = 'completed'
-      return { ...loan }
     },
 
     // ---- finance ----
@@ -804,42 +1013,97 @@ export function createMemoryRepository(
 
     async getCashflow(months: MonthKey[]): Promise<CashflowRow[]> {
       const s = ensure()
-      return months.map((month) => {
-        const monthBills = s.bills.filter((bill) => bill.month === month)
-        const billed = cycleTotal(monthBills)
-        // আয় = ক্যাশ আদায় (paidAt-এর মাসে!) + ম্যানুয়াল finance income।
-        // মাস = টাকা হাতে বদলের মাস — বিলের মাস নয় (৮-এর ভাড়া ৯-এ আদায় হলে ৯-এর আয়)।
-        const collected = s.ledger
-          .filter((entry) => entry.paidAt.slice(0, 7) === month)
-          .reduce((sum, entry) => sum + entry.amount, 0)
-        const expenses = s.finance
-          .filter(
-            (entry) =>
-              entry.kind === 'expense' && entry.date.slice(0, 7) === month,
-          )
-          .reduce((sum, entry) => sum + entry.amount, 0)
-        const financeIncome = s.finance
-          .filter(
-            (entry) =>
-              entry.kind === 'income' && entry.date.slice(0, 7) === month,
-          )
-          .reduce((sum, entry) => sum + entry.amount, 0)
-        // আয় = আদায়-করা ভাড়া + ম্যানুয়াল finance income; নিট = আয় − ব্যয়।
-        const income = collected + financeIncome
-        return {
-          month,
-          billed,
-          collected,
-          income,
-          expenses,
-          net: income - expenses,
-        }
+      return cashflowSummary({
+        bills: s.bills,
+        ledger: s.ledger,
+        finance: s.finance,
+        months,
       })
+    },
+
+    // ---- audit & profile ----
+    async listAuditLogs(limit = 50): Promise<AuditLogEntry[]> {
+      const s = ensure()
+      return auditLogs
+        .filter((log) => log.propertyId === s.property.id)
+        .slice(0, limit)
+        .map((log) => ({ ...log, detail: { ...log.detail } }))
+    },
+
+    async getProfileLanguage(): Promise<'bn' | 'en'> {
+      return profileLanguage
+    },
+
+    async updateProfileLanguage(lang: 'bn' | 'en'): Promise<void> {
+      profileLanguage = lang
+    },
+
+    // ---- super-admin (/admin) ----
+    async isPlatformAdmin(): Promise<boolean> {
+      return platformAdmin
+    },
+
+    async adminListAllProperties(): Promise<
+      (Property & { ownerEmail?: string; roomCount?: number })[]
+    > {
+      const map = ensureStores()
+      return [...map.values()].map((store) => ({
+        ...cloneProperty(store.state.property),
+        ownerEmail: store.ownerEmail,
+        roomCount: store.state.rooms.length,
+      }))
+    },
+
+    async adminReviewProperty(
+      input: AdminReviewPropertyInput,
+    ): Promise<Property> {
+      const map = ensureStores()
+      const store = map.get(input.propertyId)
+      if (!store) throw new Error('PROPERTY_NOT_FOUND')
+      const prop = store.state.property
+      prop.approvalStatus = input.approvalStatus
+      prop.planName = input.planName
+      prop.roomLimit = input.roomLimit
+      prop.subscriptionStatus = input.subscriptionStatus
+      prop.subscriptionEndsAt = input.subscriptionEndsAt ?? undefined
+      prop.rejectionReason = input.rejectionReason ?? undefined
+      recordAudit(prop.id, 'admin.review_property', 'property', prop.id, {
+        approvalStatus: input.approvalStatus,
+        planName: input.planName,
+        roomLimit: input.roomLimit,
+        subscriptionStatus: input.subscriptionStatus,
+      })
+      return cloneProperty(prop)
+    },
+
+    async adminListUsers(): Promise<AdminUserSummary[]> {
+      const map = ensureStores()
+      return [
+        {
+          id: currentUserId,
+          email: currentUserEmail,
+          ownerName: DEMO_PROPERTY.ownerName,
+          phone: DEMO_PROPERTY.ownerPhone,
+          language: profileLanguage,
+          propertyCount: map.size,
+          createdAt: DEMO_PROPERTY.createdAt,
+        },
+      ]
+    },
+
+    async adminListAuditLogs(limit = 100): Promise<AuditLogEntry[]> {
+      return auditLogs
+        .slice(0, limit)
+        .map((log) => ({ ...log, detail: { ...log.detail } }))
     },
 
     // ---- demo ----
     async seedDemo(): Promise<void> {
-      state = buildDemoState()
+      const demo = buildDemoState()
+      const store = initStoreFromState(demo)
+      stores = new Map([[demo.property.id, store]])
+      activePropertyId = demo.property.id
+      auditLogs = []
       sequence = 1
     },
   }

@@ -12,7 +12,30 @@ export type MonthKey = string
 export type RoomId = string
 export type TenantId = string
 export type BillId = string
-export type LoanId = string
+
+export type WaterSplitRule =
+  | 'occupied_plus_one'
+  | 'occupied_only'
+  | 'fixed_per_room'
+  | 'none'
+
+export interface ExtraCharge {
+  id: string
+  label: string
+  amount: number
+}
+
+export type PropertyApprovalStatus =
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'suspended'
+
+export type PropertyPlanName = 'free' | 'starter' | 'pro' | 'enterprise'
+
+export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'suspended'
+
+export type PropertyRole = 'owner' | 'manager' | 'caretaker'
 
 export interface Property {
   id: string
@@ -24,14 +47,69 @@ export interface Property {
   ownerName: string
   /** ০১৭১১-২৩৪৫৬৭ */
   ownerPhone: string
-  /** ৳ per unit for electricity and water share — 7.5 */
+  /** ৳ per unit for electricity and water share */
   electricityRate: number
-  /** ৳ per occupied room per month — 200 */
+  /** ৳ per occupied room per month */
   wasteFee: number
-  /** Locked rule — do not add variants without Tutul. */
-  waterSplitRule: 'occupied_plus_one'
+  waterSplitRule: WaterSplitRule
+  /** Fixed ৳ per room per month when waterSplitRule === 'fixed_per_room' */
+  waterFixedFee: number
+  /** Recurring extra charges added to each occupied room's monthly bill */
+  extraCharges: ExtraCharge[]
+  /** Whether payment receipts are enabled for this property */
+  paymentReceiptEnabled: boolean
   /** Mid-month move-in rent rule. Default day_wise (property setting, not per-tenant quiz). */
   midMonthRule: 'day_wise' | 'full_month'
+  approvalStatus: PropertyApprovalStatus
+  rejectionReason?: string
+  planName: PropertyPlanName
+  roomLimit: number
+  subscriptionStatus: SubscriptionStatus
+  subscriptionEndsAt?: string
+  createdAt: string
+}
+
+export interface PropertyMember {
+  id: string
+  propertyId: string
+  userId: string
+  email?: string
+  name?: string
+  role: PropertyRole
+  status: 'active' | 'disabled'
+  createdAt: string
+}
+
+export interface PropertyInvite {
+  id: string
+  propertyId: string
+  email: string
+  role: 'manager' | 'caretaker'
+  token: string
+  invitedBy: string
+  status: 'pending' | 'accepted' | 'revoked'
+  createdAt: string
+  expiresAt: string
+}
+
+export interface AuditLogEntry {
+  id: string
+  propertyId: string | null
+  actorId: string | null
+  action: string
+  entityType: string
+  entityId?: string
+  detail: Record<string, unknown>
+  createdAt: string
+}
+
+export interface AdminUserSummary {
+  id: string
+  email: string
+  ownerName: string
+  phone: string
+  language: 'bn' | 'en'
+  propertyCount: number
   createdAt: string
 }
 
@@ -69,6 +147,10 @@ export interface Tenant {
   /** due vs advance resolution at move-out */
   moveOutResolution?: 'refund' | 'hold' | 'adjust'
   moveOutNote?: string
+  /** Security deposit held for the tenant */
+  depositAmount: number
+  nidNumber?: string
+  emergencyContact?: string
   /** archived records kept 2 years */
   createdAt: string
 }
@@ -81,8 +163,9 @@ export interface MeterReading {
   roomId: RoomId | null
   utility: 'electricity' | 'water'
   previous: number
-  /** must be >= previous — engine rejects negative usage */
+  /** must be >= previous unless isReset is true — engine rejects negative usage */
   current: number
+  isReset?: boolean
   recordedAt: string
 }
 
@@ -95,6 +178,7 @@ export interface MeterEntry {
     tenantName?: string
     previous: number
     current: number
+    isReset?: boolean
   }[]
   water: { previous: number; current: number }
 }
@@ -104,9 +188,9 @@ export type BillLineKind =
   | 'electricity'
   | 'water'
   | 'waste'
+  | 'extra'
   | 'adjustment'
   | 'prev_due'
-  | 'loan'
 
 export interface BillLine {
   kind: BillLineKind
@@ -147,8 +231,7 @@ export interface Bill {
 }
 
 /**
- * A payment recorded in the ledger. There is NO receipt for payments —
- * screen 20 must not offer one; screen 21 is a reprint of the monthly paper.
+ * A payment recorded in the ledger.
  */
 export interface LedgerEntry {
   id: string
@@ -162,6 +245,9 @@ export interface LedgerEntry {
   /** cash / bkash / note — free text */
   method?: string
   note?: string
+  voidedAt?: string
+  voidedBy?: string
+  voidReason?: string
   createdAt: string
 }
 
@@ -183,28 +269,6 @@ export interface Adjustment {
   units?: number
   note?: string
   createdAt: string
-}
-
-export type LoanStatus = 'active' | 'cancelled' | 'completed'
-
-export interface Loan {
-  id: LoanId
-  propertyId: string
-  tenantId: TenantId
-  /** ৳5,000 */
-  totalAmount: number
-  /** 5 */
-  installmentCount: number
-  /** ৳1,000 */
-  installmentAmount: number
-  /** 2 paid */
-  paidInstallments: number
-  /** 'মাসিক বিলে যোগ' — default ON */
-  addToBill: boolean
-  status: LoanStatus
-  note?: string
-  createdAt: string
-  cancelledAt?: string
 }
 
 export interface FinanceEntry {
@@ -249,7 +313,6 @@ export interface MonthlyLedgerRow {
   wasteFee: number
   adjustments: number
   prevDue: number
-  loan: number
   total: number
   paid: number
   status: BillStatus

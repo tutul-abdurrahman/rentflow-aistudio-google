@@ -22,10 +22,9 @@ const BAR_WIDTH = 24
 const GROUP_STEP = 84
 
 /**
- * Category labels. `FinanceEntry.category` is stored as the Bangla label (the
- * repository writes 'লোন' for the loan auto-rows), so this map only decides
- * what the owner READS. A category nobody recognises — one the owner typed —
- * passes through untouched.
+ * Category labels. `FinanceEntry.category` is stored as the Bangla label, so
+ * this map only decides what the owner READS. A category nobody recognises —
+ * one the owner typed — passes through untouched.
  */
 const CATEGORY_LABELS: Record<string, string> = {
   'ভাড়া': 'Rent',
@@ -39,8 +38,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   'ওয়েস্ট': 'Waste',
   'স্টাফ বেতন': 'Staff salary',
   'অন্যান্য': 'Other',
-  'লোন': 'Loan',
-  'লোন কিস্তি': 'Loan installment',
 }
 
 function lastMonths(month: string, count: number): string[] {
@@ -269,7 +266,6 @@ export default function CashflowSummary() {
     0,
   )
   const wasteTotal = ledger.reduce((sum, row) => sum + row.wasteFee, 0)
-  const loanTotal = ledger.reduce((sum, row) => sum + row.loan, 0)
   const prevDueTotal = ledger.reduce((sum, row) => sum + row.prevDue, 0)
   const adjustmentTotal = ledger.reduce((sum, row) => sum + row.adjustments, 0)
   const secondaryTotal = billed - rentTotal
@@ -280,10 +276,10 @@ export default function CashflowSummary() {
   const categoryLabel = (category: string): string =>
     t(category, CATEGORY_LABELS[category] ?? category)
 
-  const secondaryBn = `বিদ্যুৎ+পানি ${fmt.taka(utilitiesTotal)} · ওয়েস্ট ${fmt.taka(wasteTotal)} · লোন ${fmt.taka(loanTotal)} · আগের বাকি ${fmt.taka(prevDueTotal)}${
+  const secondaryBn = `বিদ্যুৎ+পানি ${fmt.taka(utilitiesTotal)} · ওয়েস্ট ${fmt.taka(wasteTotal)} · আগের বাকি ${fmt.taka(prevDueTotal)}${
     adjustmentTotal !== 0 ? ` · সমন্বয় ${fmt.taka(adjustmentTotal)}` : ''
   }`
-  const secondaryEn = `Electricity + water ${fmt.taka(utilitiesTotal)} · Waste ${fmt.taka(wasteTotal)} · Loan ${fmt.taka(loanTotal)} · Previous due ${fmt.taka(prevDueTotal)}${
+  const secondaryEn = `Electricity + water ${fmt.taka(utilitiesTotal)} · Waste ${fmt.taka(wasteTotal)} · Previous due ${fmt.taka(prevDueTotal)}${
     adjustmentTotal !== 0 ? ` · Adjustment ${fmt.taka(adjustmentTotal)}` : ''
   }`
 

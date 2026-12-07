@@ -4,7 +4,6 @@
  * SIGNATURE (one shape, used everywhere):
  *   resolutionLabel(lang, key)
  *   resolutionDescription(lang, key)
- *   loanStatusLabel(lang, status)
  *   adjustmentTypeLabel(lang, stored)
  *
  * The language comes FIRST, the key second. Both languages live in the same
@@ -12,22 +11,19 @@
  * and cannot leave one of them behind.
  *
  * These replaced the Bangla-only constants that used to live in
- * `src/lib/view.ts` (`RESOLUTION_LABELS`, `RESOLUTION_DESCRIPTIONS`,
- * `LOAN_STATUS_LABELS`); those constants have since been removed, so this
- * module is now the only home for the shared labels.
+ * `src/lib/view.ts` (`RESOLUTION_LABELS`, `RESOLUTION_DESCRIPTIONS`);
+ * those constants have since been removed, so this module is now the only
+ * home for the shared labels.
  *
  * The key types are plain string unions so they stay compatible with
- * `MoveOutInput['resolution']` (src/lib/repository/types.ts) and `LoanStatus`
- * (src/lib/types.ts) — a caller can pass those values straight in.
+ * `MoveOutInput['resolution']` (src/lib/repository/types.ts) — a caller can
+ * pass those values straight in.
  */
 
 import type { Lang } from './types';
 
 /** Move-out resolution keys — same union as `MoveOutInput['resolution']`. */
 export type ResolutionKey = 'refund' | 'hold' | 'adjust';
-
-/** Loan status keys — same union as `LoanStatus`. */
-export type LoanStatusKey = 'active' | 'completed' | 'cancelled';
 
 /** Adjustment type keys — the three kinds screen 18 can create. */
 export type AdjustmentTypeKey = 'units' | 'charge' | 'prev_due';
@@ -58,19 +54,6 @@ const RESOLUTION_DESCRIPTIONS: Record<Lang, Record<ResolutionKey, string>> = {
   },
 };
 
-const LOAN_STATUS_LABELS: Record<Lang, Record<LoanStatusKey, string>> = {
-  bn: {
-    active: 'চলমান',
-    completed: 'সম্পন্ন',
-    cancelled: 'বন্ধ',
-  },
-  en: {
-    active: 'Active',
-    completed: 'Completed',
-    cancelled: 'Cancelled',
-  },
-};
-
 /** Move-out resolution title — 'রিফান্ড' | 'Refund'. */
 export function resolutionLabel(lang: Lang, key: ResolutionKey): string {
   return RESOLUTION_LABELS[lang][key];
@@ -79,11 +62,6 @@ export function resolutionLabel(lang: Lang, key: ResolutionKey): string {
 /** Move-out resolution explanation — 'নগদে ফেরত দেওয়া হবে' | 'Refund in cash'. */
 export function resolutionDescription(lang: Lang, key: ResolutionKey): string {
   return RESOLUTION_DESCRIPTIONS[lang][key];
-}
-
-/** Loan status title — 'চলমান' | 'Active'. */
-export function loanStatusLabel(lang: Lang, status: LoanStatusKey): string {
-  return LOAN_STATUS_LABELS[lang][status];
 }
 
 /**

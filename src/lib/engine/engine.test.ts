@@ -5,6 +5,7 @@ import {
   adjustmentDetail,
   buildMonthBills,
   calcRoomBill,
+  cashflowSummary,
   cycleTotal,
   dashboardSnapshot,
   dayWiseRent,
@@ -28,7 +29,14 @@ const property: Property = {
   electricityRate: 7.5,
   wasteFee: 200,
   waterSplitRule: 'occupied_plus_one',
+  waterFixedFee: 0,
+  extraCharges: [],
+  paymentReceiptEnabled: true,
   midMonthRule: 'day_wise',
+  approvalStatus: 'approved',
+  planName: 'enterprise',
+  roomLimit: 100,
+  subscriptionStatus: 'active',
   createdAt: '2024-01-01T00:00:00.000Z',
 };
 
@@ -72,7 +80,6 @@ function buildFixtureBills(): Bill[] {
     meterEntry,
     adjustmentsByRoom: new Map([['room-102', [{ label: 'অতিরিক্ত ইউনিট', amount: 195 }]]]),
     prevDueByRoom: new Map([['room-102', 4200]]),
-    loanInstallmentByRoom: new Map([['room-107', 1000]]),
     existingRefs: [],
   });
 }
@@ -87,6 +94,12 @@ describe('electricityUnits', () => {
     expect(() => electricityUnits(2560, 2500)).toThrow(NEGATIVE_READING);
     expect(() => electricityUnits(2560, 2500)).toThrowError(new Error(NEGATIVE_READING));
   });
+
+  it('supports meter reset (isReset = true) where current < previous returns current, and rejects negative current', () => {
+    expect(electricityUnits(9980, 120, true)).toBe(120);
+    expect(electricityUnits(500, 0, true)).toBe(0);
+    expect(() => electricityUnits(500, -10, true)).toThrow(NEGATIVE_READING);
+  });
 });
 
 describe('waterShareUnits', () => {
@@ -99,6 +112,14 @@ describe('waterShareUnits', () => {
   it('keeps the +1 even with a single occupied room', () => {
     expect(waterShareUnits(500, 0)).toBe(500);
     expect(waterShareUnits(500, 4)).toBe(100);
+  });
+
+  it('supports occupied_only, fixed_per_room, and none water split rules', () => {
+    expect(waterShareUnits(500, 5, 'occupied_only')).toBe(100);
+    expect(waterShareUnits(500, 3, 'occupied_only')).toBe(166.67);
+    expect(waterShareUnits(500, 0, 'occupied_only')).toBe(0);
+    expect(waterShareUnits(500, 5, 'fixed_per_room')).toBe(0);
+    expect(waterShareUnits(500, 5, 'none')).toBe(0);
   });
 });
 
@@ -124,7 +145,7 @@ describe('dayWiseRent', () => {
 });
 
 describe('calcRoomBill', () => {
-  it('composes lines in rent → electricity → water → waste → adjustment → prev_due → loan order', () => {
+  it('composes lines in rent → electricity → water → waste → extra → adjustment → prev_due order', () => {
     const result = calcRoomBill({
       month: '2026-08',
       roomNumber: '102',
@@ -133,9 +154,9 @@ describe('calcRoomBill', () => {
       waterUnits: 83.33,
       rate: 7.5,
       wasteFee: 200,
+      extraCharges: [{ label: 'সিকিউরিটি গার্ড', amount: 300 }],
       adjustments: [{ label: 'অতিরিক্ত ইউনিট', amount: 195 }],
       prevDue: 4200,
-      loanInstallment: 1000,
     });
 
     expect(result.lines.map((line) => line.kind)).toEqual([
@@ -143,30 +164,30 @@ describe('calcRoomBill', () => {
       'electricity',
       'water',
       'waste',
+      'extra',
       'adjustment',
       'prev_due',
-      'loan',
     ]);
-    expect(result.lines.map((line) => line.amount)).toEqual([9000, 923, 625, 200, 195, 4200, 1000]);
+    expect(result.lines.map((line) => line.amount)).toEqual([9000, 923, 625, 200, 300, 195, 4200]);
     expect(result.lines.map((line) => line.label)).toEqual([
       BILL_LABELS.rent,
       BILL_LABELS.electricity,
       BILL_LABELS.water,
       BILL_LABELS.waste,
+      'সিকিউরিটি গার্ড',
       BILL_LABELS.adjustment,
       BILL_LABELS.prev_due,
-      BILL_LABELS.loan,
     ]);
     expect(result.utilitiesTotal).toBe(1548);
     expect(result.rentPayable).toBe(9000);
-    expect(result.total).toBe(16143);
+    expect(result.total).toBe(15443);
     // ASCII detail strings (screens format Bengali numerals).
     expect(result.lines[1].detail).toBe('123 unit × 7.5');
     expect(result.lines[2].detail).toBe('83.33 unit × 7.5');
-    expect(result.lines[4].detail).toBe('অতিরিক্ত ইউনিট');
+    expect(result.lines[5].detail).toBe('অতিরিক্ত ইউনিট');
   });
 
-  it('keeps rent always and drops zero lines; prev_due and loan are absent when 0', () => {
+  it('keeps rent always and drops zero lines; prev_due is absent when 0', () => {
     const result = calcRoomBill({
       month: '2026-08',
       roomNumber: '106',
@@ -184,21 +205,27 @@ describe('calcRoomBill', () => {
     expect(result.utilitiesTotal).toBe(0);
   });
 
-  it('keeps a loan installment of 0 out of the paper', () => {
+  it('adds fixed water fee when waterUnits is 0 and waterFixedFee > 0', () => {
     const result = calcRoomBill({
       month: '2026-08',
       roomNumber: '102',
       rent: 9000,
       elecUnits: 100,
       waterUnits: 0,
+      waterFixedFee: 350,
       rate: 7.5,
       wasteFee: 200,
       adjustments: [],
       prevDue: 0,
-      loanInstallment: 0,
     });
-    expect(result.lines.some((line) => line.kind === 'loan')).toBe(false);
-    expect(result.total).toBe(9950);
+    expect(result.lines.find((line) => line.kind === 'water')).toEqual({
+      kind: 'water',
+      label: BILL_LABELS.water,
+      amount: 350,
+      detail: 'fixed',
+    });
+    expect(result.utilitiesTotal).toBe(750 + 350);
+    expect(result.total).toBe(9000 + 750 + 350 + 200);
   });
 
   it('allows a negative adjustment credit', () => {
@@ -265,12 +292,16 @@ describe('paperRef', () => {
 });
 
 describe('shiftReadings', () => {
-  it('moves previous ← current for room and water meters without mutating the input', () => {
-    const shifted = shiftReadings(meterEntry);
+  it('moves previous ← current for room and water meters without mutating the input, and clears isReset', () => {
+    const withReset: MeterEntry = {
+      ...meterEntry,
+      rooms: meterEntry.rooms.map((r, i) => (i === 0 ? { ...r, isReset: true } : r)),
+    };
+    const shifted = shiftReadings(withReset);
     expect(shifted.rooms[0]).toMatchObject({ previous: 3368, current: 3368 });
+    expect(shifted.rooms[0].isReset).toBeUndefined();
     expect(shifted.water).toEqual({ previous: 5000, current: 5000 });
     expect(shifted.rooms).toHaveLength(5);
-    // original untouched
     expect(meterEntry.rooms[0].previous).toBe(3245);
     expect(meterEntry.water.current).toBe(5000);
   });
@@ -286,12 +317,12 @@ describe('occupiedRooms', () => {
 
 describe('cycleTotal', () => {
   it('sums bill totals', () => {
-    // rent 47500 + elec 4298 + water 3125 + waste 1000 + prev 4200 + adj 195 + loan 1000.
-    expect(cycleTotal(buildFixtureBills())).toBe(61318);
+    // rent 47500 + elec 4298 + water 3125 + waste 1000 + prev 4200 + adj 195.
+    expect(cycleTotal(buildFixtureBills())).toBe(60318);
   });
 });
 
-describe('dashboardSnapshot', () => {
+describe('dashboardSnapshot & cashflowSummary', () => {
   const mkBill = (over: Partial<Bill>): Bill => ({
     id: 'b',
     propertyId: 'p1',
@@ -316,6 +347,7 @@ describe('dashboardSnapshot', () => {
   const ledger: LedgerEntry[] = [
     { id: 'l1', propertyId: 'p1', billId: 'b1', tenantId: 't-102', month: '2026-08', amount: 400, paidAt: '2026-08-10', createdAt: '2026-08-10T00:00:00.000Z' },
     { id: 'l2', propertyId: 'p1', billId: 'b2', tenantId: 't-103', month: '2026-08', amount: 100, paidAt: '2026-08-11', createdAt: '2026-08-11T00:00:00.000Z' },
+    { id: 'l-void', propertyId: 'p1', billId: 'b2', tenantId: 't-103', month: '2026-08', amount: 900, paidAt: '2026-08-12', voidedAt: '2026-08-13T00:00:00.000Z', voidReason: 'mistake', createdAt: '2026-08-12T00:00:00.000Z' },
     { id: 'l3', propertyId: 'p1', billId: 'b3', tenantId: 't-105', month: '2026-07', amount: 50, paidAt: '2026-07-11', createdAt: '2026-07-11T00:00:00.000Z' },
   ];
   const expenses: FinanceEntry[] = [
@@ -324,7 +356,7 @@ describe('dashboardSnapshot', () => {
     { id: 'e3', propertyId: 'p1', kind: 'income', category: 'পার্কিং', amount: 999, date: '2026-08-02', createdAt: '2026-08-02T00:00:00.000Z' },
   ];
 
-  it('computes month-scoped due/collected/expense and room counts', () => {
+  it('computes month-scoped due/collected/expense and room counts while excluding voided ledger entries', () => {
     const snapshot = dashboardSnapshot({
       bills,
       ledger,
@@ -344,6 +376,23 @@ describe('dashboardSnapshot', () => {
     expect(snapshot.dueList).toEqual([
       { tenantId: 't-102', tenantName: 'রাহাত হোসেন', roomNumber: '102', amount: 600 },
     ]);
+  });
+
+  it('cashflowSummary excludes voided ledger entries', () => {
+    const [aug] = cashflowSummary({
+      bills,
+      ledger,
+      finance: expenses,
+      months: ['2026-08'],
+    });
+    expect(aug).toEqual({
+      month: '2026-08',
+      billed: 1500,
+      collected: 500,
+      income: 500 + 999,
+      expenses: 300,
+      net: 1199,
+    });
   });
 
   it('orders open rows by amount descending', () => {
@@ -387,18 +436,53 @@ describe('buildMonthBills', () => {
       expect(water?.amount).toBe(625);
       expect(water?.detail).toBe('83.33 unit × 7.5');
     }
-    // 500 ÷ (5+1) — not 500 ÷ 5 (design canvas) and not 500 ÷ 7.
     expect(waterShareUnits(500, 5)).toBe(83.33);
   });
 
-  it('folds prev due, adjustments and the loan into the right rooms', () => {
+  it('folds prev due and adjustments into the right rooms', () => {
     const bills = buildFixtureBills();
     const byId = new Map(bills.map((bill) => [bill.id, bill]));
     expect(byId.get('2026-08-102')?.lines.find((line) => line.kind === 'prev_due')?.amount).toBe(4200);
     expect(byId.get('2026-08-102')?.lines.find((line) => line.kind === 'adjustment')?.amount).toBe(195);
-    expect(byId.get('2026-08-107')?.lines.find((line) => line.kind === 'loan')?.amount).toBe(1000);
     expect(byId.get('2026-08-103')?.lines.some((line) => line.kind === 'prev_due')).toBe(false);
-    expect(byId.get('2026-08-103')?.lines.some((line) => line.kind === 'loan')).toBe(false);
+  });
+
+  it('supports occupied_only, fixed_per_room, and none water split rules, plus extraCharges and meter reset', () => {
+    const customProp: Property = {
+      ...property,
+      waterSplitRule: 'fixed_per_room',
+      waterFixedFee: 400,
+      extraCharges: [{ id: 'ex1', label: 'গার্ড', amount: 250 }],
+    };
+    const resetMeter: MeterEntry = {
+      ...meterEntry,
+      rooms: meterEntry.rooms.map((r) =>
+        r.roomId === 'room-102' ? { ...r, previous: 9900, current: 100, isReset: true } : r,
+      ),
+    };
+    const bills = buildMonthBills({
+      month: '2026-08',
+      property: customProp,
+      rooms,
+      tenancies,
+      meterEntry: resetMeter,
+      adjustmentsByRoom: new Map(),
+      prevDueByRoom: new Map(),
+      existingRefs: [],
+    });
+    const b102 = bills.find((b) => b.roomId === 'room-102')!;
+    expect(b102.lines.find((l) => l.kind === 'electricity')).toMatchObject({
+      amount: 750,
+      detail: '100 unit × 7.5',
+    });
+    expect(b102.lines.find((l) => l.kind === 'water')).toMatchObject({
+      amount: 400,
+      detail: 'fixed',
+    });
+    expect(b102.lines.find((l) => l.kind === 'extra')).toMatchObject({
+      label: 'গার্ড',
+      amount: 250,
+    });
   });
 
   it('prorates rent for a tenant who moved in mid-month', () => {
@@ -413,7 +497,6 @@ describe('buildMonthBills', () => {
       meterEntry,
       adjustmentsByRoom: new Map(),
       prevDueByRoom: new Map(),
-      loanInstallmentByRoom: new Map(),
       existingRefs: [],
     });
     const first = bills.find((bill) => bill.id === '2026-08-102');
@@ -437,7 +520,6 @@ describe('buildMonthBills', () => {
         meterEntry: badMeter,
         adjustmentsByRoom: new Map(),
         prevDueByRoom: new Map(),
-        loanInstallmentByRoom: new Map(),
         existingRefs: [],
       }),
     ).toThrow(NEGATIVE_READING);
@@ -459,16 +541,15 @@ describe('buildMonthBills — tenancy intervals pick the month’s tenant', () =
     { id: 't-c', name: 'গ', roomId: 'room-202', moveInDate: '2026-06-16' },
   ];
 
-  const build = (month: string, meterEntry: MeterEntry): Bill[] =>
+  const build = (month: string, entry: MeterEntry): Bill[] =>
     buildMonthBills({
       month,
       property,
       rooms: tenancyRooms,
       tenancies: intervals,
-      meterEntry,
+      meterEntry: entry,
       adjustmentsByRoom: new Map(),
       prevDueByRoom: new Map(),
-      loanInstallmentByRoom: new Map(),
       existingRefs: [],
     });
 
@@ -519,6 +600,7 @@ describe('toTenancies', () => {
     name: 'ক',
     phone: '01710000000',
     moveInDate: '2025-01-01',
+    depositAmount: 0,
     createdAt: '2025-01-01T00:00:00.000Z',
     ...over,
   });
@@ -556,19 +638,16 @@ describe('toTenancies', () => {
 });
 
 describe('buildMonthBills — an archived tenant still owns their final month', () => {
-  // Room 106: a tenant lived there until 30 June and the room is re-let from
-  // 1 July. The engine must bill June to the archived tenant and July to the
-  // new one — never both, never neither.
   const tenancyRooms: Room[] = [
     { id: 'room-106', propertyId: 'p1', number: '106', rent: 9200, status: 'vacant', sortOrder: 1 },
   ];
 
-  const build = (month: string, tenancies: Tenancy[]): Bill[] =>
+  const build = (month: string, list: Tenancy[]): Bill[] =>
     buildMonthBills({
       month,
       property,
       rooms: tenancyRooms,
-      tenancies,
+      tenancies: list,
       meterEntry: {
         month,
         rooms: [{ roomId: 'room-106', roomNumber: '106', previous: 100, current: 140 }],
@@ -576,7 +655,6 @@ describe('buildMonthBills — an archived tenant still owns their final month', 
       },
       adjustmentsByRoom: new Map(),
       prevDueByRoom: new Map(),
-      loanInstallmentByRoom: new Map(),
       existingRefs: [],
     });
 
@@ -598,7 +676,7 @@ describe('buildMonthBills — an archived tenant still owns their final month', 
   });
 
   it('reaches the same result through the shared toTenancies mapper', () => {
-    const tenancies = toTenancies([
+    const mapped = toTenancies([
       {
         id: 't-old',
         propertyId: 'p1',
@@ -608,13 +686,14 @@ describe('buildMonthBills — an archived tenant still owns their final month', 
         status: 'archived',
         moveInDate: '2026-01-01',
         moveOutDate: '2026-06-30',
+        depositAmount: 0,
         createdAt: '2026-01-01T00:00:00.000Z',
       },
     ]);
-    const june = build('2026-06', tenancies);
+    const june = build('2026-06', mapped);
     expect(june).toHaveLength(1);
     expect(june[0].tenantId).toBe('t-old');
-    expect(june[0].total).toBeGreaterThan(9200); // rent + utilities
+    expect(june[0].total).toBeGreaterThan(9200);
   });
 });
 

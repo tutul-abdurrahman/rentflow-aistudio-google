@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { loanStatusLabel, resolutionDescription, resolutionLabel } from './common';
+import { resolutionDescription, resolutionLabel } from './common';
 import { createFormatter } from './format';
 import { I18nProvider, createLanguageStore, useI18n } from './provider';
 import { DEFAULT_LANG, LANG_STORAGE_KEY, readStoredLang, writeStoredLang } from './storage';
@@ -320,15 +320,6 @@ describe('i18n foundation', () => {
       expect(resolutionDescription('en', 'refund')).toBe('Refund in cash');
       expect(resolutionDescription('en', 'hold')).toBe('Deposit carries over to the next room');
       expect(resolutionDescription('en', 'adjust')).toBe('Deduct from due, return the rest');
-    });
-
-    it('resolves loan statuses in both languages', () => {
-      expect(loanStatusLabel('bn', 'active')).toBe('চলমান');
-      expect(loanStatusLabel('bn', 'completed')).toBe('সম্পন্ন');
-      expect(loanStatusLabel('bn', 'cancelled')).toBe('বন্ধ');
-      expect(loanStatusLabel('en', 'active')).toBe('Active');
-      expect(loanStatusLabel('en', 'completed')).toBe('Completed');
-      expect(loanStatusLabel('en', 'cancelled')).toBe('Cancelled');
     });
   });
 

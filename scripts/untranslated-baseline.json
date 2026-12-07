@@ -1,53 +1,48 @@
 [
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 191,
+    "line": 104,
     "text": "নগদ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 191,
+    "line": 104,
     "text": "নগদ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 192,
+    "line": 105,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 192,
+    "line": 105,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 373,
+    "line": 327,
     "text": "নগদ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 373,
+    "line": 327,
     "text": "নগদ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 373,
+    "line": 327,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 724,
+    "line": 552,
     "text": "৳"
   },
   {
     "file": "src/screens/02-dashboard.tsx",
-    "line": 1033,
+    "line": 757,
     "text": "নগদ"
-  },
-  {
-    "file": "src/screens/03-meter-entry.tsx",
-    "line": 758,
-    "text": "৳"
   },
   {
     "file": "src/screens/03-meter-entry.tsx",
@@ -55,528 +50,533 @@
     "text": "৳"
   },
   {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 22,
-    "text": "শূন্য"
+    "file": "src/screens/03-meter-entry.tsx",
+    "line": 810,
+    "text": "৳"
   },
   {
     "file": "src/screens/04-receipt-grid-print.tsx",
     "line": 23,
-    "text": "এক"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 24,
-    "text": "দুই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 25,
-    "text": "তিন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 26,
-    "text": "চার"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 27,
-    "text": "পাঁচ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 28,
-    "text": "ছয়"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 29,
-    "text": "সাত"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 30,
-    "text": "আট"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 31,
-    "text": "নয়"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 32,
-    "text": "দশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 33,
-    "text": "এগারো"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 34,
-    "text": "বারো"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 35,
-    "text": "তেরো"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 36,
-    "text": "চোদ্দ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 37,
-    "text": "পনেরো"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 38,
-    "text": "ষোল"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 39,
-    "text": "সতেরো"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 40,
-    "text": "আঠারো"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 41,
-    "text": "উনিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 42,
-    "text": "বিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 43,
-    "text": "একুশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 44,
-    "text": "বাইশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 45,
-    "text": "তেইশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 46,
-    "text": "চব্বিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 47,
-    "text": "পঁচিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 48,
-    "text": "ছাব্বিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 49,
-    "text": "সাতাশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 50,
-    "text": "আটাশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 51,
-    "text": "ঊনত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 52,
-    "text": "ত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 53,
-    "text": "একত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 54,
-    "text": "বত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 55,
-    "text": "তেত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 56,
-    "text": "চৌত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 57,
-    "text": "পঁয়ত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 58,
-    "text": "ছত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 59,
-    "text": "সাঁইত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 60,
-    "text": "আটত্রিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 61,
-    "text": "ঊনচল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 62,
-    "text": "চল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 63,
-    "text": "একচল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 64,
-    "text": "বিয়াল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 65,
-    "text": "তেতাল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 66,
-    "text": "চুয়াল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 67,
-    "text": "পঁয়তাল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 68,
-    "text": "ছেচল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 69,
-    "text": "সাতচল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 70,
-    "text": "আটচল্লিশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 71,
-    "text": "ঊনপঞ্চাশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 72,
-    "text": "পঞ্চাশ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 73,
-    "text": "একান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 74,
-    "text": "বায়ান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 75,
-    "text": "তিপ্পান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 76,
-    "text": "চুয়ান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 77,
-    "text": "পঞ্চান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 78,
-    "text": "ছাপ্পান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 79,
-    "text": "সাতান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 80,
-    "text": "আটান্ন"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 81,
-    "text": "ঊনষাট"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 82,
-    "text": "ষাট"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 83,
-    "text": "একষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 84,
-    "text": "বাষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 85,
-    "text": "তেষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 86,
-    "text": "চৌষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 87,
-    "text": "পঁয়ষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 88,
-    "text": "ছেষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 89,
-    "text": "সাতষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 90,
-    "text": "আটষট্টি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 91,
-    "text": "ঊনসত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 92,
-    "text": "সত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 93,
-    "text": "একাত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 94,
-    "text": "বাহাত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 95,
-    "text": "তিয়াত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 96,
-    "text": "চুয়াত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 97,
-    "text": "পঁচাত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 98,
-    "text": "ছিয়াত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 99,
-    "text": "সাতাত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 100,
-    "text": "আটাত্তর"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 101,
-    "text": "ঊনআশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 102,
-    "text": "আশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 103,
-    "text": "একাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 104,
-    "text": "বিরাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 105,
-    "text": "তিরাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 106,
-    "text": "চুরাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 107,
-    "text": "পঁচাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 108,
-    "text": "ছিয়াশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 109,
-    "text": "সাতাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 110,
-    "text": "আটাশি"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 111,
-    "text": "ঊননব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 112,
-    "text": "নব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 113,
-    "text": "একানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 114,
-    "text": "বিরানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 115,
-    "text": "তিরানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 116,
-    "text": "চুরানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 117,
-    "text": "পঁচানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 118,
-    "text": "ছিয়ানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 119,
-    "text": "সাতানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 120,
-    "text": "আটানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 121,
-    "text": "নিরানব্বই"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 128,
-    "text": "শ"
-  },
-  {
-    "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 134,
     "text": "শূন্য"
   },
   {
     "file": "src/screens/04-receipt-grid-print.tsx",
-    "line": 140,
-    "text": "কোটি"
+    "line": 24,
+    "text": "এক"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 25,
+    "text": "দুই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 26,
+    "text": "তিন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 27,
+    "text": "চার"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 28,
+    "text": "পাঁচ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 29,
+    "text": "ছয়"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 30,
+    "text": "সাত"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 31,
+    "text": "আট"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 32,
+    "text": "নয়"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 33,
+    "text": "দশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 34,
+    "text": "এগারো"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 35,
+    "text": "বারো"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 36,
+    "text": "তেরো"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 37,
+    "text": "চোদ্দ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 38,
+    "text": "পনেরো"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 39,
+    "text": "ষোল"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 40,
+    "text": "সতেরো"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 41,
+    "text": "আঠারো"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 42,
+    "text": "উনিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 43,
+    "text": "বিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 44,
+    "text": "একুশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 45,
+    "text": "বাইশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 46,
+    "text": "তেইশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 47,
+    "text": "চব্বিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 48,
+    "text": "পঁচিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 49,
+    "text": "ছাব্বিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 50,
+    "text": "সাতাশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 51,
+    "text": "আটাশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 52,
+    "text": "ঊনত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 53,
+    "text": "ত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 54,
+    "text": "একত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 55,
+    "text": "বত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 56,
+    "text": "তেত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 57,
+    "text": "চৌত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 58,
+    "text": "পঁয়ত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 59,
+    "text": "ছত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 60,
+    "text": "সাঁইত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 61,
+    "text": "আটত্রিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 62,
+    "text": "ঊনচল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 63,
+    "text": "চল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 64,
+    "text": "একচল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 65,
+    "text": "বিয়াল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 66,
+    "text": "তেতাল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 67,
+    "text": "চুয়াল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 68,
+    "text": "পঁয়তাল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 69,
+    "text": "ছেচল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 70,
+    "text": "সাতচল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 71,
+    "text": "আটচল্লিশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 72,
+    "text": "ঊনপঞ্চাশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 73,
+    "text": "পঞ্চাশ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 74,
+    "text": "একান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 75,
+    "text": "বায়ান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 76,
+    "text": "তিপ্পান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 77,
+    "text": "চুয়ান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 78,
+    "text": "পঞ্চান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 79,
+    "text": "ছাপ্পান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 80,
+    "text": "সাতান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 81,
+    "text": "আটান্ন"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 82,
+    "text": "ঊনষাট"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 83,
+    "text": "ষাট"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 84,
+    "text": "একষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 85,
+    "text": "বাষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 86,
+    "text": "তেষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 87,
+    "text": "চৌষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 88,
+    "text": "পঁয়ষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 89,
+    "text": "ছেষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 90,
+    "text": "সাতষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 91,
+    "text": "আটষট্টি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 92,
+    "text": "ঊনসত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 93,
+    "text": "সত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 94,
+    "text": "একাত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 95,
+    "text": "বাহাত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 96,
+    "text": "তিয়াত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 97,
+    "text": "চুয়াত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 98,
+    "text": "পঁচাত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 99,
+    "text": "ছিয়াত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 100,
+    "text": "সাতাত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 101,
+    "text": "আটাত্তর"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 102,
+    "text": "ঊনআশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 103,
+    "text": "আশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 104,
+    "text": "একাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 105,
+    "text": "বিরাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 106,
+    "text": "তিরাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 107,
+    "text": "চুরাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 108,
+    "text": "পঁচাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 109,
+    "text": "ছিয়াশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 110,
+    "text": "সাতাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 111,
+    "text": "আটাশি"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 112,
+    "text": "ঊননব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 113,
+    "text": "নব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 114,
+    "text": "একানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 115,
+    "text": "বিরানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 116,
+    "text": "তিরানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 117,
+    "text": "চুরানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 118,
+    "text": "পঁচানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 119,
+    "text": "ছিয়ানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 120,
+    "text": "সাতানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 121,
+    "text": "আটানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 122,
+    "text": "নিরানব্বই"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 129,
+    "text": "শ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 135,
+    "text": "শূন্য"
   },
   {
     "file": "src/screens/04-receipt-grid-print.tsx",
     "line": 141,
-    "text": "লক্ষ"
+    "text": "কোটি"
   },
   {
     "file": "src/screens/04-receipt-grid-print.tsx",
     "line": 142,
+    "text": "লক্ষ"
+  },
+  {
+    "file": "src/screens/04-receipt-grid-print.tsx",
+    "line": 143,
     "text": "হাজার"
   },
   {
@@ -691,112 +691,97 @@
   },
   {
     "file": "src/screens/17-bill-preview.tsx",
-    "line": 214,
+    "line": 213,
     "text": "ইউনিট"
   },
   {
     "file": "src/screens/17-bill-preview.tsx",
-    "line": 239,
+    "line": 238,
     "text": "সমন্বয়"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 205,
+    "line": 277,
     "text": "রুম বাছাই করুন"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 211,
+    "line": 283,
     "text": "ইউনিট সংখ্যা দিন"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 213,
+    "line": 285,
     "text": "আগের বাকির পরিমাণ দিন"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 214,
+    "line": 286,
     "text": "চার্জের পরিমাণ দিন"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 219,
+    "line": 291,
     "text": "নোট লিখুন"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 400,
+    "line": 514,
     "text": "৳"
   },
   {
     "file": "src/screens/18-manual-adjustment.tsx",
-    "line": 426,
+    "line": 540,
     "text": "৳"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 77,
+    "line": 107,
     "text": "নগদ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 77,
+    "line": 107,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 98,
+    "line": 129,
     "text": "নগদ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 173,
+    "line": 204,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 180,
+    "line": 211,
     "text": "নগদ"
   },
   {
     "file": "src/screens/19-collection-due-list.tsx",
-    "line": 381,
+    "line": 434,
     "text": "৳"
-  },
-  {
-    "file": "src/screens/20-payment-success.tsx",
-    "line": 31,
-    "text": "নগদ"
   },
   {
     "file": "src/screens/20-payment-success.tsx",
     "line": 32,
+    "text": "নগদ"
+  },
+  {
+    "file": "src/screens/20-payment-success.tsx",
+    "line": 33,
     "text": "বিকাশ"
   },
   {
     "file": "src/screens/20-payment-success.tsx",
-    "line": 157,
+    "line": 177,
     "text": "ে"
   },
   {
     "file": "src/screens/22-monthly-summary-ledger.tsx",
-    "line": 192,
-    "text": "৳"
-  },
-  {
-    "file": "src/screens/24-add-loan.tsx",
-    "line": 155,
-    "text": "৳"
-  },
-  {
-    "file": "src/screens/24-add-loan.tsx",
-    "line": 201,
-    "text": "৳"
-  },
-  {
-    "file": "src/screens/24-add-loan.tsx",
-    "line": 220,
+    "line": 209,
     "text": "৳"
   },
   {
@@ -866,12 +851,12 @@
   },
   {
     "file": "src/screens/26-income-expense-list.tsx",
-    "line": 197,
+    "line": 198,
     "text": "ভাড়া আদায়"
   },
   {
     "file": "src/screens/26-income-expense-list.tsx",
-    "line": 243,
+    "line": 247,
     "text": "ভাড়া আদায়"
   },
   {
@@ -986,77 +971,62 @@
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 42,
-    "text": "লোন"
-  },
-  {
-    "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 43,
-    "text": "লোন কিস্তি"
-  },
-  {
-    "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 283,
+    "line": 280,
     "text": "আগের বাকি"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 283,
+    "line": 280,
     "text": "ওয়েস্ট"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 283,
+    "line": 280,
     "text": "পানি"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 283,
+    "line": 280,
     "text": "বিদ্যুৎ"
   },
   {
     "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 283,
-    "text": "লোন"
-  },
-  {
-    "file": "src/screens/28-cashflow-summary.tsx",
-    "line": 284,
+    "line": 281,
     "text": "সমন্বয়"
   },
   {
     "file": "src/screens/29-settings-hub.tsx",
-    "line": 127,
+    "line": 130,
     "text": "৳"
   },
   {
     "file": "src/screens/29-settings-hub.tsx",
-    "line": 280,
+    "line": 261,
     "text": "বাংলা"
   },
   {
     "file": "src/screens/30-rooms-management.tsx",
-    "line": 361,
+    "line": 394,
     "text": "৳"
   },
   {
     "file": "src/screens/31-property-management.tsx",
-    "line": 179,
+    "line": 230,
     "text": "৳"
   },
   {
     "file": "src/screens/31-property-management.tsx",
-    "line": 192,
+    "line": 243,
     "text": "৳"
   },
   {
     "file": "src/screens/32-profile.tsx",
-    "line": 350,
+    "line": 385,
     "text": "র"
   },
   {
     "file": "src/screens/32-profile.tsx",
-    "line": 566,
+    "line": 603,
     "text": "বাংলা"
   }
 ]

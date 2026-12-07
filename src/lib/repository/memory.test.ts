@@ -10,11 +10,11 @@ const amountOf = (bill: Bill, kind: string): number =>
   bill.lines.filter((line) => line.kind === kind).reduce((sum, line) => sum + line.amount, 0);
 
 const expectedTable = [
-  { room: '102', rent: 9000, electricity: 923, water: 625, waste: 200, prevDue: 4200, loan: 0, utilitiesTotal: 1548, total: 14948, paid: 6673, status: 'partial' },
-  { room: '103', rent: 9500, electricity: 600, water: 625, waste: 200, prevDue: 2500, loan: 0, utilitiesTotal: 1225, total: 13425, paid: 10627, status: 'partial' },
-  { room: '104', rent: 10000, electricity: 675, water: 625, waste: 200, prevDue: 0, loan: 0, utilitiesTotal: 1300, total: 11500, paid: 11625, status: 'paid' },
-  { room: '105', rent: 8500, electricity: 525, water: 625, waste: 200, prevDue: 4900, loan: 0, utilitiesTotal: 1150, total: 14750, paid: 0, status: 'due' },
-  { room: '107', rent: 10500, electricity: 825, water: 625, waste: 200, prevDue: 0, loan: 1000, utilitiesTotal: 1450, total: 13150, paid: 13275, status: 'paid' },
+  { room: '102', rent: 9000, electricity: 923, water: 625, waste: 200, prevDue: 4200, utilitiesTotal: 1548, total: 14948, paid: 6673, status: 'partial' },
+  { room: '103', rent: 9500, electricity: 600, water: 625, waste: 200, prevDue: 2500, utilitiesTotal: 1225, total: 13425, paid: 10627, status: 'partial' },
+  { room: '104', rent: 10000, electricity: 675, water: 625, waste: 200, prevDue: 0, utilitiesTotal: 1300, total: 11500, paid: 11625, status: 'paid' },
+  { room: '105', rent: 8500, electricity: 525, water: 625, waste: 200, prevDue: 4900, utilitiesTotal: 1150, total: 14750, paid: 0, status: 'due' },
+  { room: '107', rent: 10500, electricity: 825, water: 625, waste: 200, prevDue: 0, utilitiesTotal: 1450, total: 12150, paid: 13275, status: 'paid' },
 ] as const;
 
 describe('memory repository — demo seed', () => {
@@ -48,7 +48,6 @@ describe('memory repository — demo seed', () => {
       expect(amountOf(bill!, 'water')).toBe(expected.water);
       expect(amountOf(bill!, 'waste')).toBe(expected.waste);
       expect(amountOf(bill!, 'prev_due')).toBe(expected.prevDue);
-      expect(amountOf(bill!, 'loan')).toBe(expected.loan);
       expect(bill!.utilitiesTotal).toBe(expected.utilitiesTotal);
       expect(bill!.total).toBe(expected.total);
       expect(bill!.paidAmount).toBe(expected.paid);
@@ -67,10 +66,10 @@ describe('memory repository — demo seed', () => {
     }
   });
 
-  it('cycleTotal = Σ totals = ৳67,773 (engine math, not the ৳57,998 canvas figure)', async () => {
+  it('cycleTotal = Σ totals = ৳66,773 (engine math without loan)', async () => {
     const bills = await repo.calculatePapers(DEMO_MONTH);
-    expect(cycleTotal(bills)).toBe(67773);
-    expect(bills.reduce((sum, bill) => sum + bill.total, 0)).toBe(67773);
+    expect(cycleTotal(bills)).toBe(66773);
+    expect(bills.reduce((sum, bill) => sum + bill.total, 0)).toBe(66773);
   });
 
   it('is idempotent — re-calling calculatePapers returns the stored papers', async () => {
@@ -128,12 +127,11 @@ describe('memory repository — demo seed', () => {
   it('getPrevDueByRoom(2026-09) carries August leftovers from the ledger', async () => {
     await repo.calculatePapers(DEMO_MONTH);
     const prevDue = await repo.getPrevDueByRoom('2026-09');
-    // August total − August paid per room (overpayments carry as a negative credit).
     expect(prevDue.get('room-102')).toBe(14948 - 6673);
     expect(prevDue.get('room-103')).toBe(13425 - 10627);
     expect(prevDue.get('room-104')).toBe(11500 - 11625);
     expect(prevDue.get('room-105')).toBe(14750 - 0);
-    expect(prevDue.get('room-107')).toBe(13150 - 13275);
+    expect(prevDue.get('room-107')).toBe(12150 - 13275);
   });
 
   it('builds a later month on demand, carrying August prev due and shifting readings', async () => {
@@ -184,17 +182,16 @@ describe('memory repository — demo seed', () => {
     await repo.calculatePapers(DEMO_MONTH);
     const rows = await repo.getMonthlyLedger(DEMO_MONTH);
     expect(rows.map((row) => row.roomNumber)).toEqual(['102', '103', '104', '105', '107']);
-    expect(rows.reduce((sum, row) => sum + row.total, 0)).toBe(67773);
+    expect(rows.reduce((sum, row) => sum + row.total, 0)).toBe(66773);
     expect(rows.reduce((sum, row) => sum + row.paid, 0)).toBe(42200);
     expect(rows.find((row) => row.roomNumber === '102')?.paperRef).toBe('RF-202608-102');
-    expect(rows.find((row) => row.roomNumber === '107')?.loan).toBe(1000);
   });
 
   it('getCashflow recomputes billed/collected/expenses/net per month', async () => {
     await repo.calculatePapers(DEMO_MONTH);
     const [july, august] = await repo.getCashflow(['2026-07', '2026-08']);
     expect(july).toEqual({ month: '2026-07', billed: 47500, collected: 35900, income: 35900, expenses: 0, net: 35900 });
-    expect(august).toEqual({ month: '2026-08', billed: 67773, collected: 42200, income: 42200, expenses: 9400, net: 32800 });
+    expect(august).toEqual({ month: '2026-08', billed: 66773, collected: 42200, income: 42200, expenses: 9400, net: 32800 });
   });
 
   it('listTenants filters active/archived and blocks deleting an active tenant', async () => {
@@ -205,7 +202,6 @@ describe('memory repository — demo seed', () => {
     expect(archived[0].moveOutResolution).toBe('hold');
 
     await expect(repo.deleteArchivedTenant('tenant-rahat')).rejects.toThrow('TENANT_ACTIVE');
-    // শামীম has no bills or ledger entries, so his archive row can be removed.
     await repo.deleteArchivedTenant('tenant-shamim');
     expect(await repo.listTenants('archived')).toHaveLength(0);
   });
@@ -230,9 +226,6 @@ describe('memory repository — demo seed', () => {
 
     const archived = await repo.moveOut('tenant-rahat', { date: '2026-09-30', resolution: 'refund', note: 'জমা ফেরত' });
     expect(archived.status).toBe('archived');
-    // The room is KEPT on the archived tenant: moveOutDate bounds the
-    // tenancy interval, so the final month stays billable. The room itself
-    // is vacant — occupancy is the interval, never today's room status.
     expect(archived.roomId).toBe('room-106');
     expect(archived.moveOutDate).toBe('2026-09-30');
     expect((await repo.listRooms()).find((room) => room.id === 'room-106')?.status).toBe('vacant');
@@ -250,72 +243,145 @@ describe('memory repository — demo seed', () => {
     expect((await repo.listLedger(DEMO_MONTH)).length).toBe(4);
   });
 
-  it('loans fold into the bill and payLoanInstallment advances the counter', async () => {
-    const loans = await repo.listLoans();
-    expect(loans).toHaveLength(1);
-    expect(loans[0]).toMatchObject({ tenantId: 'tenant-nafisa', paidInstallments: 2, addToBill: true });
-
-    const paid = await repo.payLoanInstallment('loan-nafisa');
-    expect(paid.paidInstallments).toBe(3);
-    const bills = await repo.calculatePapers(DEMO_MONTH);
-    expect(amountOf(bills.find((bill) => bill.id === '2026-08-107')!, 'loan')).toBe(1000);
-
-    const cancelled = await repo.cancelLoan('loan-nafisa');
-    expect(cancelled.status).toBe('cancelled');
-  });
-
-  it('recordPayment against a bill with a loan line advances the tenant loan', async () => {
-    const bills = await repo.calculatePapers(DEMO_MONTH);
-    const loanBill = bills.find((bill) => bill.id === '2026-08-107')!;
-    expect(loanBill.lines.some((line) => line.kind === 'loan')).toBe(true);
-
-    await repo.recordPayment({ billId: loanBill.id, amount: 1000, paidAt: '2026-08-25', method: 'cash' });
-
-    const loan = (await repo.listLoans()).find((item) => item.id === 'loan-nafisa')!;
-    expect(loan.paidInstallments).toBe(3);
-    expect(loan.status).toBe('active');
-  });
-
-  it('does not overflow the loan counter when a payment lands at the installment count', async () => {
-    const bills = await repo.calculatePapers(DEMO_MONTH);
-    const loanBill = bills.find((bill) => bill.id === '2026-08-107')!;
-
-    // 2 → 5, completing the loan before the payment is recorded.
-    await repo.payLoanInstallment('loan-nafisa');
-    await repo.payLoanInstallment('loan-nafisa');
-    await repo.payLoanInstallment('loan-nafisa');
-    const completed = (await repo.listLoans()).find((item) => item.id === 'loan-nafisa')!;
-    expect(completed.paidInstallments).toBe(completed.installmentCount);
-    expect(completed.status).toBe('completed');
-
-    await repo.recordPayment({ billId: loanBill.id, amount: 1000, paidAt: '2026-08-26', method: 'cash' });
-
-    const after = (await repo.listLoans()).find((item) => item.id === 'loan-nafisa')!;
-    expect(after.paidInstallments).toBe(after.installmentCount);
-  });
-
-  it('completes the loan when payments carry the counter to the installment count', async () => {
-    const bills = await repo.calculatePapers(DEMO_MONTH);
-    const loanBill = bills.find((bill) => bill.id === '2026-08-107')!;
-
-    await repo.recordPayment({ billId: loanBill.id, amount: 1000, paidAt: '2026-08-25', method: 'cash' });
-    await repo.recordPayment({ billId: loanBill.id, amount: 1000, paidAt: '2026-08-26', method: 'cash' });
-    let loan = (await repo.listLoans()).find((item) => item.id === 'loan-nafisa')!;
-    expect(loan.paidInstallments).toBe(4);
-    expect(loan.status).toBe('active');
-
-    await repo.recordPayment({ billId: loanBill.id, amount: 1000, paidAt: '2026-08-27', method: 'cash' });
-    loan = (await repo.listLoans()).find((item) => item.id === 'loan-nafisa')!;
-    expect(loan.paidInstallments).toBe(5);
-    expect(loan.status).toBe('completed');
-  });
-
   it('does not use Math.random for demo ids', async () => {
     const first = await repo.calculatePapers(DEMO_MONTH);
     await repo.seedDemo();
     const second = await repo.calculatePapers(DEMO_MONTH);
     expect(second.map((bill) => bill.id)).toEqual(first.map((bill) => bill.id));
     expect(second.map((bill) => bill.paperRef)).toEqual(first.map((bill) => bill.paperRef));
+  });
+});
+
+describe('enterprise capabilities — memory repository', () => {
+  it('supports multi-property creation, switching, and context isolation', async () => {
+    const repo = createMemoryRepository();
+    await repo.seedDemo();
+    const list1 = await repo.listMyProperties();
+    expect(list1).toHaveLength(1);
+    expect(list1[0].role).toBe('owner');
+
+    const created = await repo.createProperty({ name: 'দ্বিতীয় বাড়ি', address: 'উত্তরা' });
+    expect(created.approvalStatus).toBe('pending');
+    expect(created.planName).toBe('free');
+    expect(created.roomLimit).toBe(5);
+    expect(repo.getActivePropertyId()).toBe(created.id);
+    expect(await repo.listRooms()).toHaveLength(0);
+
+    const list2 = await repo.listMyProperties();
+    expect(list2).toHaveLength(2);
+
+    repo.setActivePropertyId(list1[0].id);
+    expect((await repo.listRooms()).length).toBe(6);
+
+    repo.resetContext();
+    expect(repo.getActivePropertyId()).toBeNull();
+  });
+
+  it('supports RBAC invites, acceptance, role updates, and status toggling', async () => {
+    const repo = createMemoryRepository();
+    await repo.seedDemo();
+
+    expect(await repo.getMyRole()).toBe('owner');
+    const invite = await repo.inviteMember({ email: 'Manager@Example.com', role: 'manager' });
+    expect(invite.email).toBe('manager@example.com');
+    expect(invite.status).toBe('pending');
+    expect(await repo.listInvites()).toHaveLength(1);
+
+    const propId = await repo.acceptInvite(invite.token);
+    expect(propId).toBe((await repo.getProperty()).id);
+
+    const members = await repo.listMembers();
+    const mgr = members.find((m) => m.email === 'manager@example.com')!;
+    expect(mgr.role).toBe('manager');
+
+    await repo.updateMemberRole(mgr.id, 'caretaker');
+    await repo.toggleMemberStatus(mgr.id, 'disabled');
+    const updated = (await repo.listMembers()).find((m) => m.id === mgr.id)!;
+    expect(updated.role).toBe('caretaker');
+    expect(updated.status).toBe('disabled');
+  });
+
+  it('enforces roomLimit, deletes vacant rooms without history, and rejects rooms with history', async () => {
+    const repo = createMemoryRepository({ seed: false });
+    const prop = await repo.getProperty();
+    await repo.adminReviewProperty({
+      propertyId: prop.id,
+      approvalStatus: 'approved',
+      planName: 'free',
+      roomLimit: 2,
+      subscriptionStatus: 'active',
+    });
+
+    const r1 = await repo.addRoom({ number: '101', rent: 5000 });
+    const r2 = await repo.addRoom({ number: '102', rent: 6000 });
+    await expect(repo.addRoom({ number: '103', rent: 7000 })).rejects.toThrow('ROOM_LIMIT_REACHED');
+
+    await repo.deleteRoom(r2.id);
+    expect(await repo.listRooms()).toHaveLength(1);
+
+    await repo.addTenant({ name: 'ক', phone: '017', roomId: r1.id, moveInDate: '2026-01-01', depositAmount: 10000 });
+    await expect(repo.deleteRoom(r1.id)).rejects.toThrow('ROOM_OCCUPIED');
+  });
+
+  it('voidPayment recalculates bill status/paidAmount and unlockMonthBills checks payments', async () => {
+    const repo = createMemoryRepository({ seed: false });
+    await repo.updateProperty({ electricityRate: 10, wasteFee: 100 });
+    const r = await repo.addRoom({ number: '101', rent: 5000 });
+    const t = await repo.addTenant({
+      name: 'জমা ভাড়াটে',
+      phone: '01711111111',
+      roomId: r.id,
+      moveInDate: '2026-01-01',
+      depositAmount: 10000,
+    });
+    expect(t.depositAmount).toBe(10000);
+
+    await repo.saveMeterEntry('2026-08', {
+      month: '2026-08',
+      rooms: [{ roomId: r.id, roomNumber: '101', previous: 0, current: 10 }],
+      water: { previous: 0, current: 0 },
+    });
+    const [bill] = await repo.calculatePapers('2026-08');
+
+    const led = await repo.recordPayment({ billId: bill.id, amount: bill.total, paidAt: '2026-08-15', method: 'cash' });
+    expect((await repo.getBill(bill.id))?.status).toBe('paid');
+    await expect(repo.unlockMonthBills('2026-08')).rejects.toThrow('MONTH_HAS_PAYMENTS');
+
+    await repo.voidPayment(led.id, 'ভুল এন্ট্রি');
+    const afterVoid = (await repo.getBill(bill.id))!;
+    expect(afterVoid.paidAmount).toBe(0);
+    expect(afterVoid.status).toBe('due');
+    expect(await repo.listLedger('2026-08')).toHaveLength(0);
+
+    const dueInfo = await repo.getTenantTotalDue(t.id);
+    expect(dueInfo.totalDue).toBe(bill.total);
+    expect(dueInfo.openBills).toHaveLength(1);
+
+    await repo.unlockMonthBills('2026-08');
+    expect(await repo.listBills('2026-08')).toHaveLength(0);
+  });
+
+  it('supports super-admin property review and audit logs', async () => {
+    const repo = createMemoryRepository();
+    await repo.seedDemo();
+    const created = await repo.createProperty({ name: 'নতুন ভবন' });
+    expect(await repo.isPlatformAdmin()).toBe(true);
+
+    const reviewed = await repo.adminReviewProperty({
+      propertyId: created.id,
+      approvalStatus: 'approved',
+      planName: 'pro',
+      roomLimit: 25,
+      subscriptionStatus: 'active',
+    });
+    expect(reviewed.approvalStatus).toBe('approved');
+    expect(reviewed.planName).toBe('pro');
+    expect(reviewed.roomLimit).toBe(25);
+
+    const allProps = await repo.adminListAllProperties();
+    expect(allProps.some((p) => p.id === created.id && p.approvalStatus === 'approved')).toBe(true);
+    expect((await repo.adminListUsers()).length).toBeGreaterThan(0);
+    expect((await repo.adminListAuditLogs()).length).toBeGreaterThan(0);
   });
 });
 
@@ -345,7 +411,6 @@ describe('bill cycle acceptance — fresh repository', () => {
       { number: '102', rent: 9000 },
     ]);
 
-    // Nothing entered yet → the draft month is the current calendar month.
     const current = currentMonth();
     expect(await repo.getActiveMonth()).toBe(current);
     expect(await repo.getLatestBilledMonth()).toBeNull();
@@ -358,12 +423,10 @@ describe('bill cycle acceptance — fresh repository', () => {
       ],
       water: { previous: 900, current: 960 },
     });
-    // A saved meter entry with no papers yet is the unfinished draft.
     expect(await repo.getActiveMonth()).toBe('2026-05');
 
     const papers = await repo.calculatePapers('2026-05');
     expect(papers.map((bill) => bill.id)).toEqual(['2026-05-101', '2026-05-102']);
-    // Water: 60 building units ÷ (2 occupied that month + 1) = 20 units each.
     expect(waterShareUnits(60, 2)).toBe(20);
     for (const bill of papers) {
       expect(bill.lines.find((line) => line.kind === 'water')).toMatchObject({
@@ -374,8 +437,6 @@ describe('bill cycle acceptance — fresh repository', () => {
     expect(await repo.getLatestBilledMonth()).toBe('2026-05');
     expect(await repo.listDataMonths()).toEqual(['2026-05']);
 
-    // May is finished → the draft advances to June (today is 2026-09, so the
-    // current-calendar-month cap does not bite).
     const advanced = '2026-06' > current ? current : '2026-06';
     expect(await repo.getActiveMonth()).toBe(advanced);
   });
@@ -411,7 +472,6 @@ describe('bill cycle acceptance — fresh repository', () => {
       ],
       water: { previous: 900, current: 960 },
     });
-    // June records only room 101 — room 102's meter chain has a gap.
     await repo.saveMeterEntry('2026-06', {
       month: '2026-06',
       rooms: [{ roomId: room101, roomNumber: '101', previous: 160, current: 200 }],
@@ -419,17 +479,15 @@ describe('bill cycle acceptance — fresh repository', () => {
     });
 
     const known = await repo.getLastKnownReadings('2026-07');
-    expect(known.rooms.get(room101)).toBe(200); // June's current — the latest
-    expect(known.rooms.get(room102)).toBe(230); // May's current survives the gap
+    expect(known.rooms.get(room101)).toBe(200);
+    expect(known.rooms.get(room102)).toBe(230);
     expect(known.water).toBe(1020);
     expect(known.rooms.size).toBe(2);
 
-    // No month strictly earlier than May → empty history maps to 0.
     const before = await repo.getLastKnownReadings('2026-05');
     expect(before.rooms.size).toBe(0);
     expect(before.water).toBe(0);
 
-    // Screen 03 pre-fills July from these readings; the papers consume them.
     await repo.saveMeterEntry('2026-07', {
       month: '2026-07',
       rooms: [
@@ -439,7 +497,6 @@ describe('bill cycle acceptance — fresh repository', () => {
       water: { previous: known.water, current: known.water + 60 },
     });
     const papers = await repo.calculatePapers('2026-07');
-    // 260 − 200 = 60 and 290 − 230 = 60 units, both at ৳7.5.
     for (const bill of papers) {
       expect(bill.lines.find((line) => line.kind === 'electricity')?.detail).toBe('60 unit × 7.5');
     }
@@ -449,18 +506,16 @@ describe('bill cycle acceptance — fresh repository', () => {
     const repo = createMemoryRepository({ seed: false });
     const [room101] = await addRoomsAndTenants(repo, [{ number: '101', rent: 9000 }]);
 
-    // May closes at 4332 — that is the reading the chain remembers.
     await repo.saveMeterEntry('2026-05', {
       month: '2026-05',
       rooms: [{ roomId: room101, roomNumber: '101', previous: 4200, current: 4332 }],
       water: { previous: 0, current: 0 },
     });
-    await repo.calculatePapers('2026-05'); // shifts previous ← current
+    await repo.calculatePapers('2026-05');
 
     const known = await repo.getLastKnownReadings('2026-06');
     expect(known.rooms.get(room101)).toBe(4332);
 
-    // The owner corrects June's previous to the move-in reading 4345 (gap).
     await repo.saveMeterEntry('2026-06', {
       month: '2026-06',
       rooms: [{ roomId: room101, roomNumber: '101', previous: 4345, current: 4379 }],
@@ -468,13 +523,11 @@ describe('bill cycle acceptance — fresh repository', () => {
     });
     const bills = await repo.calculatePapers('2026-06');
     const electricity = bills[0].lines.find((line) => line.kind === 'electricity');
-    // 4379 − 4345 = 34 units (not 4379 − 4332 = 47) → 34 × ৳7.5 = ৳255.
     expect(electricity).toMatchObject({ amount: 255, detail: '34 unit × 7.5' });
   });
 
   it('T5 — opening arrears carry into the next month without double counting', async () => {
     const repo = createMemoryRepository({ seed: false });
-    // ৳1 per unit keeps the client-ledger arithmetic hand-checkable.
     await repo.updateProperty({ electricityRate: 1 });
     const [room101] = await addRoomsAndTenants(repo, [{ number: '101', rent: 4000 }]);
 
@@ -484,28 +537,22 @@ describe('bill cycle acceptance — fresh repository', () => {
       water: { previous: 0, current: 0 },
     });
 
-    // M: 4000 rent + 483 units + 200 waste = 4683.
     await repo.saveMeterEntry('2026-05', meter('2026-05', 1000, 1483));
     await repo.calculatePapers('2026-05');
-    // The owner seeds pre-history debt: an OPENING 'আগের বাকি' line.
     const may = await repo.adjustBill('2026-05', room101, { label: 'আগের বাকি', amount: 17276 }, 'prev_due');
     expect(may.lines.at(-1)).toMatchObject({ kind: 'prev_due', amount: 17276, opening: true });
-    expect(may.total).toBe(4683 + 17276); // 21959
+    expect(may.total).toBe(4683 + 17276);
 
-    // Unpaid → the whole 21959 carries, not just the month's 4683.
     expect((await repo.getPrevDueByRoom('2026-06')).get(room101)).toBe(21959);
 
-    // M+1: 4000 rent + 430 units + 200 waste = 4630, restating the 21959.
     await repo.saveMeterEntry('2026-06', meter('2026-06', 1483, 1913));
     const june = (await repo.calculatePapers('2026-06')).find((bill) => bill.id === '2026-06-101')!;
     const restated = june.lines.find((line) => line.kind === 'prev_due')!;
     expect(restated.amount).toBe(21959);
-    expect(restated.opening).toBeUndefined(); // transferred, not an opening line
-    expect(june.total).toBe(21959 + 4630); // 26589
+    expect(restated.opening).toBeUndefined();
+    expect(june.total).toBe(21959 + 4630);
 
     await repo.recordPayment({ billId: june.id, amount: 10000, paidAt: '2026-06-20' });
-
-    // Σ billed − Σ paid − transferred(non-opening) = 21959 + 4630 − 10000 = 16589.
     expect((await repo.getPrevDueByRoom('2026-07')).get(room101)).toBe(16589);
   });
 
@@ -516,11 +563,9 @@ describe('bill cycle acceptance — fresh repository', () => {
     const room101 = await repo.addRoom({ number: '101', rent: 9000 });
     const room102 = await repo.addRoom({ number: '102', rent: 2800 });
     const room103 = await repo.addRoom({ number: '103', rent: 7000 });
-    const room104 = await repo.addRoom({ number: '104', rent: 6000 }); // always vacant
+    const room104 = await repo.addRoom({ number: '104', rent: 6000 });
     const [r101, r102, r103, r104] = [room101.id, room102.id, room103.id, room104.id];
 
-    // One continuous tenancy (101) · a mid-June move-in (102) · 103 is vacated
-    // at the end of May and re-let on 1 July. 104 never gets a tenant.
     await repo.addTenant({ name: 'চলমান ভাড়াটে', phone: '01710000001', roomId: r101, moveInDate: '2025-01-01' });
     await repo.addTenant({ name: 'জুনে এসেছে', phone: '01710000002', roomId: r102, moveInDate: '2026-06-16' });
     const mayTenant = await repo.addTenant({
@@ -530,7 +575,6 @@ describe('bill cycle acceptance — fresh repository', () => {
       moveInDate: '2025-01-01',
     });
 
-    // May: 101 (continuous) and 103 (vacated at month end).
     await repo.saveMeterEntry('2026-05', {
       month: '2026-05',
       rooms: [
@@ -542,14 +586,12 @@ describe('bill cycle acceptance — fresh repository', () => {
     const may = await repo.calculatePapers('2026-05');
     expect(may.map((bill) => bill.roomId)).toEqual([r101, r103]);
 
-    // Opening arrears on 101, seeded by the owner (pre-history debt).
     const may101 = await repo.adjustBill('2026-05', r101, { label: 'আগের বাকি', amount: 17276 }, 'prev_due');
     expect(may101.lines.find((line) => line.kind === 'prev_due')).toMatchObject({
       amount: 17276,
       opening: true,
     });
 
-    // 103 is vacated at the end of May (its May paper is settled) and re-let 1 July.
     const may103 = may.find((bill) => bill.roomId === r103)!;
     await repo.recordPayment({ billId: may103.id, amount: may103.total, paidAt: '2026-05-25' });
     await repo.moveOut(mayTenant.id, { date: '2026-05-31', resolution: 'hold' });
@@ -560,8 +602,6 @@ describe('bill cycle acceptance — fresh repository', () => {
       moveInDate: '2026-07-01',
     });
 
-    // June: rates rise to ৳10; 102 takes a mid-June move-in; 103 has no meter
-    // row at all (the untracked gap).
     await repo.updateProperty({ electricityRate: 10 });
     await repo.saveMeterEntry('2026-06', {
       month: '2026-06',
@@ -574,10 +614,8 @@ describe('bill cycle acceptance — fresh repository', () => {
     const june = await repo.calculatePapers('2026-06');
     expect(june.map((bill) => bill.roomId)).toEqual([r101, r102]);
     const june102 = june.find((bill) => bill.roomId === r102)!;
-    // ৳2,800 × 15/30 (16 June → 30 June) = ৳1,400.
     expect(june102.lines[0]).toMatchObject({ kind: 'rent', amount: 1400, detail: '15/30 day' });
 
-    // July: 103 re-let; its previous is the move-in reading 4345.
     await repo.saveMeterEntry('2026-07', {
       month: '2026-07',
       rooms: [
@@ -591,7 +629,6 @@ describe('bill cycle acceptance — fresh repository', () => {
     expect(july.map((bill) => bill.roomId)).toEqual([r101, r102, r103]);
     const july103 = july.find((bill) => bill.roomId === r103)!;
     expect(july103.tenantId).toBe(julyTenant.id);
-    // 4400 − 4345 = 55 units, at ৳10.
     expect(july103.lines.find((line) => line.kind === 'electricity')).toMatchObject({
       amount: 550,
       detail: '55 unit × 10',
@@ -609,8 +646,6 @@ describe('bill cycle acceptance — fresh repository', () => {
     const august = await repo.calculatePapers('2026-08');
     expect(august.map((bill) => bill.roomId)).toEqual([r101, r102, r103]);
 
-    // Structural facts: one paper per room per month, unique refs, and the
-    // always-vacant 104 never appears.
     for (const monthBills of [may, june, july, august]) {
       expect(monthBills.every((bill) => bill.roomId !== r104)).toBe(true);
       expect(new Set(monthBills.map((bill) => bill.roomId)).size).toBe(monthBills.length);
@@ -618,9 +653,6 @@ describe('bill cycle acceptance — fresh repository', () => {
     }
     expect([may, june, july, august].map((bills) => bills.length)).toEqual([2, 2, 3, 3]);
 
-    // The water divisor follows each month's own occupancy (2 rooms in May/June
-    // → 60 ÷ 3 = 20 units; 3 rooms in July/August → 60 ÷ 4 = 15 units), never
-    // today's room status (which would be 15 units for every month).
     const waterDetail = (bills: Bill[], roomId: string): string | undefined =>
       bills.find((bill) => bill.roomId === roomId)?.lines.find((line) => line.kind === 'water')?.detail;
     expect(waterShareUnits(60, 2)).toBe(20);
@@ -630,8 +662,6 @@ describe('bill cycle acceptance — fresh repository', () => {
     expect(waterDetail(july, r101)).toBe('15 unit × 10');
     expect(waterDetail(august, r101)).toBe('15 unit × 10');
 
-    // Arrears chain on 101: nothing paid, so each month's carry is exactly the
-    // previous month's bill total — the opening 17276 is never subtracted.
     const carryJune = (await repo.getPrevDueByRoom('2026-06')).get(r101);
     const june101 = june.find((bill) => bill.roomId === r101)!;
     expect(carryJune).toBe(may101.total);
@@ -643,7 +673,6 @@ describe('bill cycle acceptance — fresh repository', () => {
 });
 
 describe('final month billing — a tenant who moved out', () => {
-  // The brief's known repro: six rooms, one tenant each, a June meter entry.
   const REPRO_ROOMS = [
     { number: '102', rent: 9000 },
     { number: '103', rent: 9500 },
@@ -653,7 +682,6 @@ describe('final month billing — a tenant who moved out', () => {
     { number: '107', rent: 10500 },
   ];
 
-  /** The §9 demo readings, used for the June cycle. Room 106 has no meter row. */
   const JUNE_METER: MeterEntry = {
     month: '2026-06',
     rooms: [
@@ -666,7 +694,6 @@ describe('final month billing — a tenant who moved out', () => {
     water: { previous: 4500, current: 5000 },
   };
 
-  /** Six rooms, one tenant each; room 106's tenant moved in 2026-01-01. */
   const setup = async (): Promise<{
     repo: RentFlowRepository;
     room106TenantId: string;
@@ -689,25 +716,20 @@ describe('final month billing — a tenant who moved out', () => {
   };
 
   it('bills the final month of a tenant who moved out — the ৳9,791 that used to vanish', async () => {
-    // A · the tenant is still there on 30 June → 6 papers, ৳65,964.
     const { repo } = await setup();
     const active = await repo.calculatePapers('2026-06');
     expect(active).toHaveLength(6);
     expect(active.reduce((sum, bill) => sum + bill.total, 0)).toBe(65964);
     expect(active.some((bill) => bill.roomId === 'room-106')).toBe(true);
 
-    // B · the same tenant, moved out on 30 June → the SAME 6 papers.
     const { repo: repoB, room106TenantId } = await setup();
     const archived = await repoB.moveOut(room106TenantId, {
       date: '2026-06-30',
       resolution: 'hold',
     });
     expect(archived.status).toBe('archived');
-    // The room is KEPT on the archived tenant — that is what makes the final
-    // month billable (the interval [moveInDate, moveOutDate] bounds occupancy).
     expect(archived.roomId).toBe('room-106');
     expect(archived.moveOutDate).toBe('2026-06-30');
-    // The room is vacant now, but the month it was lived in is still billed.
     expect((await repoB.listRooms()).find((room) => room.id === 'room-106')?.status).toBe('vacant');
 
     const movedOut = await repoB.calculatePapers('2026-06');
@@ -718,7 +740,7 @@ describe('final month billing — a tenant who moved out', () => {
     expect(room106.tenantId).toBe(room106TenantId);
     expect(room106.paperRef).toBe('RF-202606-106');
     expect(amountOf(room106, 'rent')).toBe(9300);
-    expect(amountOf(room106, 'water')).toBe(536); // 500 units ÷ 7 × ৳7.5
+    expect(amountOf(room106, 'water')).toBe(536);
     expect(amountOf(room106, 'waste')).toBe(400);
     expect(room106.total).toBe(10236);
   });
@@ -727,8 +749,6 @@ describe('final month billing — a tenant who moved out', () => {
     const { repo, room106TenantId } = await setup();
     await repo.moveOut(room106TenantId, { date: '2026-06-30', resolution: 'hold' });
 
-    // The occupancy guard only looks at ACTIVE tenants, so the archived
-    // tenant holding the room does not block re-letting.
     const newTenant = await repo.addTenant({
       name: 'জুলাই থেকে',
       phone: '01710000099',
@@ -750,11 +770,9 @@ describe('final month billing — a tenant who moved out', () => {
       moveInDate: '2026-07-01',
     });
 
-    // June → the archived tenant's final month.
     const june = await repo.calculatePapers('2026-06');
     expect(june.find((bill) => bill.roomId === 'room-106')?.tenantId).toBe(room106TenantId);
 
-    // July → the new tenant only; the archived tenant is not billed again.
     await repo.saveMeterEntry('2026-07', {
       month: '2026-07',
       rooms: [
@@ -770,50 +788,6 @@ describe('final month billing — a tenant who moved out', () => {
     const july = await repo.calculatePapers('2026-07');
     expect(july.some((bill) => bill.tenantId === room106TenantId)).toBe(false);
     expect(july.find((bill) => bill.roomId === 'room-106')?.tenantId).toBe(newTenant.id);
-  });
-
-  it("keeps a moved-out tenant's loan installment on their own paper only", async () => {
-    const repo = createMemoryRepository({ seed: false });
-    await repo.updateProperty({ electricityRate: 1, wasteFee: 0 });
-    const room = await repo.addRoom({ number: '101', rent: 4000 });
-    const tenant = await repo.addTenant({
-      name: 'লোনধারী',
-      phone: '01710000001',
-      roomId: room.id,
-      moveInDate: '2026-01-01',
-    });
-    await repo.addLoan({
-      tenantId: tenant.id,
-      totalAmount: 3000,
-      installmentCount: 3,
-      installmentAmount: 1000,
-      addToBill: true,
-    });
-
-    const meter = (month: MonthKey, current: number): MeterEntry => ({
-      month,
-      rooms: [{ roomId: room.id, roomNumber: '101', previous: 100, current }],
-      water: { previous: 0, current: 0 },
-    });
-    await repo.saveMeterEntry('2026-06', meter('2026-06', 200));
-
-    await repo.moveOut(tenant.id, { date: '2026-06-30', resolution: 'hold' });
-
-    // The archived tenant's own final month carries the installment.
-    const june = await repo.calculatePapers('2026-06');
-    expect(amountOf(june[0], 'loan')).toBe(1000);
-
-    // The next tenant in the same room must NOT inherit it.
-    const next = await repo.addTenant({
-      name: 'পরের ভাড়াটে',
-      phone: '01710000002',
-      roomId: room.id,
-      moveInDate: '2026-07-01',
-    });
-    await repo.saveMeterEntry('2026-07', meter('2026-07', 240));
-    const july = await repo.calculatePapers('2026-07');
-    expect(july[0].tenantId).toBe(next.id);
-    expect(amountOf(july[0], 'loan')).toBe(0);
   });
 });
 
@@ -837,7 +811,6 @@ describe('demo seed — the archived tenant and the §9 paper counts', () => {
     expect(august).toHaveLength(5);
     expect(numbers(july)).toEqual(['102', '103', '104', '105', '107']);
     expect(numbers(august)).toEqual(['102', '103', '104', '105', '107']);
-    // Room 106's tenancy ended 2026-06-30 — no paper for it in July or August.
     expect(july.some((bill) => bill.roomId === 'room-106')).toBe(false);
     expect(august.some((bill) => bill.roomId === 'room-106')).toBe(false);
   });

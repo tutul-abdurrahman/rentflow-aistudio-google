@@ -22,5 +22,5 @@ export { DEFAULT_LANG, LANG_STORAGE_KEY, readStoredLang, writeStoredLang } from 
 
 export { pick } from './translate';
 
-export { loanStatusLabel, resolutionDescription, resolutionLabel } from './common';
-export type { LoanStatusKey, ResolutionKey } from './common';
+export { resolutionDescription, resolutionLabel } from './common';
+export type { ResolutionKey } from './common';

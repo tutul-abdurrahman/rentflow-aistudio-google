@@ -4,7 +4,6 @@ import { useRepository } from '../app/repository';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
-import { isOn } from '../lib/features';
 import { useI18n } from '../lib/i18n';
 import type { ReactNode } from 'react';
 
@@ -14,10 +13,9 @@ import type { ReactNode } from 'react';
  * One row per destination: বাড়ির তথ্য ও রেট and প্রোফাইল ও ভাষা each merge two
  * former rows that pointed at the same screen (brief 26).
  *
- * The টাকা group is lg:hidden — it carries খাতা on a phone now that the ledger
- * has no bottom-nav tab, plus the লোন / ফিন্যান্স rows while their flags are on
- * (src/lib/features.ts). Logout is a confirm sheet that clears the Supabase
- * session through src/lib/auth.ts.
+ * The টাকা group is lg:hidden — it carries খাতা and আয়-ব্যয় on a phone now
+ * that the ledger has no bottom-nav tab. Logout is a confirm sheet that clears
+ * the Supabase session through src/lib/auth.ts.
  */
 
 const GROUP_HEADING =
@@ -224,33 +222,18 @@ export default function SettingsHub() {
                 </svg>
               }
             />
-            {isOn('loans') ? (
-              <NavRow
-                to="/loans"
-                title={t('লোন', 'Loans')}
-                subtitle={t('কিস্তি, বকেয়া ও মাসিক বিলে যোগ', 'Installments, due, added to the bill')}
-                icon={
-                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                    <rect x="2" y="6" width="20" height="12" rx="2" />
-                    <circle cx="12" cy="12" r="2.5" />
-                  </svg>
-                }
-              />
-            ) : null}
-            {isOn('finance') ? (
-              <NavRow
-                to="/finance"
-                title={t('আয়-ব্যয়', 'Income and expense')}
-                subtitle={t('খরচ, আয় ও ক্যাশফ্লো', 'Expenses, income and cash flow')}
-                icon={
-                  <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
-                    <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
-                    <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
-                    <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
-                  </svg>
-                }
-              />
-            ) : null}
+            <NavRow
+              to="/finance"
+              title={t('আয়-ব্যয়', 'Income and expense')}
+              subtitle={t('খরচ, আয় ও ক্যাশফ্লো', 'Expenses, income and cash flow')}
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
+                  <path d="M20 7H5a2 2 0 0 1-2-2 2 2 0 0 1 2-2h13v4" />
+                  <path d="M3 5v14a2 2 0 0 0 2 2h15v-4" />
+                  <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
+                </svg>
+              }
+            />
           </div>
         </section>
 

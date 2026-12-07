@@ -329,10 +329,6 @@ export function slipLines(lang: Lang, bill: Bill): SlipLine[] {
     amount: prevDue,
     danger: prevDue > 0,
   });
-  rows.push({
-    label: pick(lang, 'লোন কিস্তি', 'Loan installment'),
-    amount: sumKind(bill, 'loan'),
-  });
   return rows;
 }
 

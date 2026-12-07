@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '../lib/cn';
-import { isOn } from '../lib/features';
 import { useI18n, type I18n } from '../lib/i18n';
 
 /**
@@ -10,10 +9,6 @@ import { useI18n, type I18n } from '../lib/i18n';
  * current property: pass real values from the repository and set `loading`
  * while they arrive — the chip then renders neutral skeleton bars, so no
  * placeholder name can ever flash.
- *
- * Five rows (brief 26): ড্যাশবোর্ড · বিল ও মিটার · রেন্টি · খাতা · আরও. The
- * লোন and ফিন্যান্স rows stay in this file behind their feature flags, so one
- * flag flip brings them back with no other edit (src/lib/features.ts).
  *
  * Labels are translated at render time — both languages live at the call site.
  * For every destination that also exists in the mobile bottom nav the English
@@ -104,40 +99,18 @@ const ITEMS: NavItem[] = [
       </StrokeIcon>
     ),
   },
-  // Off while the flag is false — the row (and its screen) come back with it.
-  ...(isOn('loans')
-    ? [
-        {
-          label: (t: I18n['t']) => t('লোন', 'Loans'),
-          to: '/loans',
-          isActive: (p: string) => p.startsWith('/loans'),
-          icon: (
-            <StrokeIcon>
-              <path d="M3 21h18" />
-              <path d="M4 10h16" />
-              <path d="M12 3 4 8h16z" />
-              <path d="M6 10v7M10 10v7M14 10v7M18 10v7" />
-            </StrokeIcon>
-          ),
-        },
-      ]
-    : []),
-  ...(isOn('finance')
-    ? [
-        {
-          label: (t: I18n['t']) => t('ফিনান্স', 'Finance'),
-          to: '/finance',
-          isActive: (p: string) => p.startsWith('/finance'),
-          icon: (
-            <StrokeIcon>
-              <path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z" />
-              <path d="M16 13h4" />
-              <path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2" />
-            </StrokeIcon>
-          ),
-        },
-      ]
-    : []),
+  {
+    label: (t) => t('ফিনান্স', 'Finance'),
+    to: '/finance',
+    isActive: (p) => p.startsWith('/finance'),
+    icon: (
+      <StrokeIcon>
+        <path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z" />
+        <path d="M16 13h4" />
+        <path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2" />
+      </StrokeIcon>
+    ),
+  },
   {
     label: (t) => t('আরও', 'Settings'),
     to: '/more',

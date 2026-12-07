@@ -1,49 +1,53 @@
 /**
  * RentFlow — Supabase repository (production).
  *
- * A RentFlowRepository over a Supabase client. The app passes the anon-key
- * client from src/lib/supabase.ts, which is the SAME instance the auth layer
- * signs in with, so every query carries the owner JWT and RLS enforces
- * `owner_id = auth.uid()` server-side. Signed out, queries return zero rows.
- *
- * Boundary rules:
+ * A RentFlowRepository over a Supabase client. Multi-property & RBAC aware:
+ * - Active property context comes from `setActivePropertyId`, `localStorage`,
+ *   or falls back to the first active membership / owned property.
+ * - `resetContext()` clears cached state on auth change.
  * - Postgres `numeric` arrives as a STRING — every money/quantity is Number()'d.
  * - snake_case rows are mapped to camelCase domain types here and nowhere else.
- * - bills.lines is jsonb <-> BillLine[].
- * - Meter rows are one row per room/utility; the building water meter uses
- *   room_id = null. The unique index is an EXPRESSION index, so PostgREST
- *   upsert onConflict cannot target it — we select-then-update-or-insert.
- * - Engine math is the source of truth. This file never hardcodes a demo number
- *   and never stores a derived snapshot.
+ * - Critical multi-step mutations (`recordPayment`, `voidPayment`,
+ *   `unlockMonthBills`, `deleteRoom`, `acceptInvite`, `adminReviewProperty`)
+ *   execute through atomic Postgres RPCs (`client.rpc(...)`).
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
   Adjustment,
+  AdminUserSummary,
+  AuditLogEntry,
   Bill,
   BillId,
   BillLine,
   BillLineKind,
   CashflowRow,
   DashboardSnapshot,
+  ExtraCharge,
   FinanceEntry,
   HistoryEvent,
-  Loan,
-  LoanId,
   LedgerEntry,
   MeterEntry,
   MonthlyLedgerRow,
   MonthKey,
   Property,
+  PropertyApprovalStatus,
+  PropertyInvite,
+  PropertyMember,
+  PropertyPlanName,
+  PropertyRole,
   Room,
   RoomId,
+  SubscriptionStatus,
   Tenant,
   TenantId,
+  WaterSplitRule,
 } from '../types'
 import type {
   AddFinanceInput,
-  AddLoanInput,
   AddTenantInput,
+  AdminReviewPropertyInput,
+  CreatePropertyInput,
   MoveOutInput,
   PaymentInput,
   RentFlowRepository,
@@ -52,9 +56,8 @@ import {
   BILL_LABELS,
   adjustmentDetail,
   buildMonthBills,
-  cycleTotal,
+  cashflowSummary,
   dashboardSnapshot,
-  monthTenantByRoom,
   toTenancies,
   type Tenancy,
 } from '../engine'
@@ -63,9 +66,53 @@ import { addMonths, currentMonth } from '../view'
 type Num = number | string | null | undefined
 
 const MAX_ORDER = Number.MAX_SAFE_INTEGER
+const ACTIVE_PROPERTY_KEY = 'rentflow.activePropertyId'
 
 function num(value: Num): number {
   return value == null ? 0 : Number(value)
+}
+
+function readStoredActivePropertyId(): string | null {
+  try {
+    return typeof localStorage !== 'undefined'
+      ? localStorage.getItem(ACTIVE_PROPERTY_KEY)
+      : null
+  } catch {
+    return null
+  }
+}
+
+function writeStoredActivePropertyId(id: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return
+    if (id) localStorage.setItem(ACTIVE_PROPERTY_KEY, id)
+    else localStorage.removeItem(ACTIVE_PROPERTY_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function mapRpcError(error: { code?: string; message?: string }): Error {
+  const msg = error.message ?? 'RPC_ERROR'
+  for (const code of [
+    'MONTH_HAS_PAYMENTS',
+    'ROOM_LIMIT_REACHED',
+    'ROOM_HAS_HISTORY',
+    'ROOM_OCCUPIED',
+    'ROOM_NOT_FOUND',
+    'BILL_NOT_FOUND',
+    'LEDGER_NOT_FOUND',
+    'INVITE_NOT_FOUND',
+    'INVITE_NOT_PENDING',
+    'INVITE_EXPIRED',
+    'EMAIL_MISMATCH',
+    'FORBIDDEN',
+    'PROPERTY_NOT_FOUND',
+    'PROPERTY_NOT_APPROVED',
+  ]) {
+    if (msg.includes(code)) return new Error(code)
+  }
+  return error instanceof Error ? error : new Error(msg)
 }
 
 interface PropertyRow {
@@ -78,7 +125,57 @@ interface PropertyRow {
   electricity_rate: Num
   waste_fee: Num
   water_split_rule: string
+  water_fixed_fee?: Num
+  extra_charges?: unknown
+  payment_receipt_enabled?: boolean
   mid_month_rule: string
+  approval_status?: string
+  rejection_reason?: string | null
+  plan_name?: string
+  room_limit?: Num
+  subscription_status?: string
+  subscription_ends_at?: string | null
+  created_at: string
+}
+
+interface PropertyMemberRow {
+  id: string
+  property_id: string
+  user_id: string
+  role: string
+  status: string
+  created_at: string
+}
+
+interface PropertyInviteRow {
+  id: string
+  property_id: string
+  email: string
+  role: string
+  token: string
+  invited_by: string
+  status: string
+  created_at: string
+  expires_at: string
+}
+
+interface AuditLogRow {
+  id: string
+  property_id: string | null
+  actor_id: string | null
+  action: string
+  entity_type: string
+  entity_id: string | null
+  detail: unknown
+  created_at: string
+}
+
+interface ProfileRow {
+  id: string
+  email?: string
+  owner_name: string
+  phone: string
+  language: string
   created_at: string
 }
 
@@ -102,6 +199,9 @@ interface TenantRow {
   move_out_date: string | null
   move_out_resolution: string | null
   move_out_note: string | null
+  deposit_amount?: Num
+  nid_number?: string | null
+  emergency_contact?: string | null
   created_at: string
 }
 
@@ -112,6 +212,7 @@ interface MeterRow {
   utility: string
   previous: Num
   current: Num
+  is_reset?: boolean
 }
 
 interface BillRow {
@@ -139,6 +240,9 @@ interface LedgerRow {
   paid_at: string
   method: string | null
   note: string | null
+  voided_at?: string | null
+  voided_by?: string | null
+  void_reason?: string | null
   created_at: string
 }
 
@@ -152,21 +256,6 @@ interface AdjustmentRow {
   units: Num
   note: string | null
   created_at: string
-}
-
-interface LoanRow {
-  id: string
-  property_id: string
-  tenant_id: string
-  total_amount: Num
-  installment_count: Num
-  installment_amount: Num
-  paid_installments: Num
-  add_to_bill: boolean
-  status: string
-  note: string | null
-  created_at: string
-  cancelled_at: string | null
 }
 
 interface FinanceRow {
@@ -198,14 +287,57 @@ function mapLines(value: unknown): BillLine[] {
       amount: Number(line.amount ?? 0),
     }
     if (line.detail !== undefined) mapped.detail = String(line.detail)
-    // Opening (pre-history) prev_due lines must round-trip the jsonb flag.
     if (line.opening === true) mapped.opening = true
     return mapped
   })
 }
 
+function mapExtraCharges(value: unknown): ExtraCharge[] {
+  if (!Array.isArray(value)) return []
+  return value.map((raw, idx) => {
+    const item = (raw ?? {}) as Partial<ExtraCharge>
+    return {
+      id: String(item.id ?? `extra-${idx}`),
+      label: String(item.label ?? ''),
+      amount: Number(item.amount ?? 0),
+    }
+  })
+}
+
+function mapWaterSplitRule(value: string | undefined): WaterSplitRule {
+  if (
+    value === 'occupied_only' ||
+    value === 'fixed_per_room' ||
+    value === 'none'
+  ) {
+    return value
+  }
+  return 'occupied_plus_one'
+}
+
+function mapApprovalStatus(value: string | undefined): PropertyApprovalStatus {
+  if (value === 'approved' || value === 'rejected' || value === 'suspended') {
+    return value
+  }
+  return 'pending'
+}
+
+function mapPlanName(value: string | undefined): PropertyPlanName {
+  if (value === 'starter' || value === 'pro' || value === 'enterprise') {
+    return value
+  }
+  return 'free'
+}
+
+function mapSubscriptionStatus(value: string | undefined): SubscriptionStatus {
+  if (value === 'active' || value === 'expired' || value === 'suspended') {
+    return value
+  }
+  return 'trial'
+}
+
 function mapProperty(row: PropertyRow): Property {
-  return {
+  const prop: Property = {
     id: row.id,
     name: row.name,
     address: row.address,
@@ -213,11 +345,68 @@ function mapProperty(row: PropertyRow): Property {
     ownerPhone: row.owner_phone,
     electricityRate: num(row.electricity_rate),
     wasteFee: num(row.waste_fee),
-    waterSplitRule: 'occupied_plus_one',
+    waterSplitRule: mapWaterSplitRule(row.water_split_rule),
+    waterFixedFee: num(row.water_fixed_fee),
+    extraCharges: mapExtraCharges(row.extra_charges),
+    paymentReceiptEnabled: row.payment_receipt_enabled ?? true,
     midMonthRule:
       row.mid_month_rule === 'full_month' ? 'full_month' : 'day_wise',
+    approvalStatus: mapApprovalStatus(row.approval_status),
+    planName: mapPlanName(row.plan_name),
+    roomLimit: row.room_limit != null ? num(row.room_limit) : 5,
+    subscriptionStatus: mapSubscriptionStatus(row.subscription_status),
     createdAt: row.created_at,
   }
+  if (row.rejection_reason) prop.rejectionReason = row.rejection_reason
+  if (row.subscription_ends_at) prop.subscriptionEndsAt = row.subscription_ends_at
+  return prop
+}
+
+function mapMember(row: PropertyMemberRow): PropertyMember {
+  const role: PropertyRole =
+    row.role === 'manager' || row.role === 'caretaker' ? row.role : 'owner'
+  return {
+    id: row.id,
+    propertyId: row.property_id,
+    userId: row.user_id,
+    role,
+    status: row.status === 'disabled' ? 'disabled' : 'active',
+    createdAt: row.created_at,
+  }
+}
+
+function mapInvite(row: PropertyInviteRow): PropertyInvite {
+  return {
+    id: row.id,
+    propertyId: row.property_id,
+    email: row.email,
+    role: row.role === 'caretaker' ? 'caretaker' : 'manager',
+    token: row.token,
+    invitedBy: row.invited_by,
+    status:
+      row.status === 'accepted' || row.status === 'revoked'
+        ? row.status
+        : 'pending',
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  }
+}
+
+function mapAuditLog(row: AuditLogRow): AuditLogEntry {
+  const entry: AuditLogEntry = {
+    id: row.id,
+    propertyId: row.property_id,
+    actorId: row.actor_id,
+    action: row.action,
+    entityType: row.entity_type,
+    detail:
+      row.detail && typeof row.detail === 'object'
+        ? (row.detail as Record<string, unknown>)
+        : {},
+    createdAt: row.created_at,
+  }
+  if (row.entity_id != null) entry.entityId = row.entity_id
+  return entry
 }
 
 function mapRoom(row: RoomRow): Room {
@@ -240,6 +429,7 @@ function mapTenant(row: TenantRow): Tenant {
     roomId: row.room_id ?? null,
     status: row.status === 'archived' ? 'archived' : 'active',
     moveInDate: row.move_in_date ?? '',
+    depositAmount: num(row.deposit_amount),
     createdAt: row.created_at,
   }
   if (row.move_out_date) tenant.moveOutDate = row.move_out_date
@@ -249,6 +439,8 @@ function mapTenant(row: TenantRow): Tenant {
     >
   }
   if (row.move_out_note) tenant.moveOutNote = row.move_out_note
+  if (row.nid_number) tenant.nidNumber = row.nid_number
+  if (row.emergency_contact) tenant.emergencyContact = row.emergency_contact
   return tenant
 }
 
@@ -287,6 +479,9 @@ function mapLedger(row: LedgerRow): LedgerEntry {
   }
   if (row.method != null) entry.method = row.method
   if (row.note != null) entry.note = row.note
+  if (row.voided_at != null) entry.voidedAt = row.voided_at
+  if (row.voided_by != null) entry.voidedBy = row.voided_by
+  if (row.void_reason != null) entry.voidReason = row.void_reason
   return entry
 }
 
@@ -303,29 +498,6 @@ function mapAdjustment(row: AdjustmentRow): Adjustment {
   if (row.units != null) adjustment.units = num(row.units)
   if (row.note != null) adjustment.note = row.note
   return adjustment
-}
-
-function mapLoan(row: LoanRow): Loan {
-  const loan: Loan = {
-    id: row.id,
-    propertyId: row.property_id,
-    tenantId: row.tenant_id,
-    totalAmount: num(row.total_amount),
-    installmentCount: num(row.installment_count),
-    installmentAmount: num(row.installment_amount),
-    paidInstallments: num(row.paid_installments),
-    addToBill: Boolean(row.add_to_bill),
-    status:
-      row.status === 'cancelled'
-        ? 'cancelled'
-        : row.status === 'completed'
-          ? 'completed'
-          : 'active',
-    createdAt: row.created_at,
-  }
-  if (row.note != null) loan.note = row.note
-  if (row.cancelled_at != null) loan.cancelledAt = row.cancelled_at
-  return loan
 }
 
 function mapFinance(row: FinanceRow): FinanceEntry {
@@ -362,10 +534,32 @@ export function createSupabaseRepository(
     ownerId: string
   }
 
+  let selectedPropertyId: string | null = readStoredActivePropertyId()
   let cachedContext: PropertyContext | null = null
 
   async function maybePropertyContext(): Promise<PropertyContext | null> {
-    if (cachedContext) return cachedContext
+    if (cachedContext && (!selectedPropertyId || cachedContext.id === selectedPropertyId)) {
+      return cachedContext
+    }
+
+    if (selectedPropertyId) {
+      const { data, error } = await client
+        .from('properties')
+        .select('id, owner_id')
+        .eq('id', selectedPropertyId)
+        .maybeSingle()
+      if (error) throw error
+      if (data) {
+        cachedContext = {
+          id: data.id as string,
+          ownerId: data.owner_id as string,
+        }
+        return cachedContext
+      }
+      selectedPropertyId = null
+      writeStoredActivePropertyId(null)
+    }
+
     const { data, error } = await client
       .from('properties')
       .select('id, owner_id')
@@ -375,6 +569,7 @@ export function createSupabaseRepository(
     if (error) throw error
     if (!data) return null
     cachedContext = { id: data.id as string, ownerId: data.owner_id as string }
+    selectedPropertyId = cachedContext.id
     return cachedContext
   }
 
@@ -391,34 +586,6 @@ export function createSupabaseRepository(
     return data.user.id
   }
 
-  /**
-   * The note-tag de-dupe guard for the auto-generated loan cash rows — the
-   * same rule the in-memory repository applies:
-   *
-   *   loan-auto:<loan id>                    — the loan expense (৳5,000)
-   *   loan-installment-auto:<loan id>:<n>   — the installment income
-   *
-   * A retried write must not post the same row twice: the note tag is the
-   * identity of the row, so one tag = one cash row.
-   */
-  async function financeEntryExists(note: string): Promise<boolean> {
-    const context = await propertyContext()
-    const { data, error } = await client
-      .from('finance_entries')
-      .select('id')
-      .eq('property_id', context.id)
-      .eq('note', note)
-      .limit(1)
-    if (error) throw error
-    return (data ?? []).length > 0
-  }
-
-  /**
-   * Get the single property. DO NOT auto-create a row here: a brand-new
-   * owner must go through onboarding, which persists via updateProperty
-   * (that path inserts on first save). Until then a detached default is
-   * returned so screens can render without touching the database.
-   */
   async function fetchProperty(): Promise<Property> {
     const existing = await maybePropertyContext()
     if (existing) {
@@ -437,12 +604,17 @@ export function createSupabaseRepository(
       address: '',
       ownerName: '',
       ownerPhone: '',
-      // No preset rates: the owner enters them at onboarding. Rates on a
-      // detached (unsaved) placeholder are 0 and never displayed.
       electricityRate: 0,
       wasteFee: 0,
       waterSplitRule: 'occupied_plus_one',
+      waterFixedFee: 0,
+      extraCharges: [],
+      paymentReceiptEnabled: true,
       midMonthRule: 'day_wise',
+      approvalStatus: 'pending',
+      planName: 'free',
+      roomLimit: 5,
+      subscriptionStatus: 'trial',
     }
   }
 
@@ -478,7 +650,7 @@ export function createSupabaseRepository(
     for (const row of (data ?? []) as Pick<MeterRow, 'id' | 'current'>[]) {
       const { error: updateError } = await client
         .from('meter_readings')
-        .update({ previous: num(row.current) })
+        .update({ previous: num(row.current), is_reset: false })
         .eq('id', row.id)
         .eq('property_id', context.id)
       if (updateError) throw updateError
@@ -486,6 +658,86 @@ export function createSupabaseRepository(
   }
 
   return {
+    // ---- multi-property context & lifecycle ----
+    async listMyProperties(): Promise<(Property & { role: PropertyRole })[]> {
+      const userId = await authUserId()
+      const [propsRes, memRes] = await Promise.all([
+        client
+          .from('properties')
+          .select('*')
+          .order('created_at', { ascending: true }),
+        client
+          .from('property_members')
+          .select('property_id, role, status')
+          .eq('user_id', userId)
+          .eq('status', 'active'),
+      ])
+      if (propsRes.error) throw propsRes.error
+      if (memRes.error) throw memRes.error
+
+      const roleByProp = new Map<string, PropertyRole>()
+      for (const row of (memRes.data ?? []) as Pick<
+        PropertyMemberRow,
+        'property_id' | 'role'
+      >[]) {
+        const role: PropertyRole =
+          row.role === 'manager' || row.role === 'caretaker'
+            ? row.role
+            : 'owner'
+        roleByProp.set(row.property_id, role)
+      }
+
+      return ((propsRes.data ?? []) as PropertyRow[]).map((row) => ({
+        ...mapProperty(row),
+        role:
+          roleByProp.get(row.id) ??
+          (row.owner_id === userId ? 'owner' : 'caretaker'),
+      }))
+    },
+
+    getActivePropertyId(): string | null {
+      return selectedPropertyId
+    },
+
+    setActivePropertyId(id: string | null): void {
+      selectedPropertyId = id
+      cachedContext = null
+      writeStoredActivePropertyId(id)
+    },
+
+    async createProperty(input: CreatePropertyInput): Promise<Property> {
+      const ownerId = await authUserId()
+      const { data, error } = await client
+        .from('properties')
+        .insert({
+          owner_id: ownerId,
+          name: input.name,
+          address: input.address ?? '',
+          owner_name: input.ownerName ?? '',
+          owner_phone: input.ownerPhone ?? '',
+          electricity_rate: input.electricityRate ?? 0,
+          waste_fee: input.wasteFee ?? 0,
+          water_split_rule: input.waterSplitRule ?? 'occupied_plus_one',
+          water_fixed_fee: input.waterFixedFee ?? 0,
+          mid_month_rule: input.midMonthRule ?? 'day_wise',
+          approval_status: 'pending',
+        })
+        .select()
+        .single()
+      if (error) throw error
+      const prop = mapProperty(data as PropertyRow)
+      selectedPropertyId = prop.id
+      cachedContext = { id: prop.id, ownerId }
+      writeStoredActivePropertyId(prop.id)
+      return prop
+    },
+
+    resetContext(): void {
+      cachedContext = null
+      selectedPropertyId = null
+      writeStoredActivePropertyId(null)
+    },
+
     // ---- property / settings ----
     async getProperty(): Promise<Property> {
       return fetchProperty()
@@ -503,6 +755,12 @@ export function createSupabaseRepository(
       if (patch.wasteFee !== undefined) values.waste_fee = patch.wasteFee
       if (patch.waterSplitRule !== undefined)
         values.water_split_rule = patch.waterSplitRule
+      if (patch.waterFixedFee !== undefined)
+        values.water_fixed_fee = patch.waterFixedFee
+      if (patch.extraCharges !== undefined)
+        values.extra_charges = patch.extraCharges
+      if (patch.paymentReceiptEnabled !== undefined)
+        values.payment_receipt_enabled = patch.paymentReceiptEnabled
       if (patch.midMonthRule !== undefined)
         values.mid_month_rule = patch.midMonthRule
 
@@ -514,7 +772,10 @@ export function createSupabaseRepository(
           .select()
           .single()
         if (error) throw error
-        cachedContext = { id: (data as PropertyRow).id, ownerId }
+        const id = (data as PropertyRow).id
+        cachedContext = { id, ownerId }
+        selectedPropertyId = id
+        writeStoredActivePropertyId(id)
         return mapProperty(data as PropertyRow)
       }
 
@@ -526,6 +787,134 @@ export function createSupabaseRepository(
         .single()
       if (error) throw error
       return mapProperty(data as PropertyRow)
+    },
+
+    // ---- RBAC & team ----
+    async getMyRole(): Promise<PropertyRole | null> {
+      const context = await maybePropertyContext()
+      if (!context) return null
+      const userId = await authUserId()
+      const { data, error } = await client
+        .from('property_members')
+        .select('role, status')
+        .eq('property_id', context.id)
+        .eq('user_id', userId)
+        .maybeSingle()
+      if (error) throw error
+      if (!data) {
+        return context.ownerId === userId ? 'owner' : null
+      }
+      if ((data as { status: string }).status !== 'active') return null
+      const r = (data as { role: string }).role
+      return r === 'manager' || r === 'caretaker' ? r : 'owner'
+    },
+
+    async listMembers(): Promise<PropertyMember[]> {
+      const context = await propertyContext()
+      const { data, error } = await client
+        .from('property_members')
+        .select('*')
+        .eq('property_id', context.id)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+      const rows = (data ?? []) as PropertyMemberRow[]
+      const userIds = rows.map((r) => r.user_id)
+      const profileById = new Map<string, ProfileRow>()
+      if (userIds.length > 0) {
+        const { data: profiles } = await client
+          .from('profiles')
+          .select('id, email, owner_name')
+          .in('id', userIds)
+        for (const p of (profiles ?? []) as ProfileRow[]) {
+          profileById.set(p.id, p)
+        }
+      }
+      return rows.map((row) => {
+        const m = mapMember(row)
+        const p = profileById.get(row.user_id)
+        if (p?.email) m.email = p.email
+        if (p?.owner_name) m.name = p.owner_name
+        return m
+      })
+    },
+
+    async inviteMember(input): Promise<PropertyInvite> {
+      const context = await propertyContext()
+      const userId = await authUserId()
+      const token =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+      const { data, error } = await client
+        .from('property_invites')
+        .insert({
+          property_id: context.id,
+          email: input.email.trim().toLowerCase(),
+          role: input.role,
+          token,
+          invited_by: userId,
+          status: 'pending',
+        })
+        .select()
+        .single()
+      if (error) throw error
+      return mapInvite(data as PropertyInviteRow)
+    },
+
+    async listInvites(): Promise<PropertyInvite[]> {
+      const context = await propertyContext()
+      const { data, error } = await client
+        .from('property_invites')
+        .select('*')
+        .eq('property_id', context.id)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []).map((row) => mapInvite(row as PropertyInviteRow))
+    },
+
+    async revokeInvite(inviteId: string): Promise<void> {
+      const context = await propertyContext()
+      const { error } = await client
+        .from('property_invites')
+        .update({ status: 'revoked' })
+        .eq('id', inviteId)
+        .eq('property_id', context.id)
+      if (error) throw error
+    },
+
+    async acceptInvite(token: string): Promise<string> {
+      const { data, error } = await client.rpc('rpc_accept_property_invite', {
+        p_token: token,
+      })
+      if (error) throw mapRpcError(error)
+      const propertyId = String(data)
+      selectedPropertyId = propertyId
+      cachedContext = null
+      writeStoredActivePropertyId(propertyId)
+      return propertyId
+    },
+
+    async updateMemberRole(memberId: string, role: PropertyRole): Promise<void> {
+      const context = await propertyContext()
+      const { error } = await client
+        .from('property_members')
+        .update({ role })
+        .eq('id', memberId)
+        .eq('property_id', context.id)
+      if (error) throw error
+    },
+
+    async toggleMemberStatus(
+      memberId: string,
+      status: 'active' | 'disabled',
+    ): Promise<void> {
+      const context = await propertyContext()
+      const { error } = await client
+        .from('property_members')
+        .update({ status })
+        .eq('id', memberId)
+        .eq('property_id', context.id)
+      if (error) throw error
     },
 
     // ---- rooms ----
@@ -555,7 +944,7 @@ export function createSupabaseRepository(
       if (error) {
         if ((error as { code?: string }).code === '23505')
           throw new Error('ROOM_EXISTS')
-        throw error
+        throw mapRpcError(error)
       }
       return mapRoom(data as RoomRow)
     },
@@ -577,6 +966,15 @@ export function createSupabaseRepository(
       if (error) throw error
       if (!data) throw new Error('ROOM_NOT_FOUND')
       return mapRoom(data as RoomRow)
+    },
+
+    async deleteRoom(roomId: RoomId): Promise<void> {
+      const context = await propertyContext()
+      const { error } = await client.rpc('rpc_delete_vacant_room', {
+        p_property_id: context.id,
+        p_room_id: roomId,
+      })
+      if (error) throw mapRpcError(error)
     },
 
     // ---- tenants ----
@@ -626,6 +1024,9 @@ export function createSupabaseRepository(
           room_id: input.roomId,
           status: 'active',
           move_in_date: input.moveInDate,
+          deposit_amount: input.depositAmount ?? 0,
+          nid_number: input.nidNumber ?? '',
+          emergency_contact: input.emergencyContact ?? '',
         })
         .select()
         .single()
@@ -644,6 +1045,11 @@ export function createSupabaseRepository(
       const values: Record<string, unknown> = {}
       if (patch.name !== undefined) values.name = patch.name
       if (patch.phone !== undefined) values.phone = patch.phone
+      if (patch.depositAmount !== undefined)
+        values.deposit_amount = patch.depositAmount
+      if (patch.nidNumber !== undefined) values.nid_number = patch.nidNumber
+      if (patch.emergencyContact !== undefined)
+        values.emergency_contact = patch.emergencyContact
       const { data, error } = await client
         .from('tenants')
         .update(values)
@@ -725,11 +1131,6 @@ export function createSupabaseRepository(
       const { data, error } = await client
         .from('tenants')
         .update({
-          // The room is KEPT on the archived tenant: `move_out_date` bounds
-          // the tenancy interval, so the engine can still bill the final
-          // month (rent + utilities) of the tenant who moved out. The room
-          // itself is vacant now — occupancy is the interval, never today's
-          // room status.
           status: 'archived',
           move_out_date: input.date,
           move_out_resolution: input.resolution,
@@ -773,7 +1174,6 @@ export function createSupabaseRepository(
         .eq('id', tenantId)
         .eq('property_id', context.id)
       if (error) {
-        // Loans (and any other restricted FK) also protect financial history.
         if ((error as { code?: string }).code === '23503')
           throw new Error('TENANT_HAS_HISTORY')
         throw error
@@ -835,6 +1235,7 @@ export function createSupabaseRepository(
       }
       for (const row of (ledgerResult.data ?? []) as LedgerRow[]) {
         const entry = mapLedger(row)
+        if (entry.voidedAt) continue
         events.push({
           id: `hist-pay-${entry.id}`,
           date: entry.paidAt,
@@ -865,6 +1266,28 @@ export function createSupabaseRepository(
       return events.sort(
         (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
       )
+    },
+
+    async getTenantTotalDue(
+      tenantId,
+    ): Promise<{ totalDue: number; openBills: Bill[] }> {
+      const context = await maybePropertyContext()
+      if (!context) return { totalDue: 0, openBills: [] }
+      const { data, error } = await client
+        .from('bills')
+        .select('*')
+        .eq('property_id', context.id)
+        .eq('tenant_id', tenantId)
+        .order('month', { ascending: true })
+      if (error) throw error
+      const openBills = (data ?? [])
+        .map((row) => mapBill(row as BillRow))
+        .filter((bill) => bill.total > bill.paidAmount)
+      const totalDue = openBills.reduce(
+        (sum, bill) => sum + (bill.total - bill.paidAmount),
+        0,
+      )
+      return { totalDue, openBills }
     },
 
     // ---- meters ----
@@ -898,6 +1321,7 @@ export function createSupabaseRepository(
           tenantName: tenantByRoom.get(row.room_id as string),
           previous: num(row.previous),
           current: num(row.current),
+          ...(row.is_reset ? { isReset: true } : {}),
         }))
         .sort(
           (a, b) =>
@@ -931,6 +1355,7 @@ export function createSupabaseRepository(
         roomId: string | null,
         previous: number,
         current: number,
+        isReset = false,
       ): Promise<void> {
         let lookup = client
           .from('meter_readings')
@@ -947,7 +1372,12 @@ export function createSupabaseRepository(
         if (data) {
           const { error: updateError } = await client
             .from('meter_readings')
-            .update({ previous, current, recorded_at: recordedAt })
+            .update({
+              previous,
+              current,
+              is_reset: isReset,
+              recorded_at: recordedAt,
+            })
             .eq('id', data.id)
             .eq('property_id', context.id)
           if (updateError) throw updateError
@@ -962,6 +1392,7 @@ export function createSupabaseRepository(
               utility,
               previous,
               current,
+              is_reset: isReset,
               recorded_at: recordedAt,
             })
           if (insertError) throw insertError
@@ -969,7 +1400,13 @@ export function createSupabaseRepository(
       }
 
       for (const room of entry.rooms) {
-        await upsertRow('electricity', room.roomId, room.previous, room.current)
+        await upsertRow(
+          'electricity',
+          room.roomId,
+          room.previous,
+          room.current,
+          room.isReset ?? false,
+        )
       }
       await upsertRow('water', null, entry.water.previous, entry.water.current)
 
@@ -994,7 +1431,6 @@ export function createSupabaseRepository(
         .lt('month', month)
       if (error) throw error
 
-      // Ascending, so the latest earlier month wins per room meter.
       const rows = (
         (data ?? []) as Pick<
           MeterRow,
@@ -1125,16 +1561,13 @@ export function createSupabaseRepository(
       if (!meterEntry) throw new Error('NO_METER_ENTRY')
 
       const context = await propertyContext()
-      const [property, rooms, tenants, adjustments, loans] = await Promise.all([
+      const [property, rooms, tenants, adjustments] = await Promise.all([
         this.getProperty(),
         fetchRooms(),
         this.listTenants(),
         this.listAdjustments(month),
-        this.listLoans(),
       ])
 
-      // Every tenancy (active + archived) — the engine picks the month's
-      // tenant, so a moved-out tenant's final month is billed.
       const tenancies: Tenancy[] = toTenancies(tenants)
 
       const adjustmentsByRoom = new Map<
@@ -1151,21 +1584,6 @@ export function createSupabaseRepository(
         adjustmentsByRoom.set(adjustment.roomId, list)
       }
 
-      const loanInstallmentByRoom = new Map<string, number>()
-      const monthTenants = monthTenantByRoom(tenancies, month)
-      for (const loan of loans) {
-        if (loan.status !== 'active' || !loan.addToBill) continue
-        if (loan.paidInstallments >= loan.installmentCount) continue
-        const tenant = tenants.find((item) => item.id === loan.tenantId)
-        if (!tenant?.roomId) continue
-        // The installment is the LOAN TENANT's debt: it may only ride on that
-        // tenant's own paper for this month. Without this guard an archived
-        // tenant's installment would land on the next tenant's bill once the
-        // room is re-let.
-        if (monthTenants.get(tenant.roomId)?.id !== tenant.id) continue
-        loanInstallmentByRoom.set(tenant.roomId, loan.installmentAmount)
-      }
-
       const prevDueByRoom = await this.getPrevDueByRoom(month)
       const existingRefs = await allPaperRefs()
 
@@ -1177,7 +1595,6 @@ export function createSupabaseRepository(
         meterEntry,
         adjustmentsByRoom,
         prevDueByRoom,
-        loanInstallmentByRoom,
         existingRefs,
       })
 
@@ -1200,10 +1617,17 @@ export function createSupabaseRepository(
         if (error && (error as { code?: string }).code !== '23505') throw error
       }
 
-      // calculatePapers shifts readings: previous ← current for the whole month.
       await shiftMonthReadings(month)
-
       return this.listBills(month)
+    },
+
+    async unlockMonthBills(month: MonthKey): Promise<void> {
+      const context = await propertyContext()
+      const { error } = await client.rpc('rpc_unlock_month_bills', {
+        p_property_id: context.id,
+        p_month: month,
+      })
+      if (error) throw mapRpcError(error)
     },
 
     async adjustBill(
@@ -1238,8 +1662,6 @@ export function createSupabaseRepository(
       if (adjustmentError) throw adjustmentError
 
       const bill = mapBill(row as BillRow)
-      // 'prev_due' seeds opening (pre-history) debt — an OPENING line, so the
-      // ledger carry keeps it instead of subtracting it as a transfer.
       const lines: BillLine[] = [
         ...bill.lines,
         kind === 'prev_due'
@@ -1253,8 +1675,6 @@ export function createSupabaseRepository(
               kind: 'adjustment',
               label: BILL_LABELS.adjustment,
               amount: adjustment.amount,
-              // A units adjustment carries its unit count into the detail, so
-              // the slip prints the unit figure the bill was priced at.
               detail: adjustmentDetail(
                 adjustment.label,
                 adjustment.amount,
@@ -1293,14 +1713,15 @@ export function createSupabaseRepository(
       if (billIds.length > 0) {
         const { data: ledgerRows, error: ledgerError } = await client
           .from('ledger_entries')
-          .select('bill_id, amount')
+          .select('bill_id, amount, voided_at')
           .in('bill_id', billIds)
           .eq('property_id', context.id)
         if (ledgerError) throw ledgerError
         for (const entry of (ledgerRows ?? []) as Pick<
           LedgerRow,
-          'bill_id' | 'amount'
+          'bill_id' | 'amount' | 'voided_at'
         >[]) {
+          if (entry.voided_at) continue
           paidByBill.set(
             entry.bill_id,
             (paidByBill.get(entry.bill_id) ?? 0) + num(entry.amount),
@@ -1345,6 +1766,7 @@ export function createSupabaseRepository(
       if (error) throw error
       return (data ?? [])
         .map((row) => mapLedger(row as LedgerRow))
+        .filter((entry) => !entry.voidedAt)
         .sort(
           (a, b) =>
             a.paidAt.localeCompare(b.paidAt) || a.id.localeCompare(b.id),
@@ -1353,82 +1775,26 @@ export function createSupabaseRepository(
 
     async recordPayment(input: PaymentInput): Promise<LedgerEntry> {
       const context = await propertyContext()
-      const { data: row, error } = await client
-        .from('bills')
-        .select('*')
-        .eq('id', input.billId)
-        .eq('property_id', context.id)
-        .maybeSingle()
-      if (error) throw error
-      if (!row) throw new Error('BILL_NOT_FOUND')
-      const bill = mapBill(row as BillRow)
+      const { data, error } = await client.rpc('rpc_record_payment', {
+        p_property_id: context.id,
+        p_bill_id: input.billId,
+        p_amount: input.amount,
+        p_paid_at: input.paidAt,
+        p_method: input.method ?? null,
+        p_note: input.note ?? null,
+      })
+      if (error) throw mapRpcError(error)
+      return mapLedger(data as LedgerRow)
+    },
 
-      const { data: inserted, error: insertError } = await client
-        .from('ledger_entries')
-        .insert({
-          property_id: context.id,
-          owner_id: context.ownerId,
-          bill_id: bill.id,
-          tenant_id: bill.tenantId,
-          month: bill.month,
-          amount: input.amount,
-          paid_at: input.paidAt,
-          method: input.method ?? null,
-          note: input.note ?? null,
-        })
-        .select()
-        .single()
-      if (insertError) throw insertError
-
-      // paid_amount is Σ ledger for the bill (never an incremental guess).
-      const { data: ledgerRows, error: sumError } = await client
-        .from('ledger_entries')
-        .select('amount')
-        .eq('bill_id', bill.id)
-        .eq('property_id', context.id)
-      if (sumError) throw sumError
-      const paid = (ledgerRows ?? []).reduce(
-        (sum, entry) => sum + num((entry as Pick<LedgerRow, 'amount'>).amount),
-        0,
-      )
-      const { error: updateError } = await client
-        .from('bills')
-        .update({ paid_amount: paid, status: billStatus(paid, bill.total) })
-        .eq('id', bill.id)
-        .eq('property_id', context.id)
-      if (updateError) throw updateError
-
-      // A loan folded into this bill advances the paying tenant's active loan.
-      if (bill.lines.some((line) => line.kind === 'loan')) {
-        const { data: loanRow, error: loanError } = await client
-          .from('loans')
-          .select('*')
-          .eq('tenant_id', bill.tenantId)
-          .eq('property_id', context.id)
-          .eq('status', 'active')
-          .eq('add_to_bill', true)
-          .limit(1)
-          .maybeSingle()
-        if (loanError) throw loanError
-        if (loanRow) {
-          const loan = mapLoan(loanRow as LoanRow)
-          const next = Math.min(
-            loan.paidInstallments + 1,
-            loan.installmentCount,
-          )
-          const { error: loanUpdateError } = await client
-            .from('loans')
-            .update({
-              paid_installments: next,
-              status: next >= loan.installmentCount ? 'completed' : 'active',
-            })
-            .eq('id', loan.id)
-            .eq('property_id', context.id)
-          if (loanUpdateError) throw loanUpdateError
-        }
-      }
-
-      return mapLedger(inserted as LedgerRow)
+    async voidPayment(ledgerId: string, reason: string): Promise<void> {
+      const context = await propertyContext()
+      const { error } = await client.rpc('rpc_void_payment', {
+        p_property_id: context.id,
+        p_ledger_id: ledgerId,
+        p_reason: reason,
+      })
+      if (error) throw mapRpcError(error)
     },
 
     // ---- adjustments history ----
@@ -1448,126 +1814,6 @@ export function createSupabaseRepository(
           (a, b) =>
             a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
         )
-    },
-
-    // ---- loans ----
-    async listLoans(): Promise<Loan[]> {
-      const context = await maybePropertyContext()
-      if (!context) return []
-      const { data, error } = await client
-        .from('loans')
-        .select('*')
-        .eq('property_id', context.id)
-        .order('created_at', { ascending: true })
-      if (error) throw error
-      return (data ?? []).map((row) => mapLoan(row as LoanRow))
-    },
-
-    async getLoan(id: LoanId): Promise<Loan | null> {
-      const context = await propertyContext()
-      const { data, error } = await client
-        .from('loans')
-        .select('*')
-        .eq('id', id)
-        .eq('property_id', context.id)
-        .maybeSingle()
-      if (error) throw error
-      return data ? mapLoan(data as LoanRow) : null
-    },
-
-    async addLoan(input: AddLoanInput): Promise<Loan> {
-      const context = await propertyContext()
-      const tenant = await this.getTenant(input.tenantId)
-      if (!tenant) throw new Error('TENANT_NOT_FOUND')
-      const { data, error } = await client
-        .from('loans')
-        .insert({
-          property_id: context.id,
-          owner_id: context.ownerId,
-          tenant_id: input.tenantId,
-          total_amount: input.totalAmount,
-          installment_count: input.installmentCount,
-          installment_amount: input.installmentAmount,
-          paid_installments: 0,
-          add_to_bill: input.addToBill,
-          status: 'active',
-          note: input.note ?? null,
-        })
-        .select()
-        .single()
-      if (error) throw error
-      const loan = mapLoan(data as LoanRow)
-      // ক্যাশ বেরিয়ে গেল — অটো ব্যয় এন্ট্রি (note-এ loan-id ট্যাগ → ডুবল নয়)।
-      // The note tag IS the row's identity: a retried write must not post a
-      // second ৳5,000. A failed insert is thrown, never swallowed.
-      const loanTag = `loan-auto:${loan.id}`
-      if (!(await financeEntryExists(loanTag))) {
-        const { error: autoError } = await client
-          .from('finance_entries')
-          .insert({
-            property_id: context.id,
-            owner_id: context.ownerId,
-            kind: 'expense',
-            category: 'লোন',
-            amount: input.totalAmount,
-            date: new Date().toISOString().slice(0, 10),
-            note: loanTag,
-          })
-        if (autoError) throw autoError
-      }
-      return loan
-    },
-
-    async cancelLoan(id: LoanId): Promise<Loan> {
-      const context = await propertyContext()
-      const { data, error } = await client
-        .from('loans')
-        .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('property_id', context.id)
-        .select()
-        .maybeSingle()
-      if (error) throw error
-      if (!data) throw new Error('LOAN_NOT_FOUND')
-      return mapLoan(data as LoanRow)
-    },
-
-    async payLoanInstallment(id: LoanId): Promise<Loan> {
-      const loan = await this.getLoan(id)
-      if (!loan) throw new Error('LOAN_NOT_FOUND')
-      if (loan.status === 'cancelled') throw new Error('LOAN_CANCELLED')
-      const next = Math.min(loan.paidInstallments + 1, loan.installmentCount)
-      const context = await propertyContext()
-      // ম্যানুয়াল কিস্তি = ক্যাশ ফেরত — অটো আয় এন্ট্রি (bill-পথে ledger-ই আছে, ডুবল নয়)।
-      // The tag carries the loan id AND the installment number, so a retried
-      // write posts one income row, not two. A failed insert is thrown.
-      const tag = `loan-installment-auto:${loan.id}:${next}`
-      if (!(await financeEntryExists(tag))) {
-        const { error: autoError } = await client
-          .from('finance_entries')
-          .insert({
-            property_id: context.id,
-            owner_id: context.ownerId,
-            kind: 'income',
-            category: 'লোন কিস্তি',
-            amount: loan.installmentAmount,
-            date: new Date().toISOString().slice(0, 10),
-            note: tag,
-          })
-        if (autoError) throw autoError
-      }
-      const { data, error } = await client
-        .from('loans')
-        .update({
-          paid_installments: next,
-          status: next >= loan.installmentCount ? 'completed' : 'active',
-        })
-        .eq('id', id)
-        .eq('property_id', context.id)
-        .select()
-        .single()
-      if (error) throw error
-      return mapLoan(data as LoanRow)
     },
 
     // ---- finance ----
@@ -1626,12 +1872,6 @@ export function createSupabaseRepository(
             .select('*')
             .eq('property_id', context.id)
             .eq('month', month),
-          // The ledger is NOT pre-filtered by the BILL month: a collection
-          // made in a later month than the bill it pays belongs to the month
-          // the cash changed hands (paidAt), and the engine's paidAt filter is
-          // the only one. Pre-filtering by `month` here made a cross-month
-          // collection invisible in BOTH months — the in-memory repository
-          // passes the whole ledger and counts it in the paidAt month.
           client
             .from('ledger_entries')
             .select('*')
@@ -1685,7 +1925,6 @@ export function createSupabaseRepository(
           wasteFee: sumKind('waste'),
           adjustments: sumKind('adjustment'),
           prevDue: sumKind('prev_due'),
-          loan: sumKind('loan'),
           total: bill.total,
           paid: bill.paidAmount,
           status: bill.status,
@@ -1696,54 +1935,178 @@ export function createSupabaseRepository(
 
     async getCashflow(months: MonthKey[]): Promise<CashflowRow[]> {
       const context = await propertyContext()
-      const rows: CashflowRow[] = []
-      for (const month of months) {
-        const [billsResult, ledgerResult, financeResult] = await Promise.all([
-          client
-            .from('bills')
-            .select('*')
-            .eq('property_id', context.id)
-            .eq('month', month),
-          client
-            .from('ledger_entries')
-            .select('*')
-            .eq('property_id', context.id),
-          client
-            .from('finance_entries')
-            .select('*')
-            .eq('property_id', context.id),
-        ])
-        if (billsResult.error) throw billsResult.error
-        if (ledgerResult.error) throw ledgerResult.error
-        if (financeResult.error) throw financeResult.error
+      const [billsResult, ledgerResult, financeResult] = await Promise.all([
+        client
+          .from('bills')
+          .select('*')
+          .eq('property_id', context.id)
+          .in('month', months),
+        client
+          .from('ledger_entries')
+          .select('*')
+          .eq('property_id', context.id),
+        client
+          .from('finance_entries')
+          .select('*')
+          .eq('property_id', context.id),
+      ])
+      if (billsResult.error) throw billsResult.error
+      if (ledgerResult.error) throw ledgerResult.error
+      if (financeResult.error) throw financeResult.error
 
-        const billed = cycleTotal(
-          (billsResult.data ?? []).map((row) => mapBill(row as BillRow)),
-        )
-        const collected = ((ledgerResult.data ?? []) as LedgerRow[])
-          .filter((row) => row.paid_at.slice(0, 7) === month)
-          .reduce((sum, row) => sum + num(row.amount), 0)
-        const expenses = ((financeResult.data ?? []) as FinanceRow[])
-          .filter(
-            (row) => row.kind === 'expense' && row.date.slice(0, 7) === month,
-          )
-          .reduce((sum, row) => sum + num(row.amount), 0)
-        const financeIncome = ((financeResult.data ?? []) as FinanceRow[])
-          .filter(
-            (row) => row.kind === 'income' && row.date.slice(0, 7) === month,
-          )
-          .reduce((sum, row) => sum + num(row.amount), 0)
-        const income = collected + financeIncome
-        rows.push({
-          month,
-          billed,
-          collected,
-          income,
-          expenses,
-          net: income - expenses,
-        })
+      return cashflowSummary({
+        bills: (billsResult.data ?? []).map((row) => mapBill(row as BillRow)),
+        ledger: (ledgerResult.data ?? []).map((row) =>
+          mapLedger(row as LedgerRow),
+        ),
+        finance: (financeResult.data ?? []).map((row) =>
+          mapFinance(row as FinanceRow),
+        ),
+        months,
+      })
+    },
+
+    // ---- audit & profile ----
+    async listAuditLogs(limit = 50): Promise<AuditLogEntry[]> {
+      const context = await propertyContext()
+      const { data, error } = await client
+        .from('audit_logs')
+        .select('*')
+        .eq('property_id', context.id)
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      if (error) throw error
+      return (data ?? []).map((row) => mapAuditLog(row as AuditLogRow))
+    },
+
+    async getProfileLanguage(): Promise<'bn' | 'en'> {
+      const userId = await authUserId()
+      const { data, error } = await client
+        .from('profiles')
+        .select('language')
+        .eq('id', userId)
+        .maybeSingle()
+      if (error) throw error
+      return (data as { language?: string } | null)?.language === 'en'
+        ? 'en'
+        : 'bn'
+    },
+
+    async updateProfileLanguage(lang: 'bn' | 'en'): Promise<void> {
+      const userId = await authUserId()
+      const { error } = await client
+        .from('profiles')
+        .update({ language: lang, updated_at: new Date().toISOString() })
+        .eq('id', userId)
+      if (error) throw error
+    },
+
+    // ---- super-admin (/admin) ----
+    async isPlatformAdmin(): Promise<boolean> {
+      const userId = await authUserId().catch(() => null)
+      if (!userId) return false
+      const { data, error } = await client
+        .from('platform_admins')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle()
+      if (error) return false
+      return Boolean(data)
+    },
+
+    async adminListAllProperties(): Promise<
+      (Property & { ownerEmail?: string; roomCount?: number })[]
+    > {
+      const [propsRes, profilesRes, roomsRes] = await Promise.all([
+        client
+          .from('properties')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        client.from('profiles').select('id, email'),
+        client.from('rooms').select('property_id'),
+      ])
+      if (propsRes.error) throw propsRes.error
+      if (profilesRes.error) throw profilesRes.error
+      if (roomsRes.error) throw roomsRes.error
+
+      const emailByOwner = new Map<string, string>()
+      for (const p of (profilesRes.data ?? []) as Pick<
+        ProfileRow,
+        'id' | 'email'
+      >[]) {
+        if (p.email) emailByOwner.set(p.id, p.email)
       }
-      return rows
+      const roomCountByProp = new Map<string, number>()
+      for (const r of (roomsRes.data ?? []) as Pick<RoomRow, 'property_id'>[]) {
+        roomCountByProp.set(
+          r.property_id,
+          (roomCountByProp.get(r.property_id) ?? 0) + 1,
+        )
+      }
+
+      return ((propsRes.data ?? []) as PropertyRow[]).map((row) => {
+        const mapped = mapProperty(row)
+        const ownerEmail = emailByOwner.get(row.owner_id)
+        const roomCount = roomCountByProp.get(row.id) ?? 0
+        return {
+          ...mapped,
+          ...(ownerEmail ? { ownerEmail } : {}),
+          roomCount,
+        }
+      })
+    },
+
+    async adminReviewProperty(
+      input: AdminReviewPropertyInput,
+    ): Promise<Property> {
+      const { data, error } = await client.rpc('rpc_admin_review_property', {
+        p_property_id: input.propertyId,
+        p_approval_status: input.approvalStatus,
+        p_plan_name: input.planName,
+        p_room_limit: input.roomLimit,
+        p_subscription_status: input.subscriptionStatus,
+        p_subscription_ends_at: input.subscriptionEndsAt ?? null,
+        p_rejection_reason: input.rejectionReason ?? null,
+      })
+      if (error) throw mapRpcError(error)
+      return mapProperty(data as PropertyRow)
+    },
+
+    async adminListUsers(): Promise<AdminUserSummary[]> {
+      const [profilesRes, propsRes] = await Promise.all([
+        client
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        client.from('properties').select('owner_id'),
+      ])
+      if (profilesRes.error) throw profilesRes.error
+      if (propsRes.error) throw propsRes.error
+
+      const propCount = new Map<string, number>()
+      for (const p of (propsRes.data ?? []) as { owner_id: string }[]) {
+        propCount.set(p.owner_id, (propCount.get(p.owner_id) ?? 0) + 1)
+      }
+
+      return ((profilesRes.data ?? []) as ProfileRow[]).map((row) => ({
+        id: row.id,
+        email: row.email ?? '',
+        ownerName: row.owner_name,
+        phone: row.phone,
+        language: row.language === 'en' ? 'en' : 'bn',
+        propertyCount: propCount.get(row.id) ?? 0,
+        createdAt: row.created_at,
+      }))
+    },
+
+    async adminListAuditLogs(limit = 100): Promise<AuditLogEntry[]> {
+      const { data, error } = await client
+        .from('audit_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      if (error) throw error
+      return (data ?? []).map((row) => mapAuditLog(row as AuditLogRow))
     },
 
     // ---- demo ----
