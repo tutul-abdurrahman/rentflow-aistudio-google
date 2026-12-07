@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import { useI18n } from '../lib/i18n';
@@ -81,6 +81,12 @@ function EyeIcon({ off }: { off: boolean }) {
 
 export default function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirect =
+    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+      ? redirectParam
+      : '/';
   const { lang, setLang, t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,7 +116,7 @@ export default function Login() {
       return;
     }
 
-    navigate('/', { replace: true });
+    navigate(safeRedirect, { replace: true });
   }
 
   return (
@@ -184,7 +190,11 @@ export default function Login() {
           </div>
 
           <Link
-            to="/signup"
+            to={
+              redirectParam
+                ? `/signup?redirect=${encodeURIComponent(redirectParam)}`
+                : '/signup'
+            }
             className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
           >
             {t('নতুন অ্যাকাউন্ট খুলুন', 'Create a new account')}

@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import { useI18n, type I18n } from '../lib/i18n';
@@ -159,6 +159,12 @@ const OTP_BOX_CLASS =
 
 export default function Signup() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirect =
+    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+      ? redirectParam
+      : null;
   const { t, fmt } = useI18n();
   const otpLabelList = otpLabels(t);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -216,6 +222,10 @@ export default function Signup() {
     }
     if (data.session) {
       // Email confirmation is disabled for this project — already signed in.
+      if (safeRedirect) {
+        navigate(safeRedirect, { replace: true });
+        return;
+      }
       setStep(3);
       return;
     }
@@ -268,6 +278,10 @@ export default function Signup() {
     setSubmitting(false);
     if (error) {
       setOtpError(t('ওটিপি মিলছে না। আবার চেষ্টা করুন।', 'The OTP does not match. Try again.'));
+      return;
+    }
+    if (safeRedirect) {
+      navigate(safeRedirect, { replace: true });
       return;
     }
     setStep(3);
@@ -517,14 +531,21 @@ export default function Signup() {
                 <Button
                   fullWidth
                   className="mt-6"
-                  onClick={() => navigate('/onboarding')}
+                  onClick={() => navigate(safeRedirect ?? '/onboarding')}
                 >
-                  {t('অনবোর্ডিং শুরু করুন', 'Start onboarding')} <ArrowRightIcon />
+                  {safeRedirect
+                    ? t('এগিয়ে যান', 'Continue')
+                    : t('অনবোর্ডিং শুরু করুন', 'Start onboarding')}{' '}
+                  <ArrowRightIcon />
                 </Button>
                 <p className="mt-4 text-sm text-ink-muted">
                   {t('আগেই অ্যাকাউন্ট আছে?', 'Already have an account?')}{' '}
                   <Link
-                    to="/login"
+                    to={
+                      redirectParam
+                        ? `/login?redirect=${encodeURIComponent(redirectParam)}`
+                        : '/login'
+                    }
                     className="font-semibold text-primary transition-colors hover:text-primary-hover"
                   >
                     {t('লগ ইন', 'Log in')}
@@ -537,7 +558,11 @@ export default function Signup() {
 
         <p className="mt-6 text-center">
           <Link
-            to="/login"
+            to={
+              redirectParam
+                ? `/login?redirect=${encodeURIComponent(redirectParam)}`
+                : '/login'
+            }
             className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
           >
             <svg

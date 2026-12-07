@@ -26,8 +26,8 @@ function BareLayout() {
 }
 
 /**
- * Bare routes that require a session (print / reprint / ready / payment success)
- * — no nav chrome, but still behind AuthGuard.
+ * Bare routes that require a session (print / reprint / ready / payment success /
+ * pending-approval / admin / properties/new) — no nav chrome, but still behind AuthGuard.
  */
 function GuardedBareLayout() {
   return (
@@ -39,13 +39,14 @@ function GuardedBareLayout() {
   );
 }
 
-/** Bare routes reachable before sign-in (auth + onboarding only). */
+/** Bare routes reachable before sign-in (auth + onboarding + invite landing). */
 const PUBLIC_BARE_PATHS = new Set([
   '/login',
   '/signup',
   '/forgot-password',
   '/onboarding',
   '/onboarding/success',
+  '/invite/:token',
 ]);
 
 const appRoutes = routes.filter((route) => route.shell === 'app');
@@ -92,4 +93,3 @@ export default function App() {
     </I18nProvider>
   );
 }
-

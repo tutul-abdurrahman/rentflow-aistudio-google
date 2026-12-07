@@ -1,28 +1,25 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { useI18n, type I18n } from '../lib/i18n';
+import type { Property, PropertyRole } from '../lib/types';
 
-/**
- * RentFlow desktop sidebar — port of design-output/components/sidebar.html.
- * lg+ only, fixed 264px. Active row = saffron tint pill. Bottom chip shows the
- * current property: pass real values from the repository and set `loading`
- * while they arrive — the chip then renders neutral skeleton bars, so no
- * placeholder name can ever flash.
- *
- * Labels are translated at render time — both languages live at the call site.
- * For every destination that also exists in the mobile bottom nav the English
- * is word-for-word identical (Home · Bills · Tenants · Ledger · Settings) —
- * see BottomNav.tsx.
- */
+export type PropertyWithRole = Property & { role: PropertyRole };
+
 export interface SidebarProps {
   ownerName?: string;
   propertyName?: string;
   /** true while the property is still loading (skeleton bars, no names) */
   loading?: boolean;
+  properties?: PropertyWithRole[];
+  activeProperty?: PropertyWithRole | null;
+  role?: PropertyRole | null;
+  isAdmin?: boolean;
+  onSwitchProperty?: (id: string) => void;
 }
 
 interface NavItem {
+  key: string;
   /** the label in the active language — both strings live at the call site */
   label: (t: I18n['t']) => string;
   to: string;
@@ -50,6 +47,7 @@ function StrokeIcon({ size = 20, children }: { size?: number; children: ReactNod
 
 const ITEMS: NavItem[] = [
   {
+    key: 'home',
     label: (t) => t('ড্যাশবোর্ড', 'Home'),
     to: '/',
     isActive: (p) => p === '/',
@@ -63,9 +61,10 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
+    key: 'bills',
     label: (t) => t('বিল ও মিটার', 'Bills'),
     to: '/bills/meters',
-    isActive: (p) => p.startsWith('/bills'),
+    isActive: (p) => p.startsWith('/bills') || p.startsWith('/collection'),
     icon: (
       <StrokeIcon>
         <path d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22V2z" />
@@ -74,6 +73,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
+    key: 'tenants',
     label: (t) => t('রেন্টি', 'Tenants'),
     to: '/tenants',
     isActive: (p) => p.startsWith('/tenants'),
@@ -87,6 +87,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
+    key: 'ledger',
     label: (t) => t('খাতা', 'Ledger'),
     to: '/summary',
     isActive: (p) => p.startsWith('/summary'),
@@ -100,6 +101,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
+    key: 'finance',
     label: (t) => t('ফিনান্স', 'Finance'),
     to: '/finance',
     isActive: (p) => p.startsWith('/finance'),
@@ -112,6 +114,7 @@ const ITEMS: NavItem[] = [
     ),
   },
   {
+    key: 'settings',
     label: (t) => t('আরও', 'Settings'),
     to: '/more',
     isActive: (p) => p === '/more' || p.startsWith('/settings') || p === '/profile',
@@ -124,9 +127,45 @@ const ITEMS: NavItem[] = [
   },
 ];
 
-export default function Sidebar({ ownerName, propertyName, loading = false }: SidebarProps) {
+function roleLabel(role: PropertyRole | null | undefined, t: I18n['t']): string {
+  if (role === 'manager') return t('ম্যানেজার', 'Manager');
+  if (role === 'caretaker') return t('কেয়ারটেকার', 'Caretaker');
+  return t('মালিক', 'Owner');
+}
+
+function statusDotClass(prop: Property): string {
+  if (
+    prop.approvalStatus === 'approved' &&
+    prop.subscriptionStatus !== 'expired' &&
+    prop.subscriptionStatus !== 'suspended'
+  ) {
+    return 'bg-success';
+  }
+  if (prop.approvalStatus === 'pending') return 'bg-warning';
+  return 'bg-danger';
+}
+
+export default function Sidebar({
+  ownerName,
+  propertyName,
+  loading = false,
+  properties = [],
+  activeProperty,
+  role,
+  isAdmin = false,
+  onSwitchProperty,
+}: SidebarProps) {
   const { pathname } = useLocation();
   const { t } = useI18n();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const visibleItems = ITEMS.filter((item) => {
+    if (role === 'caretaker' && item.key === 'finance') return false;
+    return true;
+  });
+
+  const currentName = activeProperty?.name || propertyName || '—';
+  const currentRole = activeProperty?.role ?? role;
 
   return (
     <aside
@@ -148,8 +187,95 @@ export default function Sidebar({ ownerName, propertyName, loading = false }: Si
         </div>
       </div>
 
+      {/* Property Switcher */}
+      <div className="border-b border-border px-3 py-3">
+        {loading ? (
+          <div className="skeleton h-12 w-full rounded-md" aria-hidden="true" />
+        ) : (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((v) => !v)}
+              aria-expanded={switcherOpen}
+              className="flex w-full items-center justify-between gap-2 rounded-md border border-border bg-surface-soft px-3 py-2 text-left transition-colors hover:border-border-strong"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-ink">
+                  {currentName}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
+                  {roleLabel(currentRole, t)}
+                </p>
+              </div>
+              <svg
+                className={cn(
+                  'shrink-0 text-ink-faint transition-transform',
+                  switcherOpen && 'rotate-180',
+                )}
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            {switcherOpen ? (
+              <div className="mt-1.5 rounded-md border border-border bg-surface-raised p-1.5 shadow-pop">
+                <div className="max-h-48 space-y-0.5 overflow-y-auto">
+                  {properties.map((prop) => {
+                    const selected = activeProperty?.id === prop.id;
+                    return (
+                      <button
+                        key={prop.id}
+                        type="button"
+                        onClick={() => {
+                          setSwitcherOpen(false);
+                          if (!selected) onSwitchProperty?.(prop.id);
+                        }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs transition-colors',
+                          selected
+                            ? 'bg-primary-tint font-semibold text-primary'
+                            : 'text-ink hover:bg-surface-soft',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'h-2 w-2 shrink-0 rounded-full',
+                            statusDotClass(prop),
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{prop.name}</span>
+                        <span className="shrink-0 text-[10px] text-ink-faint">
+                          {roleLabel(prop.role, t)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <Link
+                  to="/properties/new"
+                  onClick={() => setSwitcherOpen(false)}
+                  className="mt-1 flex items-center gap-1.5 border-t border-border px-2.5 pt-2 pb-1 text-xs font-semibold text-primary hover:text-primary-hover"
+                >
+                  <span>{t('+ নতুন প্রপার্টি', '+ Add property')}</span>
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-        {ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const active = item.isActive(pathname);
           return (
             <Link
@@ -168,6 +294,18 @@ export default function Sidebar({ ownerName, propertyName, loading = false }: Si
             </Link>
           );
         })}
+
+        {isAdmin ? (
+          <Link
+            to="/admin"
+            className="mt-3 flex items-center gap-3 rounded-md border border-primary/30 bg-primary-tint/50 px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-tint"
+          >
+            <StrokeIcon>
+              <path d="M12 2 3 7v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V7l-9-5z" />
+            </StrokeIcon>
+            <span>{t('সুপার অ্যাডমিন', 'Super Admin')}</span>
+          </Link>
+        ) : null}
       </nav>
 
       <div className="border-t border-border px-5 py-4">
@@ -186,7 +324,7 @@ export default function Sidebar({ ownerName, propertyName, loading = false }: Si
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink">{ownerName || '—'}</p>
-              <p className="truncate text-xs text-ink-faint">{propertyName || '—'}</p>
+              <p className="truncate text-xs text-ink-faint">{currentName}</p>
             </div>
           </div>
         )}
