@@ -8,11 +8,10 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
-import { isOn } from '../lib/features';
 import { useI18n } from '../lib/i18n';
 import { adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
-import type { Bill, BillLine, Loan, Property, Room, Tenant } from '../lib/types';
+import type { Bill, BillLine, Property, Room, Tenant } from '../lib/types';
 
 /**
  * 17 — বিল প্রিভিউ. Monthly cycle step 2: review the papers listBills() built,
@@ -30,9 +29,7 @@ interface BillView {
   adjustments: number;
   adjustmentLines: BillLine[];
   prevDue: number;
-  loan: number;
   utilityUnits: number;
-  loanRecord?: Loan;
 }
 
 const sumKind = (bill: Bill, kind: BillLine['kind']): number =>
@@ -120,7 +117,6 @@ export default function BillPreview() {
   const [property, setProperty] = useState<Property | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [loans, setLoans] = useState<Loan[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -130,11 +126,10 @@ export default function BillPreview() {
     setLoading(true);
     (async () => {
       const resolvedMonth = await resolveScreenMonth(repo, searchParams.get('month'));
-      const [prop, roomList, tenantList, loanList, billList] = await Promise.all([
+      const [prop, roomList, tenantList, billList] = await Promise.all([
         repo.getProperty(),
         repo.listRooms(),
         repo.listTenants(),
-        repo.listLoans(),
         repo.listBills(resolvedMonth),
       ]);
       if (!alive) return;
@@ -142,7 +137,6 @@ export default function BillPreview() {
       setProperty(prop);
       setRooms(roomList);
       setTenants(tenantList);
-      setLoans(loanList);
       setBills(billList);
       setLoading(false);
     })().catch(() => {
@@ -169,7 +163,6 @@ export default function BillPreview() {
   const views = useMemo<BillView[]>(
     () =>
       bills.map((bill) => {
-        const loan = loans.find((item) => item.tenantId === bill.tenantId && item.status === 'active');
         const utilities = bill.utilitiesTotal;
         const electricity = bill.lines.find((line) => line.kind === 'electricity');
         const water = bill.lines.find((line) => line.kind === 'water');
@@ -183,12 +176,10 @@ export default function BillPreview() {
           adjustments: sumKind(bill, 'adjustment'),
           adjustmentLines: bill.lines.filter((line) => line.kind === 'adjustment'),
           prevDue: sumKind(bill, 'prev_due'),
-          loan: sumKind(bill, 'loan'),
           utilityUnits: lineUnits(electricity) + lineUnits(water),
-          loanRecord: loan,
         };
       }),
-    [bills, loans, roomNumber, tenantName],
+    [bills, roomNumber, tenantName],
   );
 
   const selected = views.find((view) => view.bill.id === selectedId) ?? null;
@@ -430,8 +421,6 @@ export default function BillPreview() {
                       t('বিদ্যুৎ ও পানি', 'Electricity and water'),
                       t('ওয়েস্ট', 'Waste'),
                       t('আগের বাকি', 'Previous due'),
-                      // The loan installment is only a column while loans are on.
-                      ...(isOn('loans') ? [t('লোন', 'Loan')] : []),
                     ].map((head) => (
                       <th
                         key={head}
@@ -480,28 +469,6 @@ export default function BillPreview() {
                       >
                         {fmt.taka(view.prevDue)}
                       </td>
-                      {isOn('loans') ? (
-                        <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
-                          {view.loan > 0 ? (
-                            <>
-                              <span className="block font-semibold text-ink">{fmt.taka(view.loan)}</span>
-                              {view.loanRecord ? (
-                                <span className="block text-[10px] text-ink-faint">
-                                  {t(
-                                    `কিস্তি ${fmt.digits(view.loanRecord.paidInstallments)}/${fmt.digits(view.loanRecord.installmentCount)}`,
-                                    fmt.installment(
-                                      view.loanRecord.paidInstallments,
-                                      view.loanRecord.installmentCount,
-                                    ),
-                                  )}
-                                </span>
-                              ) : null}
-                            </>
-                          ) : (
-                            <span className="text-ink-faint">—</span>
-                          )}
-                        </td>
-                      ) : null}
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
                         <span className="block font-bold text-ink">{fmt.taka(view.bill.total)}</span>
                         {view.adjustments !== 0 ? (
@@ -618,17 +585,6 @@ export default function BillPreview() {
                   {fmt.taka(selected.prevDue)}
                 </span>
               </div>
-              {selected.loan > 0 ? (
-                <div>
-                  <div className="flex items-baseline justify-between text-sm">
-                    <span className="text-ink-muted">{t('লোন কিস্তি', 'Loan installment')}</span>
-                    <span className="font-semibold text-ink">{fmt.taka(selected.loan)}</span>
-                  </div>
-                  {selected.loanRecord?.note ? (
-                    <p className="mt-1 text-xs text-ink-faint">{selected.loanRecord.note}</p>
-                  ) : null}
-                </div>
-              ) : null}
               <div className="flex items-baseline justify-between border-t-2 border-border-strong pt-2.5 text-sm font-bold text-ink">
                 <span>{t('মোট', 'Total')}</span>
                 <span className="text-base">{fmt.taka(selected.bill.total)}</span>

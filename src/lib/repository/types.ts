@@ -10,7 +10,7 @@
  * - Print-then-collect: calculatePapers(month) → print (04/21) → recordPayment later.
  * - calculatePapers shifts readings (previous ← current) after building papers.
  * - adjustBill updates the ledger in place. NEVER regenerate bills as correction.
- * - recordPayment stores a ledger entry only. No payment receipt anywhere.
+ * - recordPayment stores a ledger entry only.
  * - Next month's prev_due comes from the ledger; absent when nothing is leftover.
  * - getActiveMonth is the DRAFT month screen 03 opens; every bill-side screen
  *   resolves its month as ?month= → getLatestBilledMonth() → getActiveMonth().
@@ -18,30 +18,51 @@
 
 import type {
   Adjustment,
+  AdminUserSummary,
+  AuditLogEntry,
   Bill,
   BillId,
   CashflowRow,
   DashboardSnapshot,
   FinanceEntry,
   HistoryEvent,
-  Loan,
-  LoanId,
   LedgerEntry,
   MeterEntry,
   MonthlyLedgerRow,
   MonthKey,
   Property,
+  PropertyApprovalStatus,
+  PropertyInvite,
+  PropertyMember,
+  PropertyPlanName,
+  PropertyRole,
   Room,
   RoomId,
+  SubscriptionStatus,
   Tenant,
   TenantId,
 } from '../types';
+
+export interface CreatePropertyInput {
+  name: string;
+  address?: string;
+  ownerName?: string;
+  ownerPhone?: string;
+  electricityRate?: number;
+  wasteFee?: number;
+  waterSplitRule?: Property['waterSplitRule'];
+  waterFixedFee?: number;
+  midMonthRule?: Property['midMonthRule'];
+}
 
 export interface AddTenantInput {
   name: string;
   phone: string;
   roomId: RoomId;
   moveInDate: string;
+  depositAmount?: number;
+  nidNumber?: string;
+  emergencyContact?: string;
   /** optional mid-month move-in day for day-wise rent; engine reads moveInDate */
 }
 
@@ -59,15 +80,6 @@ export interface PaymentInput {
   note?: string;
 }
 
-export interface AddLoanInput {
-  tenantId: TenantId;
-  totalAmount: number;
-  installmentCount: number;
-  installmentAmount: number;
-  addToBill: boolean;
-  note?: string;
-}
-
 export interface AddFinanceInput {
   kind: 'income' | 'expense';
   category: string;
@@ -76,23 +88,86 @@ export interface AddFinanceInput {
   note?: string;
 }
 
+export interface AdminReviewPropertyInput {
+  propertyId: string;
+  approvalStatus: PropertyApprovalStatus;
+  planName: PropertyPlanName;
+  roomLimit: number;
+  subscriptionStatus: SubscriptionStatus;
+  subscriptionEndsAt?: string | null;
+  rejectionReason?: string | null;
+}
+
 export interface RentFlowRepository {
+  // ---- multi-property context & lifecycle ----
+  listMyProperties(): Promise<(Property & { role: PropertyRole })[]>;
+  getActivePropertyId(): string | null;
+  setActivePropertyId(id: string | null): void;
+  createProperty(input: CreatePropertyInput): Promise<Property>;
+  resetContext(): void;
+
   // ---- property / settings (screen 31) ----
   getProperty(): Promise<Property>;
-  updateProperty(patch: Partial<Omit<Property, 'id' | 'createdAt'>>): Promise<Property>;
+  updateProperty(
+    patch: Partial<
+      Omit<
+        Property,
+        | 'id'
+        | 'createdAt'
+        | 'approvalStatus'
+        | 'rejectionReason'
+        | 'planName'
+        | 'roomLimit'
+        | 'subscriptionStatus'
+        | 'subscriptionEndsAt'
+      >
+    >,
+  ): Promise<Property>;
+
+  // ---- RBAC & team ----
+  getMyRole(): Promise<PropertyRole | null>;
+  listMembers(): Promise<PropertyMember[]>;
+  inviteMember(input: {
+    email: string;
+    role: 'manager' | 'caretaker';
+  }): Promise<PropertyInvite>;
+  listInvites(): Promise<PropertyInvite[]>;
+  revokeInvite(inviteId: string): Promise<void>;
+  acceptInvite(token: string): Promise<string>;
+  updateMemberRole(memberId: string, role: PropertyRole): Promise<void>;
+  toggleMemberStatus(
+    memberId: string,
+    status: 'active' | 'disabled',
+  ): Promise<void>;
 
   // ---- rooms (screens 07, 30) ----
   listRooms(): Promise<Room[]>;
   addRoom(input: { number: string; rent: number }): Promise<Room>;
-  updateRoom(id: RoomId, patch: Partial<Pick<Room, 'number' | 'rent' | 'status' | 'sortOrder'>>): Promise<Room>;
+  updateRoom(
+    id: RoomId,
+    patch: Partial<Pick<Room, 'number' | 'rent' | 'status' | 'sortOrder'>>,
+  ): Promise<Room>;
+  deleteRoom(roomId: RoomId): Promise<void>;
 
   // ---- tenants (screens 09–16) ----
   listTenants(status?: 'active' | 'archived'): Promise<Tenant[]>;
   getTenant(id: TenantId): Promise<Tenant | null>;
   addTenant(input: AddTenantInput): Promise<Tenant>;
-  updateTenant(id: TenantId, patch: Partial<Pick<Tenant, 'name' | 'phone'>>): Promise<Tenant>;
+  updateTenant(
+    id: TenantId,
+    patch: Partial<
+      Pick<
+        Tenant,
+        'name' | 'phone' | 'depositAmount' | 'nidNumber' | 'emergencyContact'
+      >
+    >,
+  ): Promise<Tenant>;
   /** screen 13 — room shift, tenant stays active */
-  shiftRoom(tenantId: TenantId, newRoomId: RoomId, effectiveDate: string): Promise<Tenant>;
+  shiftRoom(
+    tenantId: TenantId,
+    newRoomId: RoomId,
+    effectiveDate: string,
+  ): Promise<Tenant>;
   /**
    * screen 14 — move out; the room becomes vacant and the tenant is archived.
    * The archived tenant KEEPS the room: `moveOutDate` bounds the tenancy
@@ -105,6 +180,9 @@ export interface RentFlowRepository {
   deleteArchivedTenant(tenantId: TenantId): Promise<void>;
   /** screen 16 */
   getTenantHistory(tenantId: TenantId): Promise<HistoryEvent[]>;
+  getTenantTotalDue(
+    tenantId: TenantId,
+  ): Promise<{ totalDue: number; openBills: Bill[] }>;
 
   // ---- meters (screen 03) ----
   getMeterEntry(month: MonthKey): Promise<MeterEntry | null>;
@@ -113,52 +191,19 @@ export interface RentFlowRepository {
    * Latest known `current` per room electricity meter and for the building
    * water meter, taken from the saved meter entries of months STRICTLY EARLIER
    * than `month`. Missing rooms map to nothing (callers fall back to 0).
-   * Screen 03 uses this to open a month with the previous reading already
-   * filled in (auto-filled, still editable).
    */
-  getLastKnownReadings(month: MonthKey): Promise<{ rooms: Map<RoomId, number>; water: number }>;
+  getLastKnownReadings(
+    month: MonthKey,
+  ): Promise<{ rooms: Map<RoomId, number>; water: number }>;
 
   // ---- bills / monthly cycle (screens 17, 18, 04, 21) ----
   listBills(month: MonthKey): Promise<Bill[]>;
   getBill(id: BillId): Promise<Bill | null>;
-  /**
-   * The month the cycle is working on — the month screen 03 opens as a draft:
-   * 1. the EARLIEST month that has a saved meter entry but no bills (finish
-   *    what is in progress first),
-   * 2. else the month immediately after the latest month that has bills,
-   *    capped at the current calendar month (never a future month),
-   * 3. else the current calendar month.
-   */
   getActiveMonth(): Promise<MonthKey>;
-  /**
-   * Latest month that has stored papers, or null when no cycle exists yet.
-   * Bill-side screens (02, 04, 17–22, 33) default to this month — never to an
-   * empty draft month.
-   */
   getLatestBilledMonth(): Promise<MonthKey | null>;
-  /**
-   * Every month that has data (a meter entry or bills), ascending — the
-   * screen-03 cycle picker unions this with the trailing 12 calendar months.
-   */
   listDataMonths(): Promise<MonthKey[]>;
-  /**
-   * Build + persist all occupied rooms' papers for the month, then shift readings.
-   * Unique paperRef per paper. Safe to call once per month; re-calling an already
-   * calculated month returns the stored bills (never a silent regenerate).
-   */
   calculatePapers(month: MonthKey): Promise<Bill[]>;
-  /**
-   * screen 18 — add an adjustment and update the stored bill in place.
-   * `kind` 'prev_due' appends an OPENING 'আগের বাকি' line (pre-history debt
-   * seeded by the owner) instead of an 'adjustment' line; either way the bill is
-   * never regenerated and an Adjustment history row is recorded.
-   *
-   * `adjustment.units` is the unit count of a 'units' adjustment. When it is
-   * present, the bill line's `detail` carries it as well
-   * ('<type name> · <units> × <rate>') so the slip prints the unit figure the
-   * bill was priced at — a historical unit figure comes from the stored bill,
-   * never from today's rate (PRODUCTION.md §4.1).
-   */
+  unlockMonthBills(month: MonthKey): Promise<void>;
   adjustBill(
     month: MonthKey,
     roomId: RoomId,
@@ -170,20 +215,11 @@ export interface RentFlowRepository {
 
   // ---- ledger / collection (screens 19, 20, 22) ----
   listLedger(month?: MonthKey): Promise<LedgerEntry[]>;
-  /** records a ledger entry only — no receipt, no document */
   recordPayment(input: PaymentInput): Promise<LedgerEntry>;
+  voidPayment(ledgerId: string, reason: string): Promise<void>;
 
   // ---- adjustments history (screen 18 list) ----
   listAdjustments(month?: MonthKey): Promise<Adjustment[]>;
-
-  // ---- loans (screens 23–25) ----
-  listLoans(): Promise<Loan[]>;
-  getLoan(id: LoanId): Promise<Loan | null>;
-  addLoan(input: AddLoanInput): Promise<Loan>;
-  /** cancel → confirm on screen 25 → back to 23 */
-  cancelLoan(id: LoanId): Promise<Loan>;
-  /** record one installment paid (25) — folds into the monthly bill when addToBill */
-  payLoanInstallment(id: LoanId): Promise<Loan>;
 
   // ---- finance (screens 26–28) ----
   listFinance(month?: MonthKey): Promise<FinanceEntry[]>;
@@ -194,6 +230,20 @@ export interface RentFlowRepository {
   getDashboard(month: MonthKey): Promise<DashboardSnapshot>;
   getMonthlyLedger(month: MonthKey): Promise<MonthlyLedgerRow[]>;
   getCashflow(months: MonthKey[]): Promise<CashflowRow[]>;
+
+  // ---- audit & profile ----
+  listAuditLogs(limit?: number): Promise<AuditLogEntry[]>;
+  getProfileLanguage(): Promise<'bn' | 'en'>;
+  updateProfileLanguage(lang: 'bn' | 'en'): Promise<void>;
+
+  // ---- super-admin (/admin) ----
+  isPlatformAdmin(): Promise<boolean>;
+  adminListAllProperties(): Promise<
+    (Property & { ownerEmail?: string; roomCount?: number })[]
+  >;
+  adminReviewProperty(input: AdminReviewPropertyInput): Promise<Property>;
+  adminListUsers(): Promise<AdminUserSummary[]>;
+  adminListAuditLogs(limit?: number): Promise<AuditLogEntry[]>;
 
   // ---- demo ----
   /** §9 canonical demo data (memory impl only; supabase impl throws or guards dev-only). */

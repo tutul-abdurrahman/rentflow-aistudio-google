@@ -6,7 +6,6 @@ import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
 import { useI18n } from '../lib/i18n'
-import { isOn } from '../lib/features'
 import { resolveScreenMonth } from '../lib/screen-month'
 import { currentMonth } from '../lib/view'
 import type { MonthlyLedgerRow, Property, Room } from '../lib/types'
@@ -186,7 +185,6 @@ export default function MonthlySummaryLedger() {
           waste: acc.waste + row.wasteFee,
           adjustments: acc.adjustments + row.adjustments,
           prevDue: acc.prevDue + row.prevDue,
-          loan: acc.loan + row.loan,
           total: acc.total + row.total,
           paid: acc.paid + row.paid,
         }),
@@ -196,7 +194,6 @@ export default function MonthlySummaryLedger() {
           waste: 0,
           adjustments: 0,
           prevDue: 0,
-          loan: 0,
           total: 0,
           paid: 0,
         },
@@ -404,11 +401,6 @@ export default function MonthlySummaryLedger() {
                 <th className={`${TH_CLASS} text-right text-ink-muted`}>
                   {t('আগের বাকি', 'Previous due')}
                 </th>
-                {isOn('loans') ? (
-                  <th className={`${TH_CLASS} text-right text-ink-muted`}>
-                    {t('লোন', 'Loan')}
-                  </th>
-                ) : null}
                 <th className={`${TH_CLASS} text-right text-ink`}>{t('মোট', 'Total')}</th>
                 <th className={`${TH_CLASS} text-right text-ink`}>
                   {t('পরিশোধিত', 'Paid')}
@@ -428,7 +420,7 @@ export default function MonthlySummaryLedger() {
                       >
                         <div className="skeleton h-4 w-12" />
                       </td>
-                      <td className={TD_CLASS} colSpan={isOn('loans') ? 10 : 9}>
+                      <td className={TD_CLASS} colSpan={9}>
                         <div className="flex gap-4">
                           <div className="skeleton h-4 flex-1 max-w-40" />
                           <div className="skeleton h-4 w-20" />
@@ -444,7 +436,7 @@ export default function MonthlySummaryLedger() {
                 <tr>
                   <td
                     className="border-b border-border px-3 py-2.5 text-center text-ink-faint"
-                    colSpan={isOn('loans') ? 10 : 9}
+                    colSpan={9}
                   >
                     {t('এই মাসে কোনো বিল নেই।', 'No bills this month.')}
                   </td>
@@ -482,13 +474,6 @@ export default function MonthlySummaryLedger() {
                     >
                       {fmt.taka(row.prevDue)}
                     </td>
-                    {isOn('loans') ? (
-                      <td
-                        className={`${TD_CLASS} ${row.loan === 0 ? 'text-ink-faint' : 'text-ink'}`}
-                      >
-                        {fmt.taka(row.loan)}
-                      </td>
-                    ) : null}
                     <td className={`${TD_CLASS} font-bold text-ink`}>
                       {fmt.taka(row.total)}
                     </td>
@@ -526,11 +511,6 @@ export default function MonthlySummaryLedger() {
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
                     {fmt.taka(totals.prevDue)}
                   </td>
-                  {isOn('loans') ? (
-                    <td className="border-t-2 border-border-strong px-3 py-3 text-right text-sm font-bold whitespace-nowrap text-ink">
-                      {fmt.taka(totals.loan)}
-                    </td>
-                  ) : null}
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-base font-bold whitespace-nowrap text-ink">
                     {fmt.taka(totals.total)}
                   </td>

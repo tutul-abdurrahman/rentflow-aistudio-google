@@ -5,13 +5,15 @@
  * Screens and repositories call these — never re-derive math in UI code.
  *
  * Locked rules (handoff §10, §13 — do not change without Tutul):
- * - Per-room electricity: current − previous; reject negative (current < previous).
- * - Water: building units ÷ (occupied rooms + 1). Vacant rooms excluded.
+ * - Per-room electricity: current − previous; reject negative (current < previous)
+ *   unless `isReset` is true (meter rollover / replacement, where usage = current >= 0).
+ * - Water: configurable per property (`occupied_plus_one` default: building units
+ *   ÷ (occupied rooms + 1); `occupied_only`: ÷ occupied; `fixed_per_room`; `none`).
  *   "Occupied" means occupied DURING the billed month (tenancy intervals),
  *   never today's room status.
- * - Bill line: rent + (elec + waterShare) × rate + waste 200 + adjustments
- *   + prev due + optional loan installment.
- * - Vacant rooms: no waste fee, no water share, no auto electricity.
+ * - Bill line: rent + (elec + waterShare) × rate (or fixed water fee) + waste
+ *   + extra charges + adjustments + prev due.
+ * - Vacant rooms: no waste fee, no water share, no auto electricity, no extra charges.
  * - One paper per room per month: the tenant is the one whose tenancy interval
  *   overlaps that month (active or archived), so backfilled months and a
  *   moved-out tenant's final month bill the right person.
@@ -28,6 +30,7 @@
 import type {
   Bill,
   BillLine,
+  CashflowRow,
   DashboardSnapshot,
   FinanceEntry,
   LedgerEntry,
@@ -37,10 +40,11 @@ import type {
   Room,
   Tenant,
   TenantId,
+  WaterSplitRule,
 } from '../types'
 import { daysInMonth as daysInMonthFor } from '../format'
 
-/** Thrown when current < previous. */
+/** Thrown when current < previous (unless meter reset) or current < 0. */
 export const NEGATIVE_READING = 'NEGATIVE_READING' as const
 
 /**
@@ -54,9 +58,9 @@ export const BILL_LABELS = {
   electricity: 'বিদ্যুৎ',
   water: 'পানি',
   waste: 'ওয়েস্ট',
+  extra: 'অতিরিক্ত চার্জ',
   adjustment: 'সমন্বয়',
   prev_due: 'আগের বাকি',
-  loan: 'লোন কিস্তি',
 } as const
 
 /**
@@ -81,9 +85,6 @@ export interface Tenancy {
  * bounds the interval, so the engine can bill the final month of a tenant
  * who moved out (the room stays vacant; occupancy is the interval, never
  * today's room status).
- *
- * Repositories, the demo seed and screen 03 all use this — a second copy of
- * this mapping is how the final month used to go unbilled.
  */
 export function toTenancies(tenants: Tenant[]): Tenancy[] {
   const tenancies: Tenancy[] = []
@@ -110,14 +111,16 @@ export interface RoomBillInput {
   elecUnits: number
   /** this room's water share in units (from waterShareUnits) */
   waterUnits: number
+  /** fixed water fee per room when waterSplitRule === 'fixed_per_room' */
+  waterFixedFee?: number
   /** ৳ per unit — applies to electricity and water alike */
   rate: number
   wasteFee: number
+  /** property-level recurring extra charges */
+  extraCharges?: { label: string; amount: number }[]
   adjustments: { label: string; amount: number; units?: number }[]
   /** carried leftover due from previous months; 0 = line absent */
   prevDue: number
-  /** loan installment folded into the bill when 'মাসিক বিলে যোগ' is on */
-  loanInstallment?: number
   /** mid-month move-in: day-wise or full month, per property setting */
   midMonth?: {
     moveInDay: number
@@ -150,19 +153,50 @@ export interface DashboardSnapshotArgs {
   tenants?: { id: TenantId; name: string }[]
 }
 
-/** current − previous; throws Error(NEGATIVE_READING) when current < previous. */
-export function electricityUnits(previous: number, current: number): number {
+export interface CashflowSummaryArgs {
+  bills: Bill[]
+  ledger: LedgerEntry[]
+  finance: FinanceEntry[]
+  months: MonthKey[]
+}
+
+/**
+ * current − previous; when `isReset` is true (meter reset/replacement), usage
+ * equals `current`. Rejects negative current or current < previous (when not reset).
+ */
+export function electricityUnits(
+  previous: number,
+  current: number,
+  isReset = false,
+): number {
+  if (current < 0) {
+    throw new Error(NEGATIVE_READING)
+  }
+  if (isReset) {
+    return current
+  }
   if (current < previous) {
     throw new Error(NEGATIVE_READING)
   }
   return current - previous
 }
 
-/** Building water share per occupied room: units ÷ (occupied + 1), rounded to 2dp. */
+/**
+ * Building water share per occupied room, rounded to 2dp:
+ * - 'occupied_plus_one': units ÷ (occupied + 1) (locked owner-share default)
+ * - 'occupied_only': occupied > 0 ? units ÷ occupied : 0
+ * - 'fixed_per_room' | 'none': 0
+ */
 export function waterShareUnits(
   buildingUnits: number,
   occupiedRooms: number,
+  rule: WaterSplitRule = 'occupied_plus_one',
 ): number {
+  if (rule === 'fixed_per_room' || rule === 'none') return 0
+  if (rule === 'occupied_only') {
+    if (occupiedRooms <= 0) return 0
+    return Math.round((buildingUnits / occupiedRooms) * 100) / 100
+  }
   const divisor = occupiedRooms + 1
   return Math.round((buildingUnits / divisor) * 100) / 100
 }
@@ -218,13 +252,18 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
     })
   }
 
-  const water = Math.round(input.waterUnits * input.rate)
+  const waterFromUnits = Math.round(input.waterUnits * input.rate)
+  const waterFixed = Math.round(input.waterFixedFee ?? 0)
+  const water = waterFromUnits !== 0 ? waterFromUnits : waterFixed
   if (water !== 0) {
     lines.push({
       kind: 'water',
       label: BILL_LABELS.water,
       amount: water,
-      detail: `${input.waterUnits} unit × ${input.rate}`,
+      detail:
+        waterFromUnits !== 0
+          ? `${input.waterUnits} unit × ${input.rate}`
+          : 'fixed',
     })
   }
 
@@ -233,6 +272,16 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
       kind: 'waste',
       label: BILL_LABELS.waste,
       amount: input.wasteFee,
+    })
+  }
+
+  for (const charge of input.extraCharges ?? []) {
+    const amount = Math.round(charge.amount)
+    if (amount === 0) continue
+    lines.push({
+      kind: 'extra',
+      label: charge.label || BILL_LABELS.extra,
+      amount,
     })
   }
 
@@ -258,14 +307,6 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
     })
   }
 
-  if (input.loanInstallment !== undefined && input.loanInstallment !== 0) {
-    lines.push({
-      kind: 'loan',
-      label: BILL_LABELS.loan,
-      amount: input.loanInstallment,
-    })
-  }
-
   const total = lines.reduce((sum, line) => sum + line.amount, 0)
   return {
     lines,
@@ -284,15 +325,6 @@ export function calcRoomBill(input: RoomBillInput): RoomBillResult {
  * show the unit figure the bill was priced at:
  *
  *   'অতিরিক্ত ইউনিট · 10 × 7.5'
- *
- * The TYPE NAME STAYS FIRST — the display lookup (`adjustmentTypeLabel`)
- * matches the name and leaves the numbers alone. The figure is the EFFECTIVE
- * unit price of the line that was billed (amount ÷ units, rounded to 2dp),
- * not the rate the owner was given — so the printed slip always reconciles
- * exactly ('5 units × 7.6 = ৳38' for 5 units at ৳7.5, whose ৳37.50 rounds to
- * ৳38). It never shows today's rate (PRODUCTION.md §4.1).
- *
- * Pure — no IO, no React. A non-units adjustment is stored exactly as before.
  */
 export function adjustmentDetail(
   label: string,
@@ -323,15 +355,18 @@ export function paperRef(
   return `${base}-${sequence}`
 }
 
-/** After papers are calculated: previous ← current for every meter. */
+/** After papers are calculated: previous ← current for every meter, clearing reset flags. */
 export function shiftReadings(entry: MeterEntry): MeterEntry {
   return {
     month: entry.month,
-    rooms: entry.rooms.map((room) => ({
-      ...room,
-      previous: room.current,
-      current: room.current,
-    })),
+    rooms: entry.rooms.map((room) => {
+      const { isReset: _ignored, ...rest } = room
+      return {
+        ...rest,
+        previous: room.current,
+        current: room.current,
+      }
+    }),
     water: {
       previous: entry.water.current,
       current: entry.water.current,
@@ -339,7 +374,7 @@ export function shiftReadings(entry: MeterEntry): MeterEntry {
   }
 }
 
-/** Dashboard numbers — recomputed from bills + ledger + expenses. Never stored. */
+/** Dashboard numbers — recomputed from bills + non-voided ledger + expenses. Never stored. */
 export function dashboardSnapshot(
   args: DashboardSnapshotArgs,
 ): DashboardSnapshot {
@@ -373,9 +408,9 @@ export function dashboardSnapshot(
     (a, b) => b.amount - a.amount || a.roomNumber.localeCompare(b.roomNumber),
   )
 
-  // আদায় = ক্যাশ যে মাসে হাতে বদলেছে সেই মাসের (paidAt) — বিলের মাস নয়।
+  // আদায় = ক্যাশ যে মাসে হাতে বদলেছে সেই মাসের (paidAt) — বিলের মাস নয়। বাতিল এন্ট্রি বাদ।
   const collectedTotal = ledger
-    .filter((entry) => entry.paidAt.slice(0, 7) === month)
+    .filter((entry) => !entry.voidedAt && entry.paidAt.slice(0, 7) === month)
     .reduce((sum, entry) => sum + entry.amount, 0)
 
   const expenseTotal = expenses
@@ -393,6 +428,37 @@ export function dashboardSnapshot(
     totalRooms: rooms.length,
     dueList: openRows,
   }
+}
+
+/** Cashflow rows per month — recomputed from bills + non-voided ledger + finance. */
+export function cashflowSummary(args: CashflowSummaryArgs): CashflowRow[] {
+  const activeLedger = args.ledger.filter((entry) => !entry.voidedAt)
+  return args.months.map((month) => {
+    const monthBills = args.bills.filter((bill) => bill.month === month)
+    const billed = cycleTotal(monthBills)
+    const collected = activeLedger
+      .filter((entry) => entry.paidAt.slice(0, 7) === month)
+      .reduce((sum, entry) => sum + entry.amount, 0)
+    const expenses = args.finance
+      .filter(
+        (entry) => entry.kind === 'expense' && entry.date.slice(0, 7) === month,
+      )
+      .reduce((sum, entry) => sum + entry.amount, 0)
+    const financeIncome = args.finance
+      .filter(
+        (entry) => entry.kind === 'income' && entry.date.slice(0, 7) === month,
+      )
+      .reduce((sum, entry) => sum + entry.amount, 0)
+    const income = collected + financeIncome
+    return {
+      month,
+      billed,
+      collected,
+      income,
+      expenses,
+      net: income - expenses,
+    }
+  })
 }
 
 /** Σ of bill totals for the cycle (screen 17 footer). */
@@ -472,7 +538,7 @@ export function monthTenantByRoom(
 
 /**
  * Rooms occupied DURING `month`, in display order. Drives the bill set and the
- * water-share divisor (occupied that month + 1), never today's room status.
+ * water-share divisor, never today's room status.
  */
 export function occupiedRoomsInMonth(
   rooms: Room[],
@@ -493,8 +559,8 @@ export function occupiedRoomsInMonth(
  * Occupancy and the room's tenant are derived from the tenancy intervals that
  * overlap the month (active + archived), so a backfilled month bills whoever
  * lived there then. Vacant rooms are skipped entirely (no waste, no water, no
- * electricity). Pure: takes everything it needs as arguments; the repository
- * persists.
+ * electricity, no extra charges). Pure: takes everything it needs as arguments;
+ * the repository persists.
  */
 export function buildMonthBills(args: {
   month: MonthKey
@@ -506,8 +572,6 @@ export function buildMonthBills(args: {
   adjustmentsByRoom: Map<string, { label: string; amount: number; units?: number }[]>
   /** roomId → carried leftover due (from ledger history) */
   prevDueByRoom: Map<string, number>
-  /** roomId → active loan installment when add-to-bill is on */
-  loanInstallmentByRoom: Map<string, number>
   existingRefs: string[]
 }): Bill[] {
   const {
@@ -517,16 +581,24 @@ export function buildMonthBills(args: {
     meterEntry,
     adjustmentsByRoom,
     prevDueByRoom,
-    loanInstallmentByRoom,
   } = args
 
   const tenantByRoom = monthTenantByRoom(tenancies, month)
   const occupied = occupiedRoomsInMonth(args.rooms, tenancies, month)
-  const waterBuildingUnits = electricityUnits(
-    meterEntry.water.previous,
-    meterEntry.water.current,
+  const waterBuildingUnits =
+    property.waterSplitRule === 'occupied_plus_one' ||
+    property.waterSplitRule === 'occupied_only'
+      ? electricityUnits(meterEntry.water.previous, meterEntry.water.current)
+      : 0
+  const waterUnits = waterShareUnits(
+    waterBuildingUnits,
+    occupied.length,
+    property.waterSplitRule,
   )
-  const waterUnits = waterShareUnits(waterBuildingUnits, occupied.length)
+  const waterFixedFee =
+    property.waterSplitRule === 'fixed_per_room'
+      ? property.waterFixedFee
+      : 0
   const monthDays = daysInMonthFor(month)
 
   const refs = [...args.existingRefs]
@@ -538,7 +610,7 @@ export function buildMonthBills(args: {
 
     const meter = meterEntry.rooms.find((row) => row.roomId === room.id)
     const elecUnits = meter
-      ? electricityUnits(meter.previous, meter.current)
+      ? electricityUnits(meter.previous, meter.current, meter.isReset ?? false)
       : 0
 
     const moveInDay =
@@ -556,11 +628,12 @@ export function buildMonthBills(args: {
       rent: room.rent,
       elecUnits,
       waterUnits,
+      waterFixedFee,
       rate: property.electricityRate,
       wasteFee: property.wasteFee,
+      extraCharges: property.extraCharges,
       adjustments: adjustmentsByRoom.get(room.id) ?? [],
       prevDue: prevDueByRoom.get(room.id) ?? 0,
-      loanInstallment: loanInstallmentByRoom.get(room.id),
       midMonth,
     })
 

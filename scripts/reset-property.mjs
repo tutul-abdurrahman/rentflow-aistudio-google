@@ -7,7 +7,7 @@
  * Keeps the Supabase Auth account (email/password stays). Deletes the
  * property row — every app table cascades from it (rooms, tenants,
  * tenant_events, meter_readings, bills, ledger_entries, adjustments,
- * loans, finance_entries). Prints each table's remaining count after
+ * finance_entries). Prints each table's remaining count after
  * the wipe so you can see it is truly empty.
  *
  * The §9 demo dataset can be restored any time with scripts/seed-demo.mts.
@@ -45,7 +45,7 @@ const count = async (table) => {
 };
 
 const before = {};
-for (const t of ['properties', 'rooms', 'tenants', 'bills', 'ledger_entries', 'meter_readings', 'adjustments', 'loans', 'finance_entries', 'tenant_events']) {
+for (const t of ['properties', 'rooms', 'tenants', 'bills', 'ledger_entries', 'meter_readings', 'adjustments', 'finance_entries', 'tenant_events']) {
   before[t] = await count(t);
 }
 console.log('before:', JSON.stringify(before));
@@ -62,7 +62,7 @@ for (const row of props ?? []) {
 }
 
 const after = {};
-for (const t of ['properties', 'rooms', 'tenants', 'bills', 'ledger_entries', 'meter_readings', 'adjustments', 'loans', 'finance_entries', 'tenant_events']) {
+for (const t of ['properties', 'rooms', 'tenants', 'bills', 'ledger_entries', 'meter_readings', 'adjustments', 'finance_entries', 'tenant_events']) {
   after[t] = await count(t);
 }
 console.log('after:', JSON.stringify(after));

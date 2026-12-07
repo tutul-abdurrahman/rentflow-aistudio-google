@@ -9,21 +9,16 @@ import type { RentFlowRepository } from './types';
  * RentFlow — Supabase repository tests.
  *
  * The production backend is Postgres, but the repository only talks to it
- * through a small PostgREST-shaped surface (`from().select().eq()…`). This
- * file is a double for that surface: an in-memory table store with the same
- * query builder, so the Supabase repository can be exercised — and compared
- * with the in-memory repository, which is the reference implementation —
- * without a database.
- *
- * A scripted failure (`failNext`) stands in for a dropped connection or a
- * rejected write.
+ * through PostgREST (`from().select().eq()…`) and RPCs (`rpc(fn, args)`).
+ * This double supports both surfaces so the Supabase repository can be
+ * exercised and compared with the in-memory repository without a database.
  */
 
 type Row = Record<string, unknown>;
 
 interface FakeResponse {
   data: unknown;
-  error: { message: string } | null;
+  error: { message: string; code?: string } | null;
   count?: number | null;
 }
 
@@ -31,7 +26,6 @@ type Operation = 'insert' | 'update' | 'delete';
 
 interface ScriptedFailure {
   operation: Operation;
-  /** 'before' = nothing is written, 'after' = written but the call reports an error */
   when: 'before' | 'after';
   message: string;
 }
@@ -40,17 +34,15 @@ interface TableState {
   rows: Row[];
   counter: number;
   failures: ScriptedFailure[];
-  /** a pinned id for every insert into this table (a retried write that reused the id) */
   pinnedId: string | null;
 }
 
 interface Filter {
   column: string;
-  op: 'eq' | 'in' | 'is';
+  op: 'eq' | 'in' | 'is' | 'lt';
   value: unknown;
 }
 
-/** Postgres would compare the values; a string and a number must still match. */
 function valuesEqual(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (left === null || left === undefined || right === null || right === undefined) {
@@ -123,6 +115,11 @@ class FakeQuery implements PromiseLike<FakeResponse> {
     return this;
   }
 
+  lt(column: string, value: unknown): FakeQuery {
+    this.filters.push({ column, op: 'lt', value });
+    return this;
+  }
+
   order(column: string, options?: { ascending?: boolean }): FakeQuery {
     this.orderColumn = column;
     this.orderAscending = options?.ascending ?? true;
@@ -158,6 +155,7 @@ class FakeQuery implements PromiseLike<FakeResponse> {
       const value = row[filter.column];
       if (filter.op === 'eq') return valuesEqual(value, filter.value);
       if (filter.op === 'is') return (value ?? null) === (filter.value ?? null);
+      if (filter.op === 'lt') return String(value ?? '') < String(filter.value ?? '');
       return (
         Array.isArray(filter.value) &&
         filter.value.some((item) => valuesEqual(value, item))
@@ -243,8 +241,24 @@ class FakeQuery implements PromiseLike<FakeResponse> {
       if (row.created_at === undefined) {
         row.created_at = new Date().toISOString();
       }
+      if (this.table === 'properties') {
+        if (row.approval_status === undefined) row.approval_status = 'pending';
+        if (row.plan_name === undefined) row.plan_name = 'free';
+        if (row.room_limit === undefined) row.room_limit = 5;
+        if (row.subscription_status === undefined) row.subscription_status = 'trial';
+      }
       state.rows.push(row);
       inserted.push(row);
+      if (this.table === 'properties') {
+        this.db.table('property_members').rows.push({
+          id: `pm-${row.id}-${row.owner_id}`,
+          property_id: row.id,
+          user_id: row.owner_id,
+          role: 'owner',
+          status: 'active',
+          created_at: row.created_at,
+        });
+      }
     }
     if (failure && failure.when === 'after') {
       return { data: null, error: { message: failure.message } };
@@ -305,6 +319,7 @@ class FakeQuery implements PromiseLike<FakeResponse> {
 
 class FakeDatabase {
   private readonly tables = new Map<string, TableState>();
+  readonly rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
 
   table(name: string): TableState {
     let state = this.tables.get(name);
@@ -335,6 +350,144 @@ class FakeDatabase {
   pinId(name: string, id: string): void {
     this.table(name).pinnedId = id;
   }
+
+  executeRpc(fn: string, args: Record<string, unknown>): FakeResponse {
+    this.rpcCalls.push({ fn, args });
+    if (fn === 'rpc_record_payment') {
+      const bills = this.table('bills').rows;
+      const bill = bills.find(
+        (b) => b.id === args.p_bill_id && b.property_id === args.p_property_id,
+      );
+      if (!bill) return { data: null, error: { message: 'BILL_NOT_FOUND' } };
+      const ledState = this.table('ledger_entries');
+      const entry: Row = {
+        id: `ledger_entries-${(ledState.counter += 1)}`,
+        property_id: args.p_property_id,
+        owner_id: bill.owner_id,
+        bill_id: bill.id,
+        tenant_id: bill.tenant_id,
+        month: bill.month,
+        amount: args.p_amount,
+        paid_at: args.p_paid_at,
+        method: args.p_method ?? null,
+        note: args.p_note ?? null,
+        voided_at: null,
+        voided_by: null,
+        void_reason: null,
+        created_at: new Date().toISOString(),
+      };
+      ledState.rows.push(entry);
+      const paid = ledState.rows
+        .filter((r) => r.bill_id === bill.id && !r.voided_at)
+        .reduce((s, r) => s + Number(r.amount), 0);
+      bill.paid_amount = paid;
+      bill.status = paid >= Number(bill.total) ? 'paid' : paid > 0 ? 'partial' : 'due';
+      this.table('audit_logs').rows.push({
+        id: `audit-${this.table('audit_logs').rows.length + 1}`,
+        property_id: args.p_property_id,
+        actor_id: OWNER_ID,
+        action: 'payment.record',
+        entity_type: 'ledger_entry',
+        entity_id: entry.id,
+        detail: { amount: args.p_amount },
+        created_at: new Date().toISOString(),
+      });
+      return { data: entry, error: null };
+    }
+
+    if (fn === 'rpc_void_payment') {
+      const ledState = this.table('ledger_entries');
+      const entry = ledState.rows.find(
+        (r) => r.id === args.p_ledger_id && r.property_id === args.p_property_id,
+      );
+      if (!entry) return { data: null, error: { message: 'LEDGER_NOT_FOUND' } };
+      entry.voided_at = new Date().toISOString();
+      entry.voided_by = OWNER_ID;
+      entry.void_reason = args.p_reason;
+      const bill = this.table('bills').rows.find((b) => b.id === entry.bill_id);
+      if (bill) {
+        const paid = ledState.rows
+          .filter((r) => r.bill_id === bill.id && !r.voided_at)
+          .reduce((s, r) => s + Number(r.amount), 0);
+        bill.paid_amount = paid;
+        bill.status = paid >= Number(bill.total) ? 'paid' : paid > 0 ? 'partial' : 'due';
+      }
+      return { data: null, error: null };
+    }
+
+    if (fn === 'rpc_unlock_month_bills') {
+      const bills = this.table('bills');
+      const monthBills = bills.rows.filter(
+        (b) => b.property_id === args.p_property_id && b.month === args.p_month,
+      );
+      const ids = new Set(monthBills.map((b) => b.id));
+      const hasPayments =
+        monthBills.some((b) => Number(b.paid_amount) > 0) ||
+        this.table('ledger_entries').rows.some(
+          (l) => ids.has(l.bill_id) && !l.voided_at,
+        );
+      if (hasPayments) return { data: null, error: { message: 'MONTH_HAS_PAYMENTS' } };
+      bills.rows = bills.rows.filter(
+        (b) => !(b.property_id === args.p_property_id && b.month === args.p_month),
+      );
+      return { data: null, error: null };
+    }
+
+    if (fn === 'rpc_delete_vacant_room') {
+      const rooms = this.table('rooms');
+      const room = rooms.rows.find(
+        (r) => r.id === args.p_room_id && r.property_id === args.p_property_id,
+      );
+      if (!room) return { data: null, error: { message: 'ROOM_NOT_FOUND' } };
+      const occupied = this.table('tenants').rows.some(
+        (t) =>
+          t.property_id === args.p_property_id &&
+          t.room_id === args.p_room_id &&
+          t.status === 'active',
+      );
+      if (occupied) return { data: null, error: { message: 'ROOM_OCCUPIED' } };
+      const hasHist =
+        this.table('bills').rows.some((b) => b.room_id === args.p_room_id) ||
+        this.table('adjustments').rows.some((a) => a.room_id === args.p_room_id);
+      if (hasHist) return { data: null, error: { message: 'ROOM_HAS_HISTORY' } };
+      rooms.rows = rooms.rows.filter((r) => r.id !== args.p_room_id);
+      return { data: null, error: null };
+    }
+
+    if (fn === 'rpc_accept_property_invite') {
+      const inv = this.table('property_invites').rows.find(
+        (i) => i.token === args.p_token,
+      );
+      if (!inv) return { data: null, error: { message: 'INVITE_NOT_FOUND' } };
+      if (inv.status !== 'pending') return { data: null, error: { message: 'INVITE_NOT_PENDING' } };
+      inv.status = 'accepted';
+      this.table('property_members').rows.push({
+        id: `pm-inv-${inv.id}`,
+        property_id: inv.property_id,
+        user_id: OWNER_ID,
+        role: inv.role,
+        status: 'active',
+        created_at: new Date().toISOString(),
+      });
+      return { data: inv.property_id, error: null };
+    }
+
+    if (fn === 'rpc_admin_review_property') {
+      const prop = this.table('properties').rows.find(
+        (p) => p.id === args.p_property_id,
+      );
+      if (!prop) return { data: null, error: { message: 'PROPERTY_NOT_FOUND' } };
+      prop.approval_status = args.p_approval_status;
+      prop.plan_name = args.p_plan_name;
+      prop.room_limit = args.p_room_limit;
+      prop.subscription_status = args.p_subscription_status;
+      prop.subscription_ends_at = args.p_subscription_ends_at ?? null;
+      prop.rejection_reason = args.p_rejection_reason ?? null;
+      return { data: prop, error: null };
+    }
+
+    return { data: null, error: { message: `UNKNOWN_RPC:${fn}` } };
+  }
 }
 
 const OWNER_ID = 'owner-1';
@@ -344,6 +497,23 @@ function demoRows(): Record<string, Row[]> {
   const state = buildDemoState();
   const property = state.property;
   return {
+    profiles: [
+      {
+        id: OWNER_ID,
+        email: 'owner@rentflow.local',
+        owner_name: property.ownerName,
+        phone: property.ownerPhone,
+        language: 'bn',
+        created_at: property.createdAt,
+      },
+    ],
+    platform_admins: [
+      {
+        user_id: OWNER_ID,
+        email: 'owner@rentflow.local',
+        created_at: property.createdAt,
+      },
+    ],
     properties: [
       {
         id: property.id,
@@ -355,10 +525,29 @@ function demoRows(): Record<string, Row[]> {
         electricity_rate: property.electricityRate,
         waste_fee: property.wasteFee,
         water_split_rule: property.waterSplitRule,
+        water_fixed_fee: property.waterFixedFee,
+        extra_charges: property.extraCharges,
+        payment_receipt_enabled: property.paymentReceiptEnabled,
         mid_month_rule: property.midMonthRule,
+        approval_status: property.approvalStatus,
+        plan_name: property.planName,
+        room_limit: property.roomLimit,
+        subscription_status: property.subscriptionStatus,
         created_at: property.createdAt,
       },
     ],
+    property_members: [
+      {
+        id: `pm-${property.id}-${OWNER_ID}`,
+        property_id: property.id,
+        user_id: OWNER_ID,
+        role: 'owner',
+        status: 'active',
+        created_at: property.createdAt,
+      },
+    ],
+    property_invites: [],
+    audit_logs: [],
     rooms: state.rooms.map((room) => ({
       id: room.id,
       property_id: room.propertyId,
@@ -380,6 +569,7 @@ function demoRows(): Record<string, Row[]> {
       move_out_date: tenant.moveOutDate ?? null,
       move_out_resolution: tenant.moveOutResolution ?? null,
       move_out_note: tenant.moveOutNote ?? null,
+      deposit_amount: tenant.depositAmount,
       created_at: tenant.createdAt,
     })),
     bills: state.bills.map((bill) => ({
@@ -408,6 +598,9 @@ function demoRows(): Record<string, Row[]> {
       paid_at: entry.paidAt,
       method: entry.method ?? null,
       note: entry.note ?? null,
+      voided_at: null,
+      voided_by: null,
+      void_reason: null,
       created_at: entry.createdAt,
     })),
     adjustments: state.adjustments.map((adjustment) => ({
@@ -421,21 +614,6 @@ function demoRows(): Record<string, Row[]> {
       units: adjustment.units ?? null,
       note: adjustment.note ?? null,
       created_at: adjustment.createdAt,
-    })),
-    loans: state.loans.map((loan) => ({
-      id: loan.id,
-      property_id: loan.propertyId,
-      owner_id: OWNER_ID,
-      tenant_id: loan.tenantId,
-      total_amount: loan.totalAmount,
-      installment_count: loan.installmentCount,
-      installment_amount: loan.installmentAmount,
-      paid_installments: loan.paidInstallments,
-      add_to_bill: loan.addToBill,
-      status: loan.status,
-      note: loan.note ?? null,
-      created_at: loan.createdAt,
-      cancelled_at: loan.cancelledAt ?? null,
     })),
     finance_entries: state.finance.map((entry) => ({
       id: entry.id,
@@ -458,6 +636,7 @@ function demoRows(): Record<string, Row[]> {
         utility: 'electricity',
         previous: room.previous,
         current: room.current,
+        is_reset: false,
         recorded_at: `${entry.month}-01T00:00:00.000Z`,
       })),
       {
@@ -469,6 +648,7 @@ function demoRows(): Record<string, Row[]> {
         utility: 'water',
         previous: entry.water.previous,
         current: entry.water.current,
+        is_reset: false,
         recorded_at: `${entry.month}-01T00:00:00.000Z`,
       },
     ]),
@@ -484,9 +664,12 @@ function fakeSupabase(): { db: FakeDatabase; repo: RentFlowRepository } {
     from(table: string): FakeQuery {
       return new FakeQuery(db, table);
     },
+    async rpc(fn: string, args: Record<string, unknown>) {
+      return db.executeRpc(fn, args);
+    },
     auth: {
       async getUser() {
-        return { data: { user: { id: OWNER_ID } }, error: null };
+        return { data: { user: { id: OWNER_ID, email: 'owner@rentflow.local' } }, error: null };
       },
     },
   } as unknown as SupabaseClient;
@@ -500,20 +683,11 @@ async function memoryRepository(): Promise<RentFlowRepository> {
   return repo;
 }
 
-const LOAN_INPUT = {
-  tenantId: 'tenant-nafisa',
-  totalAmount: 5000,
-  installmentCount: 5,
-  installmentAmount: 1000,
-  addToBill: true,
-};
-
 describe('Supabase repository — the dashboard ledger filter', () => {
   it('counts a collection made in a later month than its bill, in the month it was made', async () => {
     const { repo } = fakeSupabase();
     const memory = await memoryRepository();
 
-    // August's paper for room 105, collected in September.
     await memory.recordPayment({
       billId: '2026-08-105',
       amount: 5000,
@@ -532,7 +706,6 @@ describe('Supabase repository — the dashboard ledger filter', () => {
     expect(memorySeptember.collectedTotal).toBe(5000);
     expect(september).toEqual(memorySeptember);
 
-    // The cash belongs to September, not to the bill's own month.
     expect((await repo.getDashboard(DEMO_MONTH)).collectedTotal).toBe(42200);
     expect((await memory.getDashboard(DEMO_MONTH)).collectedTotal).toBe(42200);
   });
@@ -546,119 +719,6 @@ describe('Supabase repository — the dashboard ledger filter', () => {
         await memory.getDashboard(month),
       );
     }
-  });
-});
-
-describe('Supabase repository — the loan auto rows', () => {
-  it('posts one auto expense row for one loan', async () => {
-    const { db, repo } = fakeSupabase();
-
-    const loan = await repo.addLoan(LOAN_INPUT);
-
-    const auto = db
-      .rows('finance_entries')
-      .filter((row) => row.note === `loan-auto:${loan.id}`);
-    expect(auto).toHaveLength(1);
-    expect(auto[0]).toMatchObject({ kind: 'expense', amount: 5000 });
-  });
-
-  it('does not post a second auto expense row when the same loan is written twice', async () => {
-    const { db, repo } = fakeSupabase();
-    // A retried write reuses the loan id — the note tag is the row's identity.
-    db.pinId('loans', 'loan-pinned');
-
-    await repo.addLoan(LOAN_INPUT);
-    await repo.addLoan(LOAN_INPUT);
-
-    const auto = db
-      .rows('finance_entries')
-      .filter((row) => row.note === 'loan-auto:loan-pinned');
-    expect(auto).toHaveLength(1);
-    expect(auto[0]).toMatchObject({ kind: 'expense', amount: 5000 });
-  });
-
-  it('throws when the auto expense row cannot be written — the error is not swallowed', async () => {
-    const { db, repo } = fakeSupabase();
-    db.failNext('finance_entries', 'insert', 'before', 'connection lost');
-
-    await expect(repo.addLoan(LOAN_INPUT)).rejects.toThrow('connection lost');
-    expect(
-      db.rows('finance_entries').filter((row) => String(row.note).startsWith('loan-auto:')),
-    ).toHaveLength(0);
-  });
-
-  it('does not post a second auto income row when an installment write is retried', async () => {
-    const { db, repo } = fakeSupabase();
-    // The cash row was written, but the loan update failed → the owner retries.
-    db.failNext('loans', 'update', 'before', 'connection lost');
-
-    await expect(repo.payLoanInstallment('loan-nafisa')).rejects.toThrow(
-      'connection lost',
-    );
-    const tag = 'loan-installment-auto:loan-nafisa:3';
-    expect(db.rows('finance_entries').filter((row) => row.note === tag)).toHaveLength(1);
-
-    // The retry must not post a second ৳1,000 for the same installment.
-    const paid = await repo.payLoanInstallment('loan-nafisa');
-    expect(paid.paidInstallments).toBe(3);
-    expect(db.rows('finance_entries').filter((row) => row.note === tag)).toHaveLength(1);
-  });
-
-  it('throws when the auto income row cannot be written, and the loan does not advance', async () => {
-    const { db, repo } = fakeSupabase();
-    db.failNext('finance_entries', 'insert', 'before', 'connection lost');
-
-    await expect(repo.payLoanInstallment('loan-nafisa')).rejects.toThrow(
-      'connection lost',
-    );
-    const loan = await repo.getLoan('loan-nafisa');
-    expect(loan?.paidInstallments).toBe(2);
-  });
-
-  it('posts the same loan cash rows as the in-memory backend', async () => {
-    const { repo } = fakeSupabase();
-    const memory = await memoryRepository();
-
-    await memory.addLoan(LOAN_INPUT);
-    await repo.addLoan(LOAN_INPUT);
-    await memory.payLoanInstallment('loan-nafisa');
-    await repo.payLoanInstallment('loan-nafisa');
-
-    const shape = (entries: { kind: string; category: string; amount: number; note?: string }[]) =>
-      entries
-        .filter((entry) => (entry.note ?? '').startsWith('loan'))
-        .map((entry) => ({
-          kind: entry.kind,
-          category: entry.category,
-          amount: entry.amount,
-          note: (entry.note ?? '').replace(
-            /(loan-auto:|loan-installment-auto:)([^:]+)/,
-            '$1<loan-id>',
-          ),
-        }));
-
-    expect(shape(await repo.listFinance())).toEqual(shape(await memory.listFinance()));
-    expect(shape(await repo.listFinance())).toEqual([
-      { kind: 'expense', category: 'লোন', amount: 5000, note: 'loan-auto:<loan-id>' },
-      {
-        kind: 'income',
-        category: 'লোন কিস্তি',
-        amount: 1000,
-        // The §9 loan stands at 2 paid installments → this is number 3.
-        note: 'loan-installment-auto:<loan-id>:3',
-      },
-    ]);
-
-    const memoryLoan = (await memory.listLoans()).find((loan) => loan.id !== 'loan-nafisa')!;
-    const supabaseLoan = (await repo.listLoans()).find((loan) => loan.id !== 'loan-nafisa')!;
-    expect(supabaseLoan).toMatchObject({
-      tenantId: memoryLoan.tenantId,
-      totalAmount: memoryLoan.totalAmount,
-      installmentCount: memoryLoan.installmentCount,
-      installmentAmount: memoryLoan.installmentAmount,
-      paidInstallments: memoryLoan.paidInstallments,
-      status: memoryLoan.status,
-    });
   });
 });
 
@@ -718,5 +778,81 @@ describe('Supabase repository — a units adjustment', () => {
     expect((await repo.listAdjustments(DEMO_MONTH)).at(-1)?.units).toBe(
       (await memory.listAdjustments(DEMO_MONTH)).at(-1)?.units,
     );
+  });
+});
+
+describe('Supabase repository — Enterprise RPCs, multi-property, RBAC & admin', () => {
+  it('routes recordPayment, voidPayment, unlockMonthBills, deleteRoom, acceptInvite, and adminReviewProperty through RPCs', async () => {
+    const { db, repo } = fakeSupabase();
+
+    // 1. recordPayment & voidPayment via RPC
+    const led = await repo.recordPayment({
+      billId: '2026-08-105',
+      amount: 14750,
+      paidAt: '2026-08-22',
+      method: 'cash',
+    });
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_record_payment');
+    expect((await repo.getBill('2026-08-105'))?.status).toBe('paid');
+
+    // unlockMonthBills must fail with MONTH_HAS_PAYMENTS
+    await expect(repo.unlockMonthBills(DEMO_MONTH)).rejects.toThrow('MONTH_HAS_PAYMENTS');
+
+    await repo.voidPayment(led.id, 'ভুল এন্ট্রি');
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_void_payment');
+    expect((await repo.getBill('2026-08-105'))?.paidAmount).toBe(0);
+
+    // 2. deleteRoom via RPC rejects occupied rooms, rooms with history, and deletes clean rooms
+    await expect(repo.deleteRoom('room-102')).rejects.toThrow('ROOM_OCCUPIED');
+    await repo.moveOut('tenant-rahat', { date: '2026-09-30', resolution: 'hold' });
+    await expect(repo.deleteRoom('room-102')).rejects.toThrow('ROOM_HAS_HISTORY');
+    const newRoom = await repo.addRoom({ number: '108', rent: 7500 });
+    await repo.deleteRoom(newRoom.id);
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_delete_vacant_room');
+
+    // 3. multi-property & admin review
+    const second = await repo.createProperty({ name: 'নতুন প্রোপার্টি', address: 'ধানমন্ডি' });
+    expect(second.approvalStatus).toBe('pending');
+    expect(repo.getActivePropertyId()).toBe(second.id);
+
+    expect(await repo.isPlatformAdmin()).toBe(true);
+    const reviewed = await repo.adminReviewProperty({
+      propertyId: second.id,
+      approvalStatus: 'approved',
+      planName: 'pro',
+      roomLimit: 20,
+      subscriptionStatus: 'active',
+    });
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_admin_review_property');
+    expect(reviewed.approvalStatus).toBe('approved');
+    expect(reviewed.roomLimit).toBe(20);
+
+    // 4. invite & acceptInvite via RPC
+    const invite = await repo.inviteMember({ email: 'care@example.com', role: 'caretaker' });
+    const acceptedPropId = await repo.acceptInvite(invite.token);
+    expect(acceptedPropId).toBe(second.id);
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_accept_property_invite');
+
+    // 5. resetContext clears active property
+    repo.resetContext();
+    expect(repo.getActivePropertyId()).toBeNull();
+  });
+
+  it('supports profile language persistence and audit log reads', async () => {
+    const { repo } = fakeSupabase();
+    expect(await repo.getProfileLanguage()).toBe('bn');
+    await repo.updateProfileLanguage('en');
+    expect(await repo.getProfileLanguage()).toBe('en');
+
+    await repo.recordPayment({
+      billId: '2026-08-105',
+      amount: 500,
+      paidAt: '2026-08-25',
+    });
+    const logs = await repo.listAuditLogs(10);
+    expect(logs.length).toBeGreaterThan(0);
+    expect(logs[0].action).toBe('payment.record');
+    expect((await repo.adminListAllProperties()).length).toBe(1);
+    expect((await repo.adminListUsers()).length).toBe(1);
   });
 });

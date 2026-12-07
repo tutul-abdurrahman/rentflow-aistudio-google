@@ -2,7 +2,7 @@
  * RentFlow — canonical demo dataset (handoff §9) as typed pure data.
  *
  * `buildDemoState()` assembles the full in-memory state the memory repository
- * boots from: property, rooms, tenants, loans, meters, prior-month ledger
+ * boots from: property, rooms, tenants, meters, prior-month ledger
  * (the source of the carried dues), the August cycle and its payments.
  *
  * Numbers are extracted from the approved design canvas:
@@ -21,7 +21,6 @@ import type {
   BillLine,
   FinanceEntry,
   LedgerEntry,
-  Loan,
   MeterEntry,
   MonthKey,
   Property,
@@ -30,7 +29,7 @@ import type {
   Tenant,
   TenantId,
 } from '../types';
-import { BILL_LABELS, buildMonthBills, monthTenantByRoom, toTenancies } from '../engine';
+import { BILL_LABELS, buildMonthBills, toTenancies } from '../engine';
 
 export const DEMO_PROPERTY_ID = 'prop-mirpur10';
 /** আগস্ট ২০২৬ */
@@ -55,7 +54,14 @@ export const DEMO_PROPERTY: Property = {
   electricityRate: DEMO_ELECTRICITY_RATE,
   wasteFee: DEMO_WASTE_FEE,
   waterSplitRule: 'occupied_plus_one',
+  waterFixedFee: 0,
+  extraCharges: [],
+  paymentReceiptEnabled: true,
   midMonthRule: 'day_wise',
+  approvalStatus: 'approved',
+  planName: 'enterprise',
+  roomLimit: 100,
+  subscriptionStatus: 'active',
   createdAt: '2024-01-01T00:00:00.000Z',
 };
 
@@ -78,6 +84,7 @@ export const DEMO_TENANTS: Tenant[] = [
     roomId: 'room-102',
     status: 'active',
     moveInDate: '2024-03-01',
+    depositAmount: 0,
     createdAt: '2024-03-01T00:00:00.000Z',
   },
   {
@@ -88,6 +95,7 @@ export const DEMO_TENANTS: Tenant[] = [
     roomId: 'room-103',
     status: 'active',
     moveInDate: '2024-07-15',
+    depositAmount: 0,
     createdAt: '2024-07-15T00:00:00.000Z',
   },
   {
@@ -98,6 +106,7 @@ export const DEMO_TENANTS: Tenant[] = [
     roomId: 'room-104',
     status: 'active',
     moveInDate: '2025-01-10',
+    depositAmount: 0,
     createdAt: '2025-01-10T00:00:00.000Z',
   },
   {
@@ -108,6 +117,7 @@ export const DEMO_TENANTS: Tenant[] = [
     roomId: 'room-105',
     status: 'active',
     moveInDate: '2025-05-01',
+    depositAmount: 0,
     createdAt: '2025-05-01T00:00:00.000Z',
   },
   {
@@ -118,6 +128,7 @@ export const DEMO_TENANTS: Tenant[] = [
     roomId: 'room-107',
     status: 'active',
     moveInDate: '2026-02-20',
+    depositAmount: 0,
     createdAt: '2026-02-20T00:00:00.000Z',
   },
   {
@@ -137,33 +148,13 @@ export const DEMO_TENANTS: Tenant[] = [
     moveOutDate: '2026-06-30',
     moveOutResolution: 'hold',
     moveOutNote: 'নিরাপত্তা জমা সমন্বয় · কাগজ সংরক্ষিত',
+    depositAmount: 0,
     createdAt: '2024-11-01T00:00:00.000Z',
   },
 ];
 
-/** নাফিসা ৳৫,০০০ · 5×৳১,০০০ · 2 paid · add-to-bill ON (§9). */
-export const DEMO_LOAN: Loan = {
-  id: 'loan-nafisa',
-  propertyId: DEMO_PROPERTY_ID,
-  tenantId: 'tenant-nafisa',
-  totalAmount: 5000,
-  installmentCount: 5,
-  installmentAmount: 1000,
-  paidInstallments: 2,
-  addToBill: true,
-  status: 'active',
-  note: 'নাফিসার চলমান লোন · কিস্তি ২/৫ · মাসিক বিলে যোগ',
-  createdAt: '2026-02-20T00:00:00.000Z',
-};
-
 /**
  * আগস্ট ২০২৬ electricity + building water, from 03.
- * Two screen-03 readings are overridden so the papers reproduce 17's per-room
- * electricity units:
- * - room 104: 03 shows the negative-usage error variant (2560 → 2500), so the
- *   cycle uses 2560 → 2650 (90 units). 
- * - room 107: 03 shows 2800 → 3010 (210 units) while 17 composes 110 electricity
- *   + 100 water = 210 units; the cycle uses 2800 → 2910 (110 units).
  */
 export const DEMO_METER_ENTRY: MeterEntry = {
   month: DEMO_MONTH,
@@ -270,7 +261,6 @@ export interface DemoState {
   property: Property;
   rooms: Room[];
   tenants: Tenant[];
-  loans: Loan[];
   meterEntries: Map<MonthKey, MeterEntry>;
   bills: Bill[];
   ledger: LedgerEntry[];
@@ -296,7 +286,6 @@ export function buildEmptyState(): DemoState {
     property: { ...DEMO_PROPERTY },
     rooms: [],
     tenants: [],
-    loans: [],
     meterEntries: new Map<MonthKey, MeterEntry>(),
     bills: [],
     ledger: [],
@@ -364,7 +353,6 @@ export function buildDemoState(): DemoState {
   const property: Property = { ...DEMO_PROPERTY };
   const rooms: Room[] = DEMO_ROOMS.map((room) => ({ ...room }));
   const tenants: Tenant[] = DEMO_TENANTS.map((tenant) => ({ ...tenant }));
-  const loans: Loan[] = [{ ...DEMO_LOAN }];
   const finance: FinanceEntry[] = DEMO_EXPENSES.map((entry) => ({ ...entry }));
   const adjustments: Adjustment[] = [];
   const shifts: PriorShift[] = [];
@@ -383,22 +371,7 @@ export function buildDemoState(): DemoState {
     if (leftover !== 0) prevDueByRoom.set(room.id, leftover);
   }
 
-  // Active add-to-bill loans fold into the tenant's room paper.
   const tenancies = toTenancies(tenants);
-  const monthTenants = monthTenantByRoom(tenancies, DEMO_MONTH);
-  const loanInstallmentByRoom = new Map<string, number>();
-  for (const loan of loans) {
-    if (loan.status !== 'active' || !loan.addToBill) continue;
-    if (loan.paidInstallments >= loan.installmentCount) continue;
-    const tenant = tenants.find((t) => t.id === loan.tenantId);
-    if (!tenant?.roomId) continue;
-    // The installment is the LOAN TENANT's debt: it may only ride on that
-    // tenant's own paper for this month. Without this guard an archived
-    // tenant's installment would land on the next tenant's bill once the
-    // room is re-let. The same guard lives in both repositories.
-    if (monthTenants.get(tenant.roomId)?.id !== tenant.id) continue;
-    loanInstallmentByRoom.set(tenant.roomId, loan.installmentAmount);
-  }
 
   const augustBills = buildMonthBills({
     month: DEMO_MONTH,
@@ -408,7 +381,6 @@ export function buildDemoState(): DemoState {
     meterEntry: meterEntries.get(DEMO_MONTH)!,
     adjustmentsByRoom: new Map(),
     prevDueByRoom,
-    loanInstallmentByRoom,
     existingRefs: priorBills.map((bill) => bill.paperRef),
   });
 
@@ -437,7 +409,6 @@ export function buildDemoState(): DemoState {
     property,
     rooms,
     tenants,
-    loans,
     meterEntries,
     bills: [...priorBills, ...augustBills],
     ledger: [...priorLedger, ...augustLedger],

@@ -19,6 +19,6 @@ const count = async (table, col = 'owner_id') => {
 
 const props = await admin.from('properties').select('id, name').eq('owner_id', owner.id);
 console.log('properties:', JSON.stringify(props.data));
-for (const t of ['rooms', 'tenants', 'bills', 'ledger_entries', 'loans', 'finance_entries', 'meter_readings', 'adjustments']) {
+for (const t of ['rooms', 'tenants', 'bills', 'ledger_entries', 'finance_entries', 'meter_readings', 'adjustments']) {
   console.log(t + ':', await count(t));
 }

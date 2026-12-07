@@ -3,8 +3,8 @@
  *
  * Usage: node --env-file=.env scripts/verify-fks.mjs
  *
- * Financial history must survive a tenant row disappearing: a bill, a ledger
- * entry and a loan all point at public.tenants, and those three must be
+ * Financial history must survive a tenant row disappearing: a bill and a
+ * ledger entry both point at public.tenants, and both must be
  * `on delete restrict`. A CASCADE sneaking back in would silently delete a
  * tenant's bills and payments, so this script asserts it and exits non-zero
  * when the database does not match. Read-only — it only SELECTs.
@@ -13,7 +13,7 @@
 import pg from 'pg';
 
 /** The FKs that must never cascade. */
-const REQUIRED_RESTRICT = ['bills', 'ledger_entries', 'loans'];
+const REQUIRED_RESTRICT = ['bills', 'ledger_entries'];
 
 /** pg_constraint.confdeltype → readable name. */
 const DELETE_RULES = {
@@ -82,4 +82,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('FK check OK — bills, ledger_entries and loans all restrict on delete.');
+console.log('FK check OK — bills and ledger_entries restrict on delete.');

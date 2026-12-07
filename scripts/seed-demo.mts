@@ -228,25 +228,6 @@ if (state.adjustments.length > 0) {
   if (error) throw error;
 }
 
-// ---- loan (নাফিসা · 5×1000 · 2 paid · add-to-bill ON) ----
-const { error: loanError } = await admin.from('loans').insert(
-  state.loans.map((loan) => ({
-    property_id: propertyId,
-    owner_id: owner.id,
-    tenant_id: tenantDbId(loan.tenantId),
-    total_amount: loan.totalAmount,
-    installment_count: loan.installmentCount,
-    installment_amount: loan.installmentAmount,
-    paid_installments: loan.paidInstallments,
-    add_to_bill: loan.addToBill,
-    status: loan.status,
-    note: loan.note ?? null,
-    created_at: loan.createdAt,
-    cancelled_at: loan.cancelledAt ?? null,
-  })),
-);
-if (loanError) throw loanError;
-
 // ---- finance entries (28's ব্যয় খাত · total ৳9,400) ----
 const { error: financeError } = await admin.from('finance_entries').insert(
   state.finance.map((entry) => ({
@@ -271,7 +252,6 @@ const tables = [
   'meter_readings',
   'bills',
   'ledger_entries',
-  'loans',
   'finance_entries',
   'adjustments',
 ] as const;
