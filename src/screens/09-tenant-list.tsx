@@ -153,11 +153,29 @@ export default function TenantList() {
     [data?.bills],
   );
 
+  const compareRooms = (a: string, b: string) =>
+    asciiDigits(a).localeCompare(asciiDigits(b), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
+
   const trimmed = query.trim();
-  const visibleTenants = tenants.filter((tenant) =>
-    matches(trimmed, tenant.name, roomMap.get(tenant.roomId ?? '')?.number ?? '', fmt.digits),
-  );
-  const visibleVacant = vacantRooms.filter((room) => matches(trimmed, '', room.number, fmt.digits));
+  const visibleTenants = tenants
+    .filter((tenant) =>
+      matches(trimmed, tenant.name, roomMap.get(tenant.roomId ?? '')?.number ?? '', fmt.digits),
+    )
+    .sort((a, b) => {
+      const roomA = roomMap.get(a.roomId ?? '')?.number ?? '';
+      const roomB = roomMap.get(b.roomId ?? '')?.number ?? '';
+      if (!roomA && !roomB) return a.name.localeCompare(b.name);
+      if (!roomA) return 1;
+      if (!roomB) return -1;
+      const cmp = compareRooms(roomA, roomB);
+      return cmp !== 0 ? cmp : a.name.localeCompare(b.name);
+    });
+  const visibleVacant = vacantRooms
+    .filter((room) => matches(trimmed, '', room.number, fmt.digits))
+    .sort((a, b) => compareRooms(a.number, b.number));
 
   const showTenants = filter !== 'vacant';
   const showVacant = filter !== 'active';
