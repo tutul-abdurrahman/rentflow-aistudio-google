@@ -10,7 +10,7 @@ import type { Property } from '../lib/types';
  *
  * Evaluates Supabase session (if configured), syncs profile language once per
  * session, checks platform admin status and property list:
- * - No session -> /login?redirect=...
+ * - No session -> '/' redirects to /welcome; other paths redirect to /login?redirect=...
  * - 0 properties -> if platform admin, allow /admin (redirect / -> /admin);
  *   otherwise redirect to /onboarding.
  * - >= 1 properties -> ensure activePropertyId is set; if active property is
@@ -60,9 +60,9 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
           setState({
             status: 'anon',
             redirectTo:
-              target && target !== '/'
-                ? `/login?redirect=${encodeURIComponent(target)}`
-                : '/login',
+              location.pathname === '/'
+                ? '/welcome'
+                : `/login?redirect=${encodeURIComponent(target)}`,
           });
         }
         return;

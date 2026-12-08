@@ -6,36 +6,71 @@ import { useI18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
 
 /**
- * 01 — লগ ইন (bare shell). Email + password (Tutul confirmed email-only),
- * visual card from design-output/screens/01-login.html. The annotated error
- * card is a real state on this route, not a separate screen.
+ * 01 — লগ ইন (bare shell, Cobalt-Ivory Design System).
+ * Email + password login preserving Supabase auth flow.
  */
 
-function BrandLockup() {
-  const { t } = useI18n();
+function AuthTopBar() {
+  const { lang, setLang, t } = useI18n();
 
   return (
-    <div className="flex flex-col items-center text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_8px_20px_-4px_rgba(13,122,109,0.48)]">
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <div className="flex items-center justify-between gap-3">
+      <Link
+        to="/welcome"
+        className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-[-0.025em] text-[#162347]"
+      >
+        <span
+          className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#2A468E] text-white shadow-[0_1px_2px_rgba(22,35,71,0.08)]"
           aria-hidden="true"
         >
-          <path d="M3 10.5 12 3l9 7.5" />
-          <path d="M5 9.5V21h14V9.5" />
-        </svg>
-      </span>
-      <p className="mt-3 text-xl font-bold tracking-tight text-ink">RentFlow</p>
-      <p className="mt-1 text-sm text-ink-faint">
-        {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
-      </p>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 20V7l8-4 8 4v13" />
+            <path d="M9 20v-7h6v7" />
+            <path d="M9 9h6" />
+          </svg>
+        </span>
+        <span>RentFlow</span>
+      </Link>
+
+      <div
+        className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] p-0.5"
+        role="group"
+        aria-label={t('ভাষা পরিবর্তন', 'Language toggle')}
+      >
+        <button
+          type="button"
+          aria-pressed={lang === 'en'}
+          onClick={() => setLang('en')}
+          className={
+            lang === 'en'
+              ? 'min-h-[30px] cursor-pointer rounded-full bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.06)] transition-colors'
+              : 'min-h-[30px] cursor-pointer rounded-full px-2.5 text-xs font-semibold text-[#4A5878] transition-colors hover:text-[#162347]'
+          }
+        >
+          EN
+        </button>
+        <button
+          type="button"
+          aria-pressed={lang === 'bn'}
+          onClick={() => setLang('bn')}
+          className={
+            lang === 'bn'
+              ? 'min-h-[30px] cursor-pointer rounded-full bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.06)] transition-colors'
+              : 'min-h-[30px] cursor-pointer rounded-full px-2.5 text-xs font-semibold text-[#4A5878] transition-colors hover:text-[#162347]'
+          }
+        >
+          {t('বাংলা', 'বাংলা')}
+        </button>
+      </div>
     </div>
   );
 }
@@ -44,8 +79,8 @@ function EyeIcon({ off }: { off: boolean }) {
   if (off) {
     return (
       <svg
-        width="20"
-        height="20"
+        width="18"
+        height="18"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -63,8 +98,8 @@ function EyeIcon({ off }: { off: boolean }) {
   }
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -87,7 +122,7 @@ export default function Login() {
     redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
       ? redirectParam
       : '/';
-  const { lang, setLang, t } = useI18n();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -100,7 +135,12 @@ export default function Login() {
     setError(null);
 
     if (!email.trim() || !password) {
-      setError(t('ইমেইল আর পাসওয়ার্ড দুটোই দিন।', 'Enter both your email and password.'));
+      setError(
+        t(
+          'ইমেইল আর পাসওয়ার্ড দুটোই দিন।',
+          'Enter both your email and password.',
+        ),
+      );
       return;
     }
 
@@ -112,7 +152,12 @@ export default function Login() {
     setSubmitting(false);
 
     if (authError) {
-      setError(t('ইমেইল বা পাসওয়ার্ড মিলছে না।', 'The email or password is not correct.'));
+      setError(
+        t(
+          'ইমেইল বা পাসওয়ার্ড আমাদের তথ্যের সাথে মেলেনি। ক্যাপস লক দেখুন বা পাসওয়ার্ড রিসেট করুন।',
+          'The email or password does not match our records. Check caps lock or reset your password.',
+        ),
+      );
       return;
     }
 
@@ -120,143 +165,146 @@ export default function Login() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col justify-center px-5 py-12">
-      <div className="mx-auto w-full max-w-md">
-        <BrandLockup />
+    <main
+      className="flex min-h-dvh flex-col justify-center bg-[#F8FBE2] px-4 py-8"
+      style={{
+        backgroundImage:
+          'radial-gradient(56% 58% at 78% 20%, rgba(75, 156, 194, 0.13), transparent 70%), radial-gradient(46% 50% at 14% 85%, rgba(199, 206, 91, 0.16), transparent 68%)',
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6 rounded-[12px] border border-[rgba(22,35,71,0.11)] bg-white p-6 shadow-[0_2px_6px_rgba(22,35,71,0.04),0_10px_26px_-12px_rgba(24,38,78,0.11)] sm:p-7">
+        <AuthTopBar />
 
-        <div className="mt-8 rounded-card border border-border bg-surface-raised p-6 sm:p-7">
-          <h1 className="text-lg font-semibold text-ink">{t('লগ ইন করুন', 'Log in')}</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {t('ইমেইল আর পাসওয়ার্ড দিয়ে লগ ইন করুন', 'Log in with your email and password')}
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.025em] text-[#162347]">
+            {t('আপনার বিল্ডিং ডেস্কে সাইন ইন করুন', 'Sign in to your building desk')}
+          </h1>
+          <p className="text-xs text-[#4A5878]">
+            {t(
+              'মালিক, ম্যানেজার বা কেয়ারটেকারের ইমেইল ও পাসওয়ার্ড দিন।',
+              'Enter your owner, manager, or caretaker email and password.',
+            )}
           </p>
+        </div>
 
-          <form className="mt-6" onSubmit={handleSubmit} noValidate>
-            <Input
-              label={t('ইমেইল', 'Email')}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
+        {error ? (
+          <div
+            role="alert"
+            className="flex flex-col gap-1.5 rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-3 text-sm text-[#C92A2A]"
+          >
+            <p className="font-semibold">{t('লগ ইন করা যায়নি', 'Could not log in')}</p>
+            <p className="text-xs leading-relaxed">{error}</p>
+            <p className="text-xs text-[#4A5878]">
+              <Link
+                to="/forgot-password"
+                className="font-semibold text-[#2A468E] hover:text-[#1E3570]"
+              >
+                {t('পাসওয়ার্ড রিসেট করুন →', 'Reset your password →')}
+              </Link>
+            </p>
+          </div>
+        ) : null}
 
-            <div className="mt-5 flex items-center justify-between">
+        <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+          <Input
+            label={t('ইমেইল ঠিকানা', 'Email address')}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              if (error) setError(null);
+            }}
+          />
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
               <label
                 htmlFor="login-password"
-                className="text-sm font-medium text-ink"
+                className="text-sm font-semibold text-[#162347]"
               >
                 {t('পাসওয়ার্ড', 'Password')}
               </label>
               <Link
                 to="/forgot-password"
-                className="text-sm font-medium text-primary transition-colors hover:text-primary-hover"
+                className="text-xs font-semibold text-[#2A468E] transition-colors hover:text-[#1E3570]"
               >
                 {t('পাসওয়ার্ড ভুলে গেছেন?', 'Forgot password?')}
               </Link>
             </div>
-            <div className="relative mt-1.5">
+            <div className="flex items-center gap-2">
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder="********"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-input border border-border bg-surface-raised py-3 pl-4 pr-12 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (error) setError(null);
+                }}
+                className="min-h-[44px] flex-1 rounded-[8px] border border-border-strong bg-white px-3.5 py-2.5 text-sm text-[#162347] shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors placeholder:text-ink-faint hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE] sm:text-base"
               />
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setShowPassword((value) => !value)}
-                aria-label={t('পাসওয়ার্ড দেখান/লুকান', 'Show/hide password')}
+                aria-label={
+                  showPassword
+                    ? t('পাসওয়ার্ড লুকান', 'Hide password')
+                    : t('পাসওয়ার্ড দেখান', 'Show password')
+                }
                 aria-pressed={showPassword}
-                className="absolute inset-y-0 right-3 flex items-center text-ink-faint transition-colors hover:text-ink-muted"
+                className="min-h-[44px] px-3"
               >
                 <EyeIcon off={showPassword} />
-              </button>
+              </Button>
             </div>
-
-            <Button type="submit" fullWidth disabled={submitting} className="mt-6">
-              {submitting
-                ? t('লগ ইন হচ্ছে…', 'Logging in…')
-                : t('লগ ইন', 'Log in')}
-            </Button>
-          </form>
-
-          <div className="mt-5 flex items-center gap-3">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-xs text-ink-faint">{t('অথবা', 'or')}</span>
-            <span className="h-px flex-1 bg-border" />
           </div>
 
-          <Link
-            to={
-              redirectParam
-                ? `/signup?redirect=${encodeURIComponent(redirectParam)}`
-                : '/signup'
-            }
-            className={buttonClass({ variant: 'secondary', fullWidth: true, className: 'mt-5' })}
-          >
-            {t('নতুন অ্যাকাউন্ট খুলুন', 'Create a new account')}
-          </Link>
+          <Button type="submit" fullWidth disabled={submitting} className="mt-1">
+            {submitting ? (
+              <>
+                <span
+                  className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+                  aria-hidden="true"
+                />
+                {t('সাইন ইন হচ্ছে…', 'Signing in…')}
+              </>
+            ) : (
+              t('সাইন ইন করুন', 'Sign in')
+            )}
+          </Button>
+        </form>
+
+        <div className="flex flex-col gap-3 border-t border-[rgba(22,35,71,0.11)] pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-[#4A5878]">
+              {t('নতুন বাড়িওয়ালা?', 'New landlord?')}
+            </span>
+            <Link
+              to={
+                redirectParam
+                  ? `/signup?redirect=${encodeURIComponent(redirectParam)}`
+                  : '/signup'
+              }
+              className={buttonClass({ variant: 'secondary', size: 'sm' })}
+            >
+              {t('অ্যাকাউন্ট খুলুন', 'Create account')}
+            </Link>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs text-[#4A5878]">
+            <Link
+              to="/welcome"
+              className="transition-colors hover:text-[#2A468E]"
+            >
+              {t('← রেন্টফ্লো মূল পাতায় ফিরুন', '← Back to RentFlow overview')}
+            </Link>
+          </div>
         </div>
-
-        <p className="mt-8 text-center text-xs leading-relaxed text-ink-faint">
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
-            title={
-              lang === 'bn'
-                ? t('English-এ দেখুন', 'Switch to English')
-                : t('বাংলায় দেখুন', 'Switch to Bangla')
-            }
-            className="transition-colors hover:text-ink-muted"
-          >
-            {t('ভাষা — বাংলা', 'Language — English')}
-          </button>
-        </p>
-
-        {error ? (
-          <section
-            className="mt-10 border-t border-border-strong pt-8"
-            aria-label={t('লগ ইন ব্যর্থ', 'Log in failed')}
-          >
-            <div className="flex items-start gap-2.5 rounded-card border border-border bg-surface-raised px-4 py-3.5">
-              <svg
-                className="mt-0.5 shrink-0 text-danger"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3 1 21h22L12 3z" />
-                <path d="M12 10v5" />
-                <path d="M12 18h.01" />
-              </svg>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink">
-                  {t('লগ ইন করা যায়নি', 'Could not log in')}
-                </p>
-                <p className="mt-0.5 text-sm font-medium text-danger">{error}</p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-faint">
-                  {t('আবার চেষ্টা করুন — ভুলে গেলে', 'Try again — if you forgot it, ')}{' '}
-                  <Link
-                    to="/forgot-password"
-                    className="font-medium text-primary transition-colors hover:text-primary-hover"
-                  >
-                    {t('পাসওয়ার্ড বদলান', 'reset your password')}
-                  </Link>
-                  {t('।', '.')}
-                </p>
-              </div>
-            </div>
-          </section>
-        ) : null}
       </div>
     </main>
   );

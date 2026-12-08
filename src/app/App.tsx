@@ -39,8 +39,9 @@ function GuardedBareLayout() {
   );
 }
 
-/** Bare routes reachable before sign-in (auth + onboarding + invite landing). */
+/** Bare routes reachable before sign-in (marketing + auth + onboarding + invite landing). */
 const PUBLIC_BARE_PATHS = new Set([
+  '/welcome',
   '/login',
   '/signup',
   '/forgot-password',
