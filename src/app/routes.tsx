@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import Dashboard from '../screens/02-dashboard';
+import Landing from '../screens/00-landing';
 import Login from '../screens/01-login';
 import Signup from '../screens/05-signup';
 import ForgotPassword from '../screens/06-forgot-password';
@@ -52,6 +53,9 @@ export interface AppRoute {
  */
 export const routes: AppRoute[] = [
   { path: '/', Component: Dashboard, shell: 'app' },
+
+  // public marketing & pricing
+  { path: '/welcome', Component: Landing, shell: 'bare' },
 
   // auth / onboarding / governance
   { path: '/login', Component: Login, shell: 'bare' },

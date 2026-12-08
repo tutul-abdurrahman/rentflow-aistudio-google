@@ -1,21 +1,17 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Button from '../components/Button';
+import Button, { buttonClass } from '../components/Button';
 import Input from '../components/Input';
 import { useI18n, type I18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
 
 /**
- * 05 — নতুন অ্যাকাউন্ট (bare shell). Visual card from 05-signup.html.
- * Flow is email-based (Tutul confirmed email-only): signUp(email, password)
- * sends the confirmation OTP, then verifyOtp type 'signup'. Password boxes
- * replaced the design's single "মোবাইল নম্বর" step; OTP client-side
- * auto-advance/backspace behaviour is kept.
+ * 05 — নতুন অ্যাকাউন্ট (bare shell, Cobalt-Ivory Design System).
+ * Email + password signup with 6-digit OTP verification via Supabase Auth.
  */
 
 const OTP_LENGTH = 6;
 
-/** OTP box labels — one per digit, in both languages. */
 function otpLabels(t: I18n['t']): string[] {
   return [
     t('ওটিপি প্রথম সংখ্যা', 'OTP first digit'),
@@ -35,6 +31,12 @@ function authErrorMessage(message: string, t: I18n['t']): string {
       'Too many attempts. Please try again in a few minutes.',
     );
   }
+  if (lower.includes('already') || lower.includes('registered')) {
+    return t(
+      'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগ ইন করুন।',
+      'An account already exists with this email. Log in instead.',
+    );
+  }
   if (lower.includes('password')) {
     return t(
       'পাসওয়ার্ড দুর্বল। অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।',
@@ -50,68 +52,68 @@ function authErrorMessage(message: string, t: I18n['t']): string {
   );
 }
 
-function BrandLockup() {
-  const { t } = useI18n();
+function AuthTopBar() {
+  const { lang, setLang, t } = useI18n();
 
   return (
-    <div className="flex flex-col items-center text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_8px_20px_-4px_rgba(13,122,109,0.48)]">
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <div className="flex items-center justify-between gap-3">
+      <Link
+        to="/welcome"
+        className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-[-0.025em] text-[#162347]"
+      >
+        <span
+          className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#2A468E] text-white shadow-[0_1px_2px_rgba(22,35,71,0.08)]"
           aria-hidden="true"
         >
-          <path d="M3 10.5 12 3l9 7.5" />
-          <path d="M5 9.5V21h14V9.5" />
-        </svg>
-      </span>
-      <p className="mt-3 text-xl font-bold tracking-tight text-ink">RentFlow</p>
-      <p className="mt-0.5 text-sm text-ink-faint">
-        {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
-      </p>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 20V7l8-4 8 4v13" />
+            <path d="M9 20v-7h6v7" />
+            <path d="M9 9h6" />
+          </svg>
+        </span>
+        <span>RentFlow</span>
+      </Link>
+
+      <div
+        className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] p-0.5"
+        role="group"
+        aria-label={t('ভাষা পরিবর্তন', 'Language toggle')}
+      >
+        <button
+          type="button"
+          aria-pressed={lang === 'en'}
+          onClick={() => setLang('en')}
+          className={
+            lang === 'en'
+              ? 'min-h-[30px] cursor-pointer rounded-full bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.06)] transition-colors'
+              : 'min-h-[30px] cursor-pointer rounded-full px-2.5 text-xs font-semibold text-[#4A5878] transition-colors hover:text-[#162347]'
+          }
+        >
+          EN
+        </button>
+        <button
+          type="button"
+          aria-pressed={lang === 'bn'}
+          onClick={() => setLang('bn')}
+          className={
+            lang === 'bn'
+              ? 'min-h-[30px] cursor-pointer rounded-full bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.06)] transition-colors'
+              : 'min-h-[30px] cursor-pointer rounded-full px-2.5 text-xs font-semibold text-[#4A5878] transition-colors hover:text-[#162347]'
+          }
+        >
+          {t('বাংলা', 'বাংলা')}
+        </button>
+      </div>
     </div>
-  );
-}
-
-function SendIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-    </svg>
-  );
-}
-
-function ArrowRightIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
   );
 }
 
@@ -119,8 +121,8 @@ function EyeIcon({ off }: { off: boolean }) {
   if (off) {
     return (
       <svg
-        width="20"
-        height="20"
+        width="18"
+        height="18"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -138,8 +140,8 @@ function EyeIcon({ off }: { off: boolean }) {
   }
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -153,9 +155,6 @@ function EyeIcon({ off }: { off: boolean }) {
     </svg>
   );
 }
-
-const OTP_BOX_CLASS =
-  'h-[3.25rem] w-full rounded-md border bg-surface-raised text-center text-lg font-semibold text-ink caret-primary transition-colors focus:border-border-focus';
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -221,7 +220,6 @@ export default function Signup() {
       return;
     }
     if (data.session) {
-      // Email confirmation is disabled for this project — already signed in.
       if (safeRedirect) {
         navigate(safeRedirect, { replace: true });
         return;
@@ -241,7 +239,6 @@ export default function Signup() {
       setOtp((prev) => prev.map((value, i) => (i === index ? '' : value)));
       return;
     }
-    // Paste of the full code fills every box; typing advances one step.
     if (digits.length > 1) {
       const next = [...otp];
       for (let i = 0; i < OTP_LENGTH; i += 1) {
@@ -277,7 +274,12 @@ export default function Signup() {
     });
     setSubmitting(false);
     if (error) {
-      setOtpError(t('ওটিপি মিলছে না। আবার চেষ্টা করুন।', 'The OTP does not match. Try again.'));
+      setOtpError(
+        t(
+          'ওটিপি মিলছে না বা মেয়াদ শেষ হয়েছে। আবার চেষ্টা করুন।',
+          'That 6-digit code did not match or expired. Try again or resend.',
+        ),
+      );
       return;
     }
     if (safeRedirect) {
@@ -304,149 +306,188 @@ export default function Signup() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col justify-center px-5 py-12">
-      <div className="mx-auto w-full max-w-md">
-        <BrandLockup />
+    <main
+      className="flex min-h-dvh flex-col justify-center bg-[#F8FBE2] px-4 py-8"
+      style={{
+        backgroundImage:
+          'radial-gradient(56% 58% at 78% 20%, rgba(75, 156, 194, 0.13), transparent 70%), radial-gradient(46% 50% at 14% 85%, rgba(199, 206, 91, 0.16), transparent 68%)',
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-[460px] flex-col gap-6 rounded-[12px] border border-[rgba(22,35,71,0.11)] bg-white p-6 shadow-[0_2px_6px_rgba(22,35,71,0.04),0_10px_26px_-12px_rgba(24,38,78,0.11)] sm:p-7">
+        <AuthTopBar />
 
-        <div className="mt-8 rounded-card border border-border bg-surface-raised p-5">
-          {step !== 3 ? (
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink-faint">
-                  {t('ধাপ', 'Step')} <span>{fmt.digits(step === 1 ? '1' : '2')}</span>/
-                  {fmt.digits('2')}
-                </span>
-                <span className="text-xs font-semibold text-ink">
-                  {step === 1 ? t('ইমেইল', 'Email') : t('যাচাই', 'Verify')}
-                </span>
-              </div>
-              <div className="mt-2 flex gap-1.5">
-                <span
-                  className={`h-1 flex-1 rounded-full ${step >= 1 ? 'bg-primary' : 'bg-border'}`}
-                />
-                <span
-                  className={`h-1 flex-1 rounded-full ${step >= 2 ? 'bg-primary' : 'bg-border'}`}
-                />
-              </div>
+        {step !== 3 ? (
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center rounded-[4px] border border-[#D7DD7E] bg-[#C7CE5B] px-2.5 py-0.5 text-xs font-semibold text-[#162347]">
+                {step === 1
+                  ? t(
+                      `ধাপ ${fmt.digits(1)} / ${fmt.digits(2)} · মালিকের তথ্য`,
+                      'Step 1 of 2 · Owner details',
+                    )
+                  : t(
+                      `ধাপ ${fmt.digits(2)} / ${fmt.digits(2)} · ইমেইল ওটিপি`,
+                      'Step 2 of 2 · Email OTP',
+                    )}
+              </span>
+              <span className="text-xs font-medium text-[#4A5878]">
+                {step === 1 ? t('অ্যাকাউন্ট', 'Account') : t('যাচাই', 'Verify')}
+              </span>
             </div>
-          ) : null}
+            <div className="mt-2.5 flex gap-1.5">
+              <span
+                className={`h-1 flex-1 rounded-full ${step >= 1 ? 'bg-[#2A468E]' : 'bg-[rgba(22,35,71,0.11)]'}`}
+              />
+              <span
+                className={`h-1 flex-1 rounded-full ${step >= 2 ? 'bg-[#2A468E]' : 'bg-[rgba(22,35,71,0.11)]'}`}
+              />
+            </div>
+          </div>
+        ) : null}
 
-          {step === 1 ? (
-            <section className="mt-6">
-              <h1 className="text-lg font-semibold text-ink">
-                {t('নতুন অ্যাকাউন্ট', 'Create an account')}
+        {step === 1 ? (
+          <section className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.025em] text-[#162347]">
+                {t('৩টি রুম আজীবন ফ্রি দিয়ে শুরু করুন', 'Start with 3 rooms free')}
               </h1>
-              <p className="mt-1 text-sm text-ink-muted">
+              <p className="text-xs leading-relaxed text-[#4A5878]">
                 {t(
-                  'ইমেইল আর পাসওয়ার্ড দিন। ইমেইলে পাঠানো ওটিপি দিয়ে যাচাই হবে।',
-                  'Enter an email and a password. We will verify you with an OTP sent to your email.',
+                  '৪+ রুম যোগ করলে ১৪ দিনের সম্পূর্ণ ফ্রি ট্রায়াল—কোনো কার্ড লাগবে না। ইমেইলে ৬ সংখ্যার ওটিপি যাবে।',
+                  '14-day full Building trial included when you add 4+ rooms. No card required. We will send a 6-digit OTP to your email.',
                 )}
               </p>
+            </div>
 
-              <form className="mt-5" onSubmit={handleSendOtp} noValidate>
-                <Input
-                  label={t('ইমেইল', 'Email')}
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
+            <form className="flex flex-col gap-4" onSubmit={handleSendOtp} noValidate>
+              <Input
+                label={t('ইমেইল ঠিকানা', 'Email address')}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (formError) setFormError(null);
+                }}
+              />
 
+              <div>
                 <label
                   htmlFor="signup-pass"
-                  className="mt-4 block text-sm font-medium text-ink"
+                  className="mb-1.5 block text-sm font-semibold text-[#162347]"
                 >
-                  {t('পাসওয়ার্ড', 'Password')}
+                  {t('পাসওয়ার্ড তৈরি করুন', 'Create password')}
                 </label>
-                <div className="relative mt-1.5">
+                <div className="flex items-center gap-2">
                   <input
                     id="signup-pass"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     placeholder="********"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    className="w-full rounded-input border border-border bg-surface-raised py-3 pl-4 pr-12 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    className="min-h-[44px] flex-1 rounded-[8px] border border-border-strong bg-white px-3.5 py-2.5 text-sm text-[#162347] shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors placeholder:text-ink-faint hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE] sm:text-base"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setShowPassword((value) => !value)}
                     aria-label={t('পাসওয়ার্ড দেখান/লুকান', 'Show/hide password')}
                     aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-3 flex items-center text-ink-faint transition-colors hover:text-ink-muted"
+                    className="min-h-[44px] px-3"
                   >
                     <EyeIcon off={showPassword} />
-                  </button>
+                  </Button>
                 </div>
+              </div>
 
+              <div>
                 <label
                   htmlFor="signup-pass-2"
-                  className="mt-4 block text-sm font-medium text-ink"
+                  className="mb-1.5 block text-sm font-semibold text-[#162347]"
                 >
                   {t('পাসওয়ার্ড আবার দিন', 'Repeat password')}
                 </label>
-                <div className="relative mt-1.5">
+                <div className="flex items-center gap-2">
                   <input
                     id="signup-pass-2"
                     type={showConfirm ? 'text' : 'password'}
                     autoComplete="new-password"
                     placeholder="********"
                     value={confirm}
-                    onChange={(event) => setConfirm(event.target.value)}
-                    className="w-full rounded-input border border-border bg-surface-raised py-3 pl-4 pr-12 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                    onChange={(event) => {
+                      setConfirm(event.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    className="min-h-[44px] flex-1 rounded-[8px] border border-border-strong bg-white px-3.5 py-2.5 text-sm text-[#162347] shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors placeholder:text-ink-faint hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE] sm:text-base"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setShowConfirm((value) => !value)}
                     aria-label={t('পাসওয়ার্ড দেখান/লুকান', 'Show/hide password')}
                     aria-pressed={showConfirm}
-                    className="absolute inset-y-0 right-3 flex items-center text-ink-faint transition-colors hover:text-ink-muted"
+                    className="min-h-[44px] px-3"
                   >
                     <EyeIcon off={showConfirm} />
-                  </button>
+                  </Button>
                 </div>
-
-                <p className="mt-2 text-xs text-ink-faint">
-                  {t(
-                    'অন্তত ৬টি অক্ষর। সহজে মনে রাখা যায় এমন পাসওয়ার্ড দিন।',
-                    'At least 6 characters. Use a password you can remember easily.',
-                  )}
+                <p className="mt-1.5 text-xs text-[#4A5878]">
+                  {t('অন্তত ৬ অক্ষরের হতে হবে।', 'At least 6 characters.')}
                 </p>
-                {formError ? (
-                  <p className="mt-2 text-xs text-danger">{formError}</p>
-                ) : null}
+              </div>
 
-                <Button
-                  type="submit"
-                  fullWidth
-                  disabled={submitting}
-                  leadingIcon={<SendIcon />}
-                  className="mt-5"
+              {formError ? (
+                <div
+                  role="alert"
+                  className="rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#C92A2A]"
                 >
-                  {submitting
-                    ? t('ওটিপি পাঠানো হচ্ছে…', 'Sending OTP…')
-                    : t('ওটিপি পাঠান', 'Send OTP')}
-                </Button>
-              </form>
-            </section>
-          ) : null}
+                  {formError}
+                </div>
+              ) : null}
 
-          {step === 2 ? (
-            <section className="mt-6">
-              <h1 className="text-lg font-semibold text-ink">
-                {t('ওটিপি দিন', 'Enter the OTP')}
+              <Button type="submit" fullWidth disabled={submitting}>
+                {submitting
+                  ? t('ওটিপি পাঠানো হচ্ছে…', 'Sending verification code…')
+                  : t('৬ সংখ্যার ওটিপি পাঠান', 'Send 6-digit verification code')}
+              </Button>
+            </form>
+          </section>
+        ) : null}
+
+        {step === 2 ? (
+          <section className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.025em] text-[#162347]">
+                {t('আপনার ইমেইলের কোড লিখুন', 'Check your email for the code')}
               </h1>
-              <p className="mt-1 text-sm text-ink-muted">
-                <span className="font-semibold text-ink">{email.trim()}</span>{' '}
-                {t(
-                  'ঠিকানায় পাঠানো ৬ সংখ্যার ওটিপি লিখুন।',
-                  'Enter the 6-digit OTP sent to that address.',
-                )}
+              <p className="text-xs text-[#4A5878]">
+                {t('আমরা ৬ সংখ্যার ওটিপি পাঠিয়েছি:', 'We sent a 6-digit OTP to')}{' '}
+                <strong className="font-mono text-[#162347]">{email.trim()}</strong>
               </p>
+            </div>
 
-              <form className="mt-5" onSubmit={handleVerify} noValidate>
+            {otpError ? (
+              <div
+                role="alert"
+                className="rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-semibold text-[#C92A2A]"
+              >
+                {otpError}
+              </div>
+            ) : null}
+
+            <form className="flex flex-col gap-4" onSubmit={handleVerify} noValidate>
+              <div>
+                <span className="mb-1.5 block text-sm font-semibold text-[#162347]">
+                  {t('৬ সংখ্যার যাচাই কোড', '6-digit verification code')}
+                </span>
                 <div className="grid grid-cols-6 gap-2">
                   {otp.map((value, index) => (
                     <input
@@ -463,124 +504,104 @@ export default function Signup() {
                       maxLength={OTP_LENGTH}
                       aria-label={otpLabelList[index]}
                       aria-invalid={otpError ? true : undefined}
-                      className={`${OTP_BOX_CLASS} ${otpError ? 'border-danger' : 'border-border'}`}
+                      className={`h-12 w-full rounded-[8px] border bg-white text-center font-mono text-lg font-bold tabular-nums text-[#162347] transition-colors focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE] ${
+                        otpError ? 'border-[#DC2626] bg-[#FEF2F2]' : 'border-border-strong'
+                      }`}
                     />
                   ))}
                 </div>
-                {otpError ? (
-                  <p className="mt-2 text-xs text-danger">{otpError}</p>
-                ) : null}
-
-                <Button
-                  type="submit"
-                  fullWidth
-                  disabled={submitting}
-                  className="mt-4"
-                >
-                  {submitting
-                    ? t('যাচাই হচ্ছে…', 'Verifying…')
-                    : t('ওটিপি যাচাই করুন', 'Verify OTP')}
-                </Button>
-
-                <p className="mt-4 text-center text-sm text-ink-muted">
-                  {t('ওটিপি পাননি?', 'Did not get the OTP?')}{' '}
-                  <button
-                    type="button"
-                    onClick={handleResend}
-                    className="font-semibold text-primary transition-colors hover:text-primary-hover"
-                  >
-                    {t('আবার পাঠান', 'Send again')}
-                  </button>
-                </p>
-                {resendNote ? (
-                  <p className="mt-2 text-center text-xs text-success">
-                    {t('নতুন ওটিপি পাঠানো হয়েছে।', 'A new OTP has been sent.')}
-                  </p>
-                ) : null}
-              </form>
-            </section>
-          ) : null}
-
-          {step === 3 ? (
-            <section className="mt-2">
-              <div className="flex flex-col items-center pt-2 text-center">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-tint text-primary">
-                  <svg
-                    width="30"
-                    height="30"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
-                <h1 className="mt-4 text-lg font-semibold text-ink">
-                  {t('অ্যাকাউন্ট তৈরি হয়েছে', 'Account created')}
-                </h1>
-                <p className="mt-1.5 text-sm text-ink-muted">
-                  {t(
-                    'স্বাগতম! এক মিনিটেই আপনার বাড়ি সেটআপ করে নিন।',
-                    'Welcome! Set up your property in a minute.',
-                  )}
-                </p>
-                <Button
-                  fullWidth
-                  className="mt-6"
-                  onClick={() => navigate(safeRedirect ?? '/onboarding')}
-                >
-                  {safeRedirect
-                    ? t('এগিয়ে যান', 'Continue')
-                    : t('অনবোর্ডিং শুরু করুন', 'Start onboarding')}{' '}
-                  <ArrowRightIcon />
-                </Button>
-                <p className="mt-4 text-sm text-ink-muted">
-                  {t('আগেই অ্যাকাউন্ট আছে?', 'Already have an account?')}{' '}
-                  <Link
-                    to={
-                      redirectParam
-                        ? `/login?redirect=${encodeURIComponent(redirectParam)}`
-                        : '/login'
-                    }
-                    className="font-semibold text-primary transition-colors hover:text-primary-hover"
-                  >
-                    {t('লগ ইন', 'Log in')}
-                  </Link>
-                </p>
               </div>
-            </section>
-          ) : null}
-        </div>
 
-        <p className="mt-6 text-center">
+              <Button type="submit" fullWidth disabled={submitting}>
+                {submitting
+                  ? t('যাচাই হচ্ছে…', 'Verifying…')
+                  : t('যাচাই করে বাড়ি সেটআপ করুন →', 'Verify & Set Up Building →')}
+              </Button>
+
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setStep(1);
+                    setOtpError(null);
+                  }}
+                >
+                  {t('← ইমেইল বদলান', '← Edit email')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleResend}
+                >
+                  {t('আবার ওটিপি পাঠান', 'Resend code')}
+                </Button>
+              </div>
+
+              {resendNote ? (
+                <p className="text-center text-xs font-semibold text-[#047857]">
+                  {t('নতুন ওটিপি পাঠানো হয়েছে।', 'A new OTP has been sent.')}
+                </p>
+              ) : null}
+            </form>
+          </section>
+        ) : null}
+
+        {step === 3 ? (
+          <section className="flex flex-col items-center gap-3 py-2 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </span>
+            <h1 className="font-display text-xl font-bold text-[#162347]">
+              {t('অ্যাকাউন্ট তৈরি হয়েছে', 'Account created')}
+            </h1>
+            <p className="text-sm text-[#4A5878]">
+              {t(
+                'স্বাগতম! এক মিনিটেই আপনার বাড়ি ও ইউটিলিটি নিয়ম সেটআপ করে নিন।',
+                'Welcome! Set up your building and utility rules in a minute.',
+              )}
+            </p>
+            <Button
+              fullWidth
+              className="mt-2"
+              onClick={() => navigate(safeRedirect ?? '/onboarding')}
+            >
+              {safeRedirect
+                ? t('এগিয়ে যান →', 'Continue →')
+                : t('বাড়ি সেটআপ শুরু করুন →', 'Start building setup →')}
+            </Button>
+          </section>
+        ) : null}
+
+        <div className="flex items-center justify-between gap-2 border-t border-[rgba(22,35,71,0.11)] pt-4">
+          <span className="text-xs text-[#4A5878]">
+            {t('আগে থেকেই অ্যাকাউন্ট আছে?', 'Already have an account?')}
+          </span>
           <Link
             to={
               redirectParam
                 ? `/login?redirect=${encodeURIComponent(redirectParam)}`
                 : '/login'
             }
-            className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
+            className={buttonClass({ variant: 'secondary', size: 'sm' })}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M19 12H5M11 18l-6-6 6-6" />
-            </svg>
-            {t('লগ ইন এ ফিরে যান', 'Back to log in')}
+            {t('লগ ইন করুন', 'Sign in')}
           </Link>
-        </p>
+        </div>
       </div>
     </main>
   );

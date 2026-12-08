@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRepository } from '../app/repository';
-import Button from '../components/Button';
+import Button, { buttonClass } from '../components/Button';
 import Input from '../components/Input';
 import Select from '../components/Select';
 import { useI18n } from '../lib/i18n';
@@ -10,7 +10,7 @@ import type { WaterSplitRule } from '../lib/types';
 export default function AddProperty() {
   const repo = useRepository();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { lang, setLang, t } = useI18n();
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -29,8 +29,13 @@ export default function AddProperty() {
     if (submitting) return;
     setError(null);
 
-    if (!name.trim()) {
-      setError(t('প্রপার্টির নাম দিন।', 'Enter the property name.'));
+    if (!name.trim() || !address.trim()) {
+      setError(
+        t(
+          'জমা দেওয়ার আগে বাড়ির নাম ও ঠিকানা লিখুন।',
+          'Enter the building name and address to submit.',
+        ),
+      );
       return;
     }
 
@@ -85,144 +90,188 @@ export default function AddProperty() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col justify-center px-5 py-10">
-      <div className="mx-auto w-full max-w-lg">
-        <div className="mb-4 flex items-center justify-between">
+    <main
+      className="flex min-h-dvh flex-col justify-center bg-[#F8FBE2] px-4 py-10"
+      style={{
+        backgroundImage:
+          'radial-gradient(56% 58% at 78% 20%, rgba(75, 156, 194, 0.13), transparent 70%), radial-gradient(46% 50% at 14% 85%, rgba(199, 206, 91, 0.16), transparent 68%)',
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 rounded-[12px] border border-[rgba(22,35,71,0.11)] bg-white p-6 shadow-[0_2px_6px_rgba(22,35,71,0.04),0_10px_26px_-12px_rgba(24,38,78,0.11)] sm:p-7">
+        <div className="flex items-center justify-between gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+            className={buttonClass({ variant: 'secondary', size: 'sm' })}
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            {t('ফিরে যান', 'Back')}
+            {t('← ড্যাশবোর্ডে ফিরুন', '← Back to dashboard')}
           </Link>
+
+          <div
+            className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] p-0.5"
+            role="group"
+            aria-label={t('ভাষা পরিবর্তন', 'Language toggle')}
+          >
+            <button
+              type="button"
+              aria-pressed={lang === 'en'}
+              onClick={() => setLang('en')}
+              className={
+                lang === 'en'
+                  ? 'min-h-[30px] cursor-pointer rounded-full bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.06)] transition-colors'
+                  : 'min-h-[30px] cursor-pointer rounded-full px-2.5 text-xs font-semibold text-[#4A5878] transition-colors hover:text-[#162347]'
+              }
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              aria-pressed={lang === 'bn'}
+              onClick={() => setLang('bn')}
+              className={
+                lang === 'bn'
+                  ? 'min-h-[30px] cursor-pointer rounded-full bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.06)] transition-colors'
+                  : 'min-h-[30px] cursor-pointer rounded-full px-2.5 text-xs font-semibold text-[#4A5878] transition-colors hover:text-[#162347]'
+              }
+            >
+              {t('বাংলা', 'বাংলা')}
+            </button>
+          </div>
         </div>
 
-        <section className="rounded-card border border-border bg-surface-raised p-5 sm:p-6">
-          <h1 className="text-lg font-bold text-ink">
-            {t('নতুন প্রপার্টি যোগ করুন', 'Add new property')}
+        <div className="flex flex-col gap-1.5">
+          <span className="inline-flex w-fit items-center rounded-full border border-[#93ACDF] bg-[#E3EAF8] px-3 py-1 text-xs font-bold text-[#2A468E]">
+            {t('একাধিক বাড়ির মালিক', 'Multi-Property Owner')}
+          </span>
+          <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.025em] text-[#162347]">
+            {t('আপনার অ্যাকাউন্টে আরেকটি বাড়ি যোগ করুন', 'Add another building to your account')}
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="text-xs leading-relaxed text-[#4A5878]">
             {t(
-              'নতুন প্রপার্টি তৈরি করার পর সুপার অ্যাডমিন অনুমোদন করলে ড্যাশবোর্ড চালু হবে।',
-              'Once created, a Super Admin approval will activate the dashboard for this property.',
+              'নতুন বাড়ি চালুর আগে সুপার অ্যাডমিন অনুমোদনের অপেক্ষায় থাকবে। আপনার চালু বাড়িগুলো স্বাভাবিকভাবেই চলবে।',
+              'New buildings are queued for Super Admin approval before monthly billing opens. Your active properties remain uninterrupted.',
             )}
           </p>
+        </div>
 
-          <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
-            <Input
-              label={t('বাড়ির / প্রপার্টির নাম', 'Property name')}
-              type="text"
-              placeholder={t('যেমন: স্বপ্ননীড় — উত্তরা', 'e.g. Swapnaneer — Uttara')}
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setError(null);
-              }}
-            />
+        <div
+          role="note"
+          className="rounded-[8px] border border-[#D7DD7E] bg-[#F6F8D8] px-3.5 py-2.5 text-xs font-medium text-[#162347]"
+        >
+          {t(
+            'প্রতিটি বাড়ির নিজস্ব মিটার রেট, ভাড়াটে এবং ৬-স্লিপ A4 বিল নম্বর আলাদা থাকবে।',
+            'Each building keeps separate sub-meter rates, tenants, and 6-up A4 slip numbering.',
+          )}
+        </div>
 
-            <Input
-              label={t('ঠিকানা', 'Address')}
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
+        <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+          <Input
+            label={t('বাড়ির / প্রপার্টির নাম', 'Property Name')}
+            type="text"
+            placeholder={t('যেমন: শান্তি নিবাস', 'e.g. Shanti Nibash')}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError(null);
+            }}
+          />
 
+          <Input
+            label={t('বাড়ির ঠিকানা', 'Building Address')}
+            type="text"
+            placeholder={t('যেমন: বাসা ১৮, জয়দেবপুর, গাজীপুর', 'e.g. House 18, Joydebpur, Gazipur-1700')}
+            value={address}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              setError(null);
+            }}
+          />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
-              label={t('মালিকের মোবাইল নম্বর', 'Owner phone')}
+              label={t('মালিকের মোবাইল নম্বর', 'Owner Contact Phone')}
               type="tel"
               inputMode="numeric"
+              placeholder="01711-234567"
               value={ownerPhone}
               onChange={(e) => setOwnerPhone(e.target.value)}
             />
+            <Input
+              label={t('বিদ্যুৎ রেট (৳ / ইউনিট)', 'Electricity Rate (৳ / unit)')}
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              prefix={t('৳', '৳')}
+              placeholder="8.00"
+              value={electricityRate}
+              onChange={(e) => setElectricityRate(e.target.value)}
+            />
+          </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
-                label={t('বিদ্যুৎ রেট (৳/ইউনিট)', 'Electricity rate (৳/unit)')}
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                prefix={t('৳', '৳')}
-                value={electricityRate}
-                onChange={(e) => setElectricityRate(e.target.value)}
-              />
-              <Input
-                label={t('ওয়েস্ট ফি (৳/রুম/মাস)', 'Waste fee (৳/room/month)')}
-                type="number"
-                inputMode="numeric"
-                prefix={t('৳', '৳')}
-                value={wasteFee}
-                onChange={(e) => setWasteFee(e.target.value)}
-              />
-            </div>
-
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label={t('ময়লা ও সার্ভিস ফি (৳ / রুম)', 'Waste Fee (৳ / room)')}
+              type="number"
+              inputMode="numeric"
+              prefix={t('৳', '৳')}
+              placeholder="150"
+              value={wasteFee}
+              onChange={(e) => setWasteFee(e.target.value)}
+            />
             <Select
               id="new-prop-water-rule"
-              label={t('পানির বিল ভাগ করার নিয়ম', 'Water split rule')}
+              label={t('পানির বিল বণ্টন', 'Water Split Rule')}
               value={waterRule}
               onChange={(e) => setWaterRule(e.target.value as WaterSplitRule)}
             >
               <option value="occupied_plus_one">
-                {t(
-                  'ব্যবহৃত ইউনিট ÷ (ব্যবহৃত রুম + ১)',
-                  'Used units ÷ (occupied rooms + 1)',
-                )}
+                {t('মিটার ÷ (ভাড়া রুম + ১)', 'Metered ÷ (occupied + 1)')}
               </option>
               <option value="occupied_only">
-                {t(
-                  'ব্যবহৃত ইউনিট ÷ ব্যবহৃত রুম',
-                  'Used units ÷ occupied rooms',
-                )}
+                {t('মিটার ÷ ভাড়া রুম', 'Metered ÷ occupied rooms')}
               </option>
               <option value="fixed_per_room">
-                {t('প্রতি রুম ফিক্সড ফি', 'Fixed fee per room')}
+                {t('প্রতি রুমে নির্দিষ্ট', 'Fixed per room')}
               </option>
               <option value="none">
                 {t('পানির বিল আলাদা নয়', 'No separate water charge')}
               </option>
             </Select>
+          </div>
 
-            {waterRule === 'fixed_per_room' ? (
-              <Input
-                label={t('ফিক্সড পানি ফি (৳/রুম/মাস)', 'Fixed water fee (৳/room/month)')}
-                type="number"
-                inputMode="numeric"
-                prefix={t('৳', '৳')}
-                value={waterFixedFee}
-                onChange={(e) => setWaterFixedFee(e.target.value)}
-              />
-            ) : null}
+          {waterRule === 'fixed_per_room' ? (
+            <Input
+              label={t('ফিক্সড পানি ফি (৳/রুম/মাস)', 'Fixed water fee (৳/room/month)')}
+              type="number"
+              inputMode="numeric"
+              prefix={t('৳', '৳')}
+              value={waterFixedFee}
+              onChange={(e) => setWaterFixedFee(e.target.value)}
+            />
+          ) : null}
 
-            {error ? (
-              <p className="text-xs font-medium text-danger">{error}</p>
-            ) : null}
-
-            <div className="flex gap-3 pt-2">
-              <Link
-                to="/more"
-                className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover"
-              >
-                {t('বাতিল', 'Cancel')}
-              </Link>
-              <Button type="submit" className="flex-1" disabled={submitting}>
-                {submitting
-                  ? t('তৈরি হচ্ছে…', 'Creating…')
-                  : t('প্রপার্টি তৈরি করুন', 'Create property')}
-              </Button>
+          {error ? (
+            <div
+              role="alert"
+              className="rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#C92A2A]"
+            >
+              {error}
             </div>
-          </form>
-        </section>
+          ) : null}
+
+          <div className="flex gap-3 border-t border-[rgba(22,35,71,0.11)] pt-4">
+            <Link
+              to="/more"
+              className={buttonClass({ variant: 'secondary', className: 'flex-1' })}
+            >
+              {t('বাতিল', 'Cancel')}
+            </Link>
+            <Button type="submit" className="flex-1" disabled={submitting}>
+              {submitting
+                ? t('জমা হচ্ছে…', 'Submitting…')
+                : t('অনুমোদনের জন্য জমা দিন →', 'Submit Property for Approval →')}
+            </Button>
+          </div>
+        </form>
       </div>
     </main>
   );
