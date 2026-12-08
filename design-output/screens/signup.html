@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — RentFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <main class="rf-auth-shell">
+    <div class="rf-auth-card rf-stack-lg">
+      <!-- Top Bar -->
+      <div class="rf-row-between">
+        <a href="landing.html" class="rf-brand">
+          <span class="rf-brand__mark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+        <div class="rf-lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+
+      <!-- Stepper Pill -->
+      <div class="rf-row-between">
+        <span class="rf-chip rf-chip--citron-solid" id="signup-step-chip" data-i18n="step1Chip">Step 1 of 2 · Owner details</span>
+        <div class="rf-row-wrap" role="group" aria-label="Preview signup steps">
+          <button type="button" class="rf-filter-chip rf-filter-chip--active" data-signup-step="1" data-i18n="btnStep1">1. Account</button>
+          <button type="button" class="rf-filter-chip" data-signup-step="2" data-i18n="btnStep2">2. Verify OTP</button>
+        </div>
+      </div>
+
+      <!-- STEP 1: Account Form -->
+      <section id="signup-step-1" class="rf-stack-md">
+        <div class="rf-stack-sm">
+          <h1 class="rf-h2" data-i18n="title1">Start with 3 rooms free</h1>
+          <p class="rf-help" data-i18n="sub1">14-day full Building trial included when you add 4+ rooms. No card required.</p>
+        </div>
+
+        <form id="signup-form-1" class="rf-stack-md" novalidate>
+          <div class="rf-field">
+            <label class="rf-label" for="su-name" data-i18n="lblName">Full Name</label>
+            <input id="su-name" type="text" class="rf-input" value="Tariqul Alam" required />
+          </div>
+
+          <div class="rf-field">
+            <label class="rf-label" for="su-email" data-i18n="lblEmail">Email Address</label>
+            <input id="su-email" type="email" class="rf-input" value="tariqul@greenview.bd" required />
+          </div>
+
+          <div class="rf-field">
+            <label class="rf-label" for="su-phone" data-i18n="lblPhone">Bangladesh Mobile Number</label>
+            <input id="su-phone" type="tel" class="rf-input rf-input--mono" value="01611-889900" required />
+          </div>
+
+          <div class="rf-field">
+            <label class="rf-label" for="su-pass" data-i18n="lblPass">Create Password</label>
+            <input id="su-pass" type="password" class="rf-input" value="GreenView@2026" minlength="6" required />
+            <span class="rf-help" data-i18n="passHint">At least 6 characters.</span>
+          </div>
+
+          <div id="su-err-1" class="rf-field-error" hidden data-i18n="errStep1">Enter your name, valid email, mobile number, and a 6+ character password.</div>
+
+          <button type="submit" class="rf-btn rf-btn--primary w-full" data-i18n="ctaStep1">Send 6-digit verification code</button>
+        </form>
+      </section>
+
+      <!-- STEP 2: 6-Digit OTP Verification -->
+      <section id="signup-step-2" class="rf-stack-md" hidden>
+        <div class="rf-stack-sm">
+          <h1 class="rf-h2" data-i18n="title2">Check your email for the code</h1>
+          <p class="rf-help"><span data-i18n="sub2">We sent a 6-digit OTP to</span> <strong class="rf-mono" id="otp-target-email">tariqul@greenview.bd</strong></p>
+        </div>
+
+        <div id="otp-error-alert" class="rf-alert rf-alert--due" role="alert" hidden>
+          <span data-i18n="errOtp">That 6-digit code did not match or expired. Try 482910 or resend a fresh code.</span>
+        </div>
+
+        <form id="signup-form-2" class="rf-stack-md" novalidate>
+          <div class="rf-field">
+            <label class="rf-label" data-i18n="lblOtp">6-digit verification code</label>
+            <div class="grid grid-cols-6 gap-2" id="otp-grid">
+              <input type="text" inputmode="numeric" maxlength="1" class="rf-input rf-input--mono text-center font-bold" value="4" aria-label="OTP digit 1" />
+              <input type="text" inputmode="numeric" maxlength="1" class="rf-input rf-input--mono text-center font-bold" value="8" aria-label="OTP digit 2" />
+              <input type="text" inputmode="numeric" maxlength="1" class="rf-input rf-input--mono text-center font-bold" value="2" aria-label="OTP digit 3" />
+              <input type="text" inputmode="numeric" maxlength="1" class="rf-input rf-input--mono text-center font-bold" value="9" aria-label="OTP digit 4" />
+              <input type="text" inputmode="numeric" maxlength="1" class="rf-input rf-input--mono text-center font-bold" value="1" aria-label="OTP digit 5" />
+              <input type="text" inputmode="numeric" maxlength="1" class="rf-input rf-input--mono text-center font-bold" value="0" aria-label="OTP digit 6" />
+            </div>
+          </div>
+
+          <button type="submit" class="rf-btn rf-btn--primary w-full" data-i18n="ctaStep2">Verify &amp; Set Up Building →</button>
+
+          <div class="rf-row-between">
+            <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" id="btn-back-step1" data-i18n="editEmail">← Edit email</button>
+            <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="btn-demo-bad-otp" data-i18n="demoBadOtp">Test Invalid OTP</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="rf-divider-top rf-row-between">
+        <span class="rf-help" data-i18n="haveAcct">Already have an account?</span>
+        <a href="login.html" class="rf-btn rf-btn--secondary rf-btn--sm" data-i18n="loginLink">Sign in</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let lang = "en";
+      let step = "1";
+      const copy = {
+        en: {
+          step1Chip: "Step 1 of 2 · Owner details",
+          step2Chip: "Step 2 of 2 · Email OTP",
+          btnStep1: "1. Account",
+          btnStep2: "2. Verify OTP",
+          title1: "Start with 3 rooms free",
+          sub1: "14-day full Building trial included when you add 4+ rooms. No card required.",
+          lblName: "Full Name",
+          lblEmail: "Email Address",
+          lblPhone: "Bangladesh Mobile Number",
+          lblPass: "Create Password",
+          passHint: "At least 6 characters.",
+          errStep1: "Enter your name, valid email, mobile number, and a 6+ character password.",
+          ctaStep1: "Send 6-digit verification code",
+          title2: "Check your email for the code",
+          sub2: "We sent a 6-digit OTP to",
+          errOtp: "That 6-digit code did not match or expired. Try 482910 or resend a fresh code.",
+          lblOtp: "6-digit verification code",
+          ctaStep2: "Verify & Set Up Building →",
+          editEmail: "← Edit email",
+          demoBadOtp: "Test Invalid OTP",
+          haveAcct: "Already have an account?",
+          loginLink: "Sign in"
+        },
+        bn: {
+          step1Chip: "ধাপ ১ / ২ · মালিকের তথ্য",
+          step2Chip: "ধাপ ২ / ২ · ইমেইল ওটিপি",
+          btnStep1: "১. অ্যাকাউন্ট",
+          btnStep2: "২. ওটিপি যাচাই",
+          title1: "৩টি রুম আজীবন ফ্রি দিয়ে শুরু করুন",
+          sub1: "৪+ রুম যোগ করলে ১৪ দিনের সম্পূর্ণ ফ্রি ট্রায়াল—কোনো কার্ড লাগবে না।",
+          lblName: "পুরো নাম",
+          lblEmail: "ইমেইল ঠিকানা",
+          lblPhone: "মোবাইল নম্বর",
+          lblPass: "পাসওয়ার্ড তৈরি করুন",
+          passHint: "অন্তত ৬ অক্ষরের হতে হবে।",
+          errStep1: "নাম, সঠিক ইমেইল, মোবাইল নম্বর ও ৬ অক্ষরের পাসওয়ার্ড দিন।",
+          ctaStep1: "৬ সংখ্যার ওটিপি পাঠান",
+          title2: "আপনার ইমেইলের কোড লিখুন",
+          sub2: "আমরা ৬ সংখ্যার ওটিপি পাঠিয়েছি:",
+          errOtp: "কোডটি মেলেনি বা মেয়াদ শেষ হয়েছে। 482910 দিয়ে চেষ্টা করুন।",
+          lblOtp: "৬ সংখ্যার যাচাই কোড",
+          ctaStep2: "যাচাই করে বাড়ি সেটআপ করুন →",
+          editEmail: "← ইমেইল বদলান",
+          demoBadOtp: "ভুল ওটিপি দেখুন",
+          haveAcct: "আগে থেকেই অ্যাকাউন্ট আছে?",
+          loginLink: "লগ ইন করুন"
+        }
+      };
+
+      function setStep(next) {
+        step = String(next);
+        document.getElementById("signup-step-1").hidden = step !== "1";
+        document.getElementById("signup-step-2").hidden = step !== "2";
+        document.getElementById("signup-step-chip").textContent = step === "1" ? copy[lang].step1Chip : copy[lang].step2Chip;
+        document.querySelectorAll("[data-signup-step]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b.dataset.signupStep === step));
+        document.getElementById("otp-target-email").textContent = document.getElementById("su-email").value.trim() || "tariqul@greenview.bd";
+      }
+
+      const otpInputs = Array.from(document.querySelectorAll("#otp-grid input"));
+      otpInputs.forEach((inp, idx) => {
+        inp.addEventListener("input", () => {
+          inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
+          document.getElementById("otp-error-alert").hidden = true;
+          inp.classList.remove("rf-input--error");
+          if (inp.value && idx < otpInputs.length - 1) otpInputs[idx + 1].focus();
+        });
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !inp.value && idx > 0) otpInputs[idx - 1].focus();
+        });
+      });
+
+      document.getElementById("signup-form-1").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("su-name").value.trim();
+        const email = document.getElementById("su-email").value.trim();
+        const pass = document.getElementById("su-pass").value;
+        if (!name || !email.includes("@") || pass.length < 6) {
+          document.getElementById("su-err-1").hidden = false;
+          return;
+        }
+        document.getElementById("su-err-1").hidden = true;
+        setStep("2");
+      });
+
+      document.getElementById("signup-form-2").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const code = otpInputs.map((i) => i.value).join("");
+        if (code.length < 6) {
+          document.getElementById("otp-error-alert").hidden = false;
+          otpInputs.forEach((i) => i.classList.add("rf-input--error"));
+          return;
+        }
+        window.location.href = "onboarding.html";
+      });
+
+      document.getElementById("btn-back-step1").addEventListener("click", () => setStep("1"));
+      document.getElementById("btn-demo-bad-otp").addEventListener("click", () => {
+        document.getElementById("otp-error-alert").hidden = false;
+        otpInputs.forEach((i) => i.classList.add("rf-input--error"));
+      });
+
+      document.addEventListener("click", (e) => {
+        const langBtn = e.target.closest("[data-lang-switch]");
+        if (langBtn) {
+          lang = langBtn.dataset.langSwitch;
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+          document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+            const active = b.dataset.langSwitch === lang;
+            b.classList.toggle("rf-lang-btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.dataset.i18n;
+            if (copy[lang][key]) el.textContent = copy[lang][key];
+          });
+          setStep(step);
+          return;
+        }
+        const stepBtn = e.target.closest("[data-signup-step]");
+        if (stepBtn) setStep(stepBtn.dataset.signupStep);
+      });
+    })();
+  </script>
+</body>
+</html>

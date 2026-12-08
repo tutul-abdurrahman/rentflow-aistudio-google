@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Approval &amp; Subscription Status — RentFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <main class="rf-auth-shell">
+    <div class="rf-auth-card !max-w-[540px] rf-stack-lg">
+      <div class="rf-row-between">
+        <a href="landing.html" class="rf-brand">
+          <span class="rf-brand__mark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+        <div class="rf-lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+
+      <!-- QA Gate Switcher (Pending vs Rejected vs Expired) -->
+      <div class="rf-row-wrap" role="group" aria-label="Preview gate states">
+        <button type="button" class="rf-filter-chip rf-filter-chip--active" data-gate-state="pending" data-i18n="stPending">Pending Review</button>
+        <button type="button" class="rf-filter-chip" data-gate-state="rejected" data-i18n="stRejected">Rejected</button>
+        <button type="button" class="rf-filter-chip" data-gate-state="expired" data-i18n="stExpired">Subscription Expired</button>
+      </div>
+
+      <!-- Property Gate Card -->
+      <section class="rf-card rf-card--inset rf-stack-md">
+        <div class="rf-row-between">
+          <div>
+            <strong class="text-base" id="gate-prop-name">Green View Tower</strong>
+            <div class="rf-help" id="gate-prop-addr">Sector 7, Uttara, Dhaka-1230 · 24 rooms · Tariqul Alam</div>
+          </div>
+          <span class="rf-chip rf-chip--pending" id="gate-status-chip">Pending</span>
+        </div>
+
+        <h1 class="rf-h2" id="gate-title">Your building is awaiting Super Admin approval</h1>
+        <p class="rf-body-copy" id="gate-body">
+          A RentFlow administrator verifies new buildings and sets your room limit (24 rooms) shortly. Refresh below once confirmed on WhatsApp.
+        </p>
+
+        <div id="gate-reason-box" class="rf-alert rf-alert--due" role="alert" hidden>
+          <div>
+            <strong class="block text-xs" id="gate-reason-label">Reviewer note</strong>
+            <span id="gate-reason-text">Address proof missing house number—please confirm via Dhaka WhatsApp support or submit an updated building entry.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- bKash Reference + Dhaka Support WhatsApp -->
+      <section class="rf-card rf-stack-sm">
+        <div class="rf-row-between">
+          <strong class="text-sm" data-i18n="supportTitle">bKash / Nagad &amp; Dhaka Support (10am–10pm BST)</strong>
+          <span class="rf-chip rf-chip--info rf-mono">Ref: GVT-24</span>
+        </div>
+        <div class="rf-dashed-list">
+          <div class="rf-dashed-row">
+            <span class="rf-dashed-row__label" data-i18n="lblBkash">bKash / Nagad Merchant</span>
+            <span class="rf-dashed-leader" aria-hidden="true"></span>
+            <span class="rf-dashed-row__value">+880 1711-234567</span>
+          </div>
+          <div class="rf-dashed-row">
+            <span class="rf-dashed-row__label" data-i18n="lblWhatsapp">Dhaka Support WhatsApp</span>
+            <span class="rf-dashed-leader" aria-hidden="true"></span>
+            <span class="rf-dashed-row__value">+880 1711-234567</span>
+          </div>
+        </div>
+      </section>
+
+      <div id="gate-refresh-toast" class="rf-alert rf-alert--info" role="status" hidden>
+        <span data-i18n="refreshNote">Checked at Asia/Dhaka: Green View Tower is still awaiting review.</span>
+      </div>
+
+      <div class="rf-stack-sm">
+        <button type="button" class="rf-btn rf-btn--primary w-full" id="btn-refresh-gate" data-i18n="btnRefresh">Check Approval Status Now</button>
+        <div class="rf-grid-2">
+          <a href="add-property.html" class="rf-btn rf-btn--secondary" data-i18n="btnAddProp">+ Add Another Building</a>
+          <a href="login.html" class="rf-btn rf-btn--ghost" data-i18n="btnSignOut">Sign out</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let lang = "en";
+      let gateState = "pending";
+
+      const copy = {
+        en: {
+          stPending: "Pending Review",
+          stRejected: "Rejected",
+          stExpired: "Subscription Expired",
+          supportTitle: "bKash / Nagad & Dhaka Support (10am–10pm BST)",
+          lblBkash: "bKash / Nagad Merchant",
+          lblWhatsapp: "Dhaka Support WhatsApp",
+          refreshNote: "Checked at Asia/Dhaka: Green View Tower is still awaiting review.",
+          btnRefresh: "Check Approval Status Now",
+          btnAddProp: "+ Add Another Building",
+          btnSignOut: "Sign out",
+          states: {
+            pending: {
+              chip: "Pending",
+              cls: "rf-chip rf-chip--pending",
+              title: "Your building is awaiting Super Admin approval",
+              body: "A RentFlow administrator verifies new buildings and sets your room limit (24 rooms) shortly. Refresh below once confirmed on WhatsApp.",
+              showReason: false
+            },
+            rejected: {
+              chip: "Rejected",
+              cls: "rf-chip rf-chip--due",
+              title: "Building application was not approved",
+              body: "Review the note from our governance desk below, then contact Dhaka support or submit corrected building details.",
+              showReason: true,
+              reasonLabel: "Rejection reason",
+              reasonText: "Address proof missing house number—please confirm Sector 7 plot details via Dhaka WhatsApp support."
+            },
+            expired: {
+              chip: "Expired",
+              cls: "rf-chip rf-chip--due",
+              title: "Subscription period ended on 15 Aug 2026",
+              body: "Your tenant records and meter history are safe. Send ৳840/mo via bKash or Nagad with Ref GVT-24 to reactivate immediately.",
+              showReason: true,
+              reasonLabel: "Renewal due",
+              reasonText: "24 rooms × ৳35/mo = ৳840/mo (or ৳8,400/yr with 2 months free)."
+            }
+          }
+        },
+        bn: {
+          stPending: "অপেক্ষমাণ",
+          stRejected: "বাতিল",
+          stExpired: "মেয়াদ শেষ",
+          supportTitle: "বিকাশ / নগদ ও ঢাকা সাপোর্ট (সকাল ১০টা–রাত ১০টা)",
+          lblBkash: "বিকাশ / নগদ মার্চেন্ট",
+          lblWhatsapp: "ঢাকা সাপোর্ট হোয়াটসঅ্যাপ",
+          refreshNote: "যাচাই করা হয়েছে: গ্রিন ভিউ টাওয়ার এখনো অনুমোদনের অপেক্ষায় আছে।",
+          btnRefresh: "অনুমোদনের অবস্থা রিফ্রেশ করুন",
+          btnAddProp: "+ আরেকটি বাড়ি যোগ করুন",
+          btnSignOut: "সাইন আউট",
+          states: {
+            pending: {
+              chip: "অপেক্ষমাণ",
+              cls: "rf-chip rf-chip--pending",
+              title: "আপনার বাড়িটি সুপার অ্যাডমিন অনুমোদনের অপেক্ষায় আছে",
+              body: "অ্যাডমিন দ্রুত আপনার ২৪ রুমের লিমিট ও তথ্য যাচাই করে সক্রিয় করবেন। অনুমোদন হলে নিচে রিফ্রেশ করুন।",
+              showReason: false
+            },
+            rejected: {
+              chip: "বাতিল",
+              cls: "rf-chip rf-chip--due",
+              title: "বাড়ির আবেদনটি অনুমোদিত হয়নি",
+              body: "নিচের কারণ দেখে ঢাকা সাপোর্টে যোগাযোগ করুন অথবা সঠিক তথ্য দিয়ে নতুন প্রপার্টি যোগ করুন।",
+              showReason: true,
+              reasonLabel: "বাতিলের কারণ",
+              reasonText: "ঠিকানায় হোল্ডিং নম্বর নেই—অনুগ্রহ করে হোয়াটসঅ্যাপে সেক্টর ৭-এর সঠিক ঠিকানা নিশ্চিত করুন।"
+            },
+            expired: {
+              chip: "মেয়াদ শেষ",
+              cls: "rf-chip rf-chip--due",
+              title: "১৫ আগস্ট ২০২৬ তারিখে মেয়াদ শেষ হয়েছে",
+              body: "আপনার সব ভাড়াটে ও মিটারের তথ্য সুরক্ষিত আছে। চালু করতে Ref GVT-24 দিয়ে ৳৮৪০ বিকাশ বা নগদ করুন।",
+              showReason: true,
+              reasonLabel: "নবায়ন ফি",
+              reasonText: "২৪ রুম × ৳৩৫/মাস = ৳৮৪০/মাস (বাৎসরিক ৳৮,৪০০ — ২ মাস ফ্রি)।"
+            }
+          }
+        }
+      };
+
+      function renderState() {
+        const s = copy[lang].states[gateState];
+        const chip = document.getElementById("gate-status-chip");
+        chip.textContent = s.chip;
+        chip.className = s.cls;
+        document.getElementById("gate-title").textContent = s.title;
+        document.getElementById("gate-body").textContent = s.body;
+        const rBox = document.getElementById("gate-reason-box");
+        rBox.hidden = !s.showReason;
+        if (s.showReason) {
+          document.getElementById("gate-reason-label").textContent = s.reasonLabel;
+          document.getElementById("gate-reason-text").textContent = s.reasonText;
+        }
+        document.querySelectorAll("[data-gate-state]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b.dataset.gateState === gateState));
+      }
+
+      document.getElementById("btn-refresh-gate").addEventListener("click", () => {
+        document.getElementById("gate-refresh-toast").hidden = false;
+      });
+
+      document.addEventListener("click", (e) => {
+        const langBtn = e.target.closest("[data-lang-switch]");
+        if (langBtn) {
+          lang = langBtn.dataset.langSwitch;
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+          document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+            const active = b.dataset.langSwitch === lang;
+            b.classList.toggle("rf-lang-btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.dataset.i18n;
+            if (copy[lang][key]) el.textContent = copy[lang][key];
+          });
+          renderState();
+          return;
+        }
+        const gateBtn = e.target.closest("[data-gate-state]");
+        if (gateBtn) {
+          gateState = gateBtn.dataset.gateState;
+          renderState();
+        }
+      });
+
+      renderState();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accept Team Invite — RentFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <main class="rf-auth-shell">
+    <div class="rf-auth-card !max-w-[480px] rf-stack-lg">
+      <div class="rf-row-between">
+        <a href="landing.html" class="rf-brand">
+          <span class="rf-brand__mark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+        <div class="rf-lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+
+      <!-- QA Token State Toggle -->
+      <div class="rf-row-wrap" role="group" aria-label="Invite token state">
+        <button type="button" class="rf-filter-chip rf-filter-chip--active" data-invite-state="valid" data-i18n="stValid">Valid Invite</button>
+        <button type="button" class="rf-filter-chip" data-invite-state="expired" data-i18n="stExpired">Expired / Invalid Token</button>
+      </div>
+
+      <!-- VALID INVITE -->
+      <section id="invite-valid-view" class="rf-stack-md">
+        <div class="rf-stack-sm">
+          <span class="rf-eyebrow" data-i18n="eyebrow">Team Invitation</span>
+          <h1 class="rf-h2" data-i18n="title">Join Jannat Villa as Manager</h1>
+          <p class="rf-body-copy" data-i18n="subtitle">
+            Rokeya Begum (Owner) invited Kamrul Hasan (kamrul@jannatvilla.bd) to manage meters, bills, tenants, and cash collections.
+          </p>
+        </div>
+
+        <div class="rf-card rf-card--inset rf-stack-sm">
+          <div class="rf-row-between">
+            <strong data-i18n="propName">Jannat Villa</strong>
+            <span class="rf-role-badge rf-role-badge--manager">Jannat Villa · <span class="rf-role-badge__role" data-i18n="roleManager">Manager</span></span>
+          </div>
+          <p class="rf-help" data-i18n="propMeta">44/2 Shah Ali Bag, Mirpur-10, Dhaka-1216 · 15 rooms</p>
+          <div class="rf-divider-top rf-help" data-i18n="permSummary">
+            Includes: Meter readings, Bill preview, 6-up A4 print, Tenant lifecycle, and Rent collection.
+          </div>
+        </div>
+
+        <a href="dashboard.html" class="rf-btn rf-btn--primary w-full" data-i18n="acceptBtn">Accept Invite &amp; Open Building →</a>
+        <a href="login.html" class="rf-btn rf-btn--secondary w-full" data-i18n="switchAccount">Sign in with a different email</a>
+      </section>
+
+      <!-- EXPIRED / INVALID INVITE -->
+      <section id="invite-expired-view" class="rf-error" role="alert" hidden>
+        <strong data-i18n="errTitle">This invite link has expired or was revoked</strong>
+        <p class="rf-body-copy" data-i18n="errBody">
+          Team invitations remain valid for 7 days. Ask Rokeya Begum (Owner of Jannat Villa) to send a new invite link from Team Management.
+        </p>
+        <div class="rf-row-wrap">
+          <a href="login.html" class="rf-btn rf-btn--primary rf-btn--sm" data-i18n="goLogin">Go to Sign in</a>
+          <a href="landing.html" class="rf-btn rf-btn--secondary rf-btn--sm" data-i18n="backHome">Back to RentFlow</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let lang = "en";
+      const copy = {
+        en: {
+          stValid: "Valid Invite",
+          stExpired: "Expired / Invalid Token",
+          eyebrow: "Team Invitation",
+          title: "Join Jannat Villa as Manager",
+          subtitle: "Rokeya Begum (Owner) invited Kamrul Hasan (kamrul@jannatvilla.bd) to manage meters, bills, tenants, and cash collections.",
+          propName: "Jannat Villa",
+          roleManager: "Manager",
+          propMeta: "44/2 Shah Ali Bag, Mirpur-10, Dhaka-1216 · 15 rooms",
+          permSummary: "Includes: Meter readings, Bill preview, 6-up A4 print, Tenant lifecycle, and Rent collection.",
+          acceptBtn: "Accept Invite & Open Building →",
+          switchAccount: "Sign in with a different email",
+          errTitle: "This invite link has expired or was revoked",
+          errBody: "Team invitations remain valid for 7 days. Ask Rokeya Begum (Owner of Jannat Villa) to send a new invite link from Team Management.",
+          goLogin: "Go to Sign in",
+          backHome: "Back to RentFlow"
+        },
+        bn: {
+          stValid: "সচল ইনভাইট",
+          stExpired: "মেয়াদ শেষ / অবৈধ টোকেন",
+          eyebrow: "টিম ইনভাইটেশন",
+          title: "জান্নাত ভিলা-তে ম্যানেজার হিসেবে যোগ দিন",
+          subtitle: "রোকেয়া বেগম (মালিক) কামরুল হাসানকে (kamrul@jannatvilla.bd) মিটার, বিল, ভাড়াটে ও আদায় পরিচালনার জন্য আমন্ত্রণ জানিয়েছেন।",
+          propName: "জান্নাত ভিলা",
+          roleManager: "ম্যানেজার",
+          propMeta: "৪৪/২ শাহ আলী বাগ, মিরপুর-১০, ঢাকা-১২১৬ · ১৫ রুম",
+          permSummary: "সুবিধাসমূহ: মিটার রিডিং, বিল প্রিভিউ, ৬-স্লিপ A4 প্রিন্ট, ভাড়াটে ব্যবস্থাপনা ও ভাড়া আদায়।",
+          acceptBtn: "ইনভাইট গ্রহণ করে বিল্ডিং খুলুন →",
+          switchAccount: "অন্য ইমেইল দিয়ে সাইন ইন করুন",
+          errTitle: "ইনভাইট লিংকটির মেয়াদ শেষ বা বাতিল করা হয়েছে",
+          errBody: "টিম ইনভাইট লিংক ৭ দিন পর্যন্ত সচল থাকে। জান্নাত ভিলার মালিক রোকেয়া বেগমকে নতুন ইনভাইট পাঠাতে বলুন।",
+          goLogin: "সাইন ইনে যান",
+          backHome: "রেন্টফ্লো-তে ফিরুন"
+        }
+      };
+
+      document.addEventListener("click", (e) => {
+        const langBtn = e.target.closest("[data-lang-switch]");
+        if (langBtn) {
+          lang = langBtn.dataset.langSwitch;
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+          document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+            const active = b.dataset.langSwitch === lang;
+            b.classList.toggle("rf-lang-btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.dataset.i18n;
+            if (copy[lang][key]) el.textContent = copy[lang][key];
+          });
+          return;
+        }
+        const stBtn = e.target.closest("[data-invite-state]");
+        if (stBtn) {
+          const valid = stBtn.dataset.inviteState === "valid";
+          document.querySelectorAll("[data-invite-state]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b === stBtn));
+          document.getElementById("invite-valid-view").hidden = !valid;
+          document.getElementById("invite-expired-view").hidden = valid;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

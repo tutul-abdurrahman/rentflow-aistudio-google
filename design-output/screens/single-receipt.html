@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentFlow — Single Slip Reprint · RF-202608-01</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body class="print-21">
+  <!-- Non-print Toolbar -->
+  <header class="rf-mkt-header no-print">
+    <div class="rf-container rf-mkt-header__inner">
+      <div class="rf-row-wrap">
+        <a href="bill-preview.html" class="rf-btn rf-btn--secondary rf-btn--sm" data-i18n="btnBack">← Back</a>
+        <div class="rf-select-wrap">
+          <select class="rf-select" id="slip-room-select" aria-label="Select room to reprint">
+            <option value="01">Room 01 · Rahat Hossain (RF-202608-01)</option>
+            <option value="02">Room 02 · Sabbir Ahmed (RF-202608-02)</option>
+            <option value="03">Room 03 · Tanvir Islam (RF-202608-03)</option>
+            <option value="08">Room 08 · Mahmudul Haque (RF-202608-08)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rf-mkt-actions">
+        <div class="rf-lang-toggle" role="group" aria-label="Language switch">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+        <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="print-single-btn" data-i18n="btnPrint">Print single slip</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="rf-container rf-section--tight rf-stack-lg print-stage">
+    <div class="rf-alert rf-alert--info no-print">
+      <span data-i18n="lostInfo">Lost-slip reprint only. Prints the original monthly bill — not a payment receipt.</span>
+      <span class="rf-chip rf-chip--info" data-i18n="marginTag">Margin: None</span>
+    </div>
+
+    <article class="rf-a4-sheet print-sheet rf-stack-lg" aria-label="Single slip specimen">
+      <div class="rf-row-between">
+        <div>
+          <span class="rf-chip rf-chip--cobalt rf-mono" id="sp-ref">RF-202608-01</span>
+          <h1 class="rf-h2 rf-display" data-i18n="slipHeading">Jannat Villa (জান্নাত ভিলা)</h1>
+          <p class="rf-help" data-i18n="slipAddr">44/2 Shah Ali Bag, Mirpur-10, Dhaka-1216 · Mobile: 01711-234567</p>
+        </div>
+        <div class="rf-col-num">
+          <span class="rf-chip rf-chip--citron-solid" data-i18n="reprintTag">Reprint · Monthly Slip</span>
+          <div class="rf-help rf-mono">August 2026</div>
+        </div>
+      </div>
+
+      <div class="rf-card rf-card--inset rf-stack-sm">
+        <strong id="sp-tenant">Room 01 · Rahat Hossain</strong>
+        <span class="rf-help rf-mono" id="sp-phone">Phone: 01711-000101 · Bill Month: August 2026</span>
+      </div>
+
+      <div class="rf-dashed-list">
+        <div class="rf-dashed-row">
+          <span class="rf-dashed-row__label" data-i18n="lRent">Monthly Room Rent</span>
+          <span class="rf-dashed-leader" aria-hidden="true"></span>
+          <span class="rf-dashed-row__value" id="sp-rent">৳9,000</span>
+        </div>
+        <div class="rf-dashed-row">
+          <span class="rf-dashed-row__label" id="sp-elec-lbl">Electricity (3,245 → 3,368 · 123u × ৳8.00)</span>
+          <span class="rf-dashed-leader" aria-hidden="true"></span>
+          <span class="rf-dashed-row__value" id="sp-elec">৳984</span>
+        </div>
+        <div class="rf-dashed-row">
+          <span class="rf-dashed-row__label" data-i18n="lWater">Water Share (442u ÷ (12 occupied + 1 owner) = 34u × ৳8.00)</span>
+          <span class="rf-dashed-leader" aria-hidden="true"></span>
+          <span class="rf-dashed-row__value">৳272</span>
+        </div>
+        <div class="rf-dashed-row">
+          <span class="rf-dashed-row__label" data-i18n="lWaste">Waste &amp; Service Fee</span>
+          <span class="rf-dashed-leader" aria-hidden="true"></span>
+          <span class="rf-dashed-row__value">৳200</span>
+        </div>
+        <div id="sp-prev-row" hidden>
+          <div class="rf-dashed-row">
+            <span class="rf-dashed-row__label" id="sp-prev-lbl">Previous due</span>
+            <span class="rf-dashed-leader" aria-hidden="true"></span>
+            <span class="rf-dashed-row__value" id="sp-prev">৳0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rf-dashed-total">
+        <span class="rf-dashed-total__label" data-i18n="lTotal">Total Payable</span>
+        <span class="rf-dashed-total__value" id="sp-total">৳10,456</span>
+      </div>
+
+      <p class="rf-help" id="sp-words">In words: Ten Thousand Four Hundred Fifty-Six Taka only.</p>
+
+      <div class="rf-row-between rf-divider-top">
+        <span class="rf-help" data-i18n="printDate">Reprint issued: 18 Aug 2026</span>
+        <span class="rf-help"><span data-i18n="sigLbl">Collector's signature / আদায়কারীর স্বাক্ষর:</span> ____________________</span>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const specimens = {
+      "01": {
+        ref: "RF-202608-01", tenant: "Room 01 · Rahat Hossain", phone: "Phone: 01711-000101 · Bill Month: August 2026",
+        rent: 9000, elecLbl: "Electricity (3,245 → 3,368 · 123u × ৳8.00)", elec: 984, prev: 0, total: 10456,
+        words: "In words: Ten Thousand Four Hundred Fifty-Six Taka only."
+      },
+      "02": {
+        ref: "RF-202608-02", tenant: "Room 02 · Sabbir Ahmed", phone: "Phone: 01711-000102 · Bill Month: August 2026",
+        rent: 9500, elecLbl: "Electricity (2,180 → 2,260 · 80u × ৳8.00)", elec: 640, prev: 2500, total: 13112,
+        words: "In words: Thirteen Thousand One Hundred Twelve Taka only."
+      },
+      "03": {
+        ref: "RF-202608-03", tenant: "Room 03 · Tanvir Islam", phone: "Phone: 01711-000103 · Bill Month: August 2026",
+        rent: 10000, elecLbl: "Electricity (4,110 → 4,200 · 90u × ৳8.00)", elec: 720, prev: -500, total: 10692,
+        words: "In words: Ten Thousand Six Hundred Ninety-Two Taka only."
+      },
+      "08": {
+        ref: "RF-202608-08", tenant: "Room 08 · Mahmudul Haque", phone: "Phone: 01711-000108 · Bill Month: August 2026",
+        rent: 9500, elecLbl: "Electricity (3,615 → 3,710 · 95u × ৳8.00)", elec: 760, prev: 60, total: 10792,
+        words: "In words: Ten Thousand Seven Hundred Ninety-Two Taka only."
+      }
+    };
+
+    document.getElementById("slip-room-select").addEventListener("change", (e) => {
+      const s = specimens[e.target.value];
+      document.getElementById("sp-ref").textContent = s.ref;
+      document.getElementById("sp-tenant").textContent = s.tenant;
+      document.getElementById("sp-phone").textContent = s.phone;
+      document.getElementById("sp-rent").textContent = `৳${s.rent.toLocaleString("en-IN")}`;
+      document.getElementById("sp-elec-lbl").textContent = s.elecLbl;
+      document.getElementById("sp-elec").textContent = `৳${s.elec.toLocaleString("en-IN")}`;
+      document.getElementById("sp-total").textContent = `৳${s.total.toLocaleString("en-IN")}`;
+      document.getElementById("sp-words").textContent = s.words;
+      const prevRow = document.getElementById("sp-prev-row");
+      if (s.prev === 0) {
+        prevRow.hidden = true;
+      } else {
+        prevRow.hidden = false;
+        document.getElementById("sp-prev-lbl").textContent = s.prev < 0 ? "Advance credit carry" : "Previous due";
+        document.getElementById("sp-prev").textContent = s.prev < 0 ? `-৳${Math.abs(s.prev).toLocaleString("en-IN")}` : `৳${s.prev.toLocaleString("en-IN")}`;
+      }
+    });
+
+    document.getElementById("print-single-btn").addEventListener("click", () => window.print());
+
+    const dict = {
+      en: {
+        btnBack: "← Back", btnPrint: "Print single slip",
+        lostInfo: "Lost-slip reprint only. Prints the original monthly bill — not a payment receipt.",
+        marginTag: "Margin: None",
+        slipHeading: "Jannat Villa (জান্নাত ভিলা)",
+        slipAddr: "44/2 Shah Ali Bag, Mirpur-10, Dhaka-1216 · Mobile: 01711-234567",
+        reprintTag: "Reprint · Monthly Slip",
+        lRent: "Monthly Room Rent",
+        lWater: "Water Share (442u ÷ (12 occupied + 1 owner) = 34u × ৳8.00)",
+        lWaste: "Waste & Service Fee",
+        lTotal: "Total Payable",
+        printDate: "Reprint issued: 18 Aug 2026",
+        sigLbl: "Collector's signature / আদায়কারীর স্বাক্ষর:"
+      },
+      bn: {
+        btnBack: "← পেছনে", btnPrint: "একক স্লিপ প্রিন্ট",
+        lostInfo: "হারানো স্লিপ পুনরায় প্রিন্ট। এটি মূল মাসিক বিল — পেমেন্ট রিসিট নয়।",
+        marginTag: "মার্জিন: None",
+        slipHeading: "জান্নাত ভিলা (Jannat Villa)",
+        slipAddr: "৪৪/২ শাহ আলী বাগ, মিরপুর-১০, ঢাকা-১২১৬ · মোবাইল: ০১৭১১-২৩৪৫৬৭",
+        reprintTag: "পুনঃপ্রিন্ট · মাসিক স্লিপ",
+        lRent: "মাসিক রুম ভাড়া",
+        lWater: "পানির ভাগ (৪৪২ ইউনিট ÷ (১২ ভাড়া + ১ মালিক) = ৩৪ ইউনিট × ৳৮.০০)",
+        lWaste: "ময়লা ও সার্ভিস ফি",
+        lTotal: "মোট প্রদেয়",
+        printDate: "পুনঃপ্রিন্ট তারিখ: ১৮ আগস্ট ২০২৬",
+        sigLbl: "আদায়কারীর স্বাক্ষর:"
+      }
+    };
+
+    const langBtns = document.querySelectorAll("[data-lang-switch]");
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.documentElement.setAttribute("data-lang", lang);
+      langBtns.forEach((b) => {
+        const active = b.getAttribute("data-lang-switch") === lang;
+        b.classList.toggle("rf-lang-btn--active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[lang] && dict[lang][key]) el.textContent = dict[lang][key];
+      });
+    }
+    langBtns.forEach((b) => b.addEventListener("click", () => setLang(b.getAttribute("data-lang-switch"))));
+  </script>
+</body>
+</html>

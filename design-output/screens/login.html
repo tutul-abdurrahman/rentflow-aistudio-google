@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in — RentFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <main class="rf-auth-shell">
+    <div class="rf-auth-card rf-stack-lg">
+      <!-- Top Bar: Brand + EN / বাংলা Toggle -->
+      <div class="rf-row-between">
+        <a href="landing.html" class="rf-brand">
+          <span class="rf-brand__mark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+        <div class="rf-lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+
+      <div class="rf-stack-sm">
+        <h1 class="rf-h2" data-i18n="title">Sign in to your building desk</h1>
+        <p class="rf-help" data-i18n="subtitle">Enter your owner, manager, or caretaker email and password.</p>
+      </div>
+
+      <!-- QA State Toggle (Valid vs Inline Error vs Loading) -->
+      <div class="rf-row-wrap" role="group" aria-label="Preview login states">
+        <button type="button" class="rf-filter-chip rf-filter-chip--active" data-login-state="default" data-i18n="stDefault">Default</button>
+        <button type="button" class="rf-filter-chip" data-login-state="error" data-i18n="stError">Inline Error</button>
+        <button type="button" class="rf-filter-chip" data-login-state="loading" data-i18n="stLoading">Signing in</button>
+      </div>
+
+      <!-- Inline Auth Error Banner -->
+      <div id="login-error-banner" class="rf-alert rf-alert--due" role="alert" hidden>
+        <span data-i18n="errCredentials">The email or password does not match our records. Check caps lock or reset your password.</span>
+      </div>
+
+      <form id="login-form" class="rf-stack-md" novalidate>
+        <div class="rf-field">
+          <label class="rf-label" for="login-email" data-i18n="lblEmail">Email address</label>
+          <input id="login-email" type="email" class="rf-input" value="rokeya@jannatvilla.bd" autocomplete="email" required />
+        </div>
+
+        <div class="rf-field">
+          <div class="rf-row-between">
+            <label class="rf-label" for="login-password" data-i18n="lblPassword">Password</label>
+            <a href="forgot-password.html" class="rf-help text-[var(--color-action-primary)] font-semibold" data-i18n="forgotLink">Forgot password?</a>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="login-password" type="password" class="rf-input flex-1" value="Jannat@2026" autocomplete="current-password" required />
+            <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="toggle-pass-btn" aria-label="Show password" aria-pressed="false">
+              <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <span id="login-pass-err" class="rf-field-error" hidden data-i18n="errPassField">Enter your password to continue.</span>
+        </div>
+
+        <button type="submit" class="rf-btn rf-btn--primary w-full" id="btn-login-submit">
+          <span class="rf-spinner" id="login-spinner" hidden aria-hidden="true"></span>
+          <span id="login-btn-text" data-i18n="submitBtn">Sign in</span>
+        </button>
+      </form>
+
+      <div class="rf-divider-top rf-stack-sm">
+        <div class="rf-row-between">
+          <span class="rf-help" data-i18n="newHere">New landlord?</span>
+          <a href="signup.html" class="rf-btn rf-btn--secondary rf-btn--sm" data-i18n="signupBtn">Create account</a>
+        </div>
+        <div class="rf-row-between">
+          <a href="landing.html" class="rf-help" data-i18n="backHome">← Back to RentFlow overview</a>
+          <a href="admin-dashboard.html" class="rf-help rf-mono" data-i18n="adminHint">Super Admin →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let lang = "en";
+      const copy = {
+        en: {
+          title: "Sign in to your building desk",
+          subtitle: "Enter your owner, manager, or caretaker email and password.",
+          stDefault: "Default",
+          stError: "Inline Error",
+          stLoading: "Signing in",
+          errCredentials: "The email or password does not match our records. Check caps lock or reset your password.",
+          lblEmail: "Email address",
+          lblPassword: "Password",
+          forgotLink: "Forgot password?",
+          errPassField: "Enter your password to continue.",
+          submitBtn: "Sign in",
+          submittingBtn: "Signing in…",
+          newHere: "New landlord?",
+          signupBtn: "Create account",
+          backHome: "← Back to RentFlow overview",
+          adminHint: "Super Admin →"
+        },
+        bn: {
+          title: "আপনার বিল্ডিং ডেস্কে সাইন ইন করুন",
+          subtitle: "মালিক, ম্যানেজার বা কেয়ারটেকারের ইমেইল ও পাসওয়ার্ড দিন।",
+          stDefault: "স্বাভাবিক",
+          stError: "ভুল তথ্য",
+          stLoading: "লগ ইন হচ্ছে",
+          errCredentials: "ইমেইল বা পাসওয়ার্ড মিলছে না। পাসওয়ার্ড যাচাই করুন অথবা রিসেট করুন।",
+          lblEmail: "ইমেইল ঠিকানা",
+          lblPassword: "পাসওয়ার্ড",
+          forgotLink: "পাসওয়ার্ড ভুলে গেছেন?",
+          errPassField: "চালিয়ে যেতে পাসওয়ার্ড লিখুন।",
+          submitBtn: "সাইন ইন করুন",
+          submittingBtn: "সাইন ইন হচ্ছে…",
+          newHere: "নতুন বাড়িওয়ালা?",
+          signupBtn: "অ্যাকাউন্ট খুলুন",
+          backHome: "← রেন্টফ্লো মূল পাতায় ফিরুন",
+          adminHint: "সুপার অ্যাডমিন →"
+        }
+      };
+
+      function applyState(state) {
+        document.querySelectorAll("[data-login-state]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b.dataset.loginState === state));
+        const errBanner = document.getElementById("login-error-banner");
+        const emailInput = document.getElementById("login-email");
+        const passInput = document.getElementById("login-password");
+        const submitBtn = document.getElementById("btn-login-submit");
+        const spinner = document.getElementById("login-spinner");
+        const btnText = document.getElementById("login-btn-text");
+
+        errBanner.hidden = state !== "error";
+        emailInput.classList.toggle("rf-input--error", state === "error");
+        passInput.classList.toggle("rf-input--error", state === "error");
+
+        const isLoading = state === "loading";
+        submitBtn.classList.toggle("rf-btn--loading", isLoading);
+        spinner.hidden = !isLoading;
+        btnText.textContent = isLoading ? copy[lang].submittingBtn : copy[lang].submitBtn;
+      }
+
+      document.getElementById("toggle-pass-btn").addEventListener("click", function () {
+        const input = document.getElementById("login-password");
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        this.setAttribute("aria-pressed", String(show));
+        this.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document.getElementById("login-email").value.trim();
+        const pass = document.getElementById("login-password").value;
+        document.getElementById("login-pass-err").hidden = Boolean(pass);
+        if (!email || !pass) {
+          applyState("error");
+          return;
+        }
+        applyState("loading");
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 350);
+      });
+
+      document.addEventListener("click", (e) => {
+        const langBtn = e.target.closest("[data-lang-switch]");
+        if (langBtn) {
+          lang = langBtn.dataset.langSwitch;
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+          document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+            const active = b.dataset.langSwitch === lang;
+            b.classList.toggle("rf-lang-btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.dataset.i18n;
+            if (copy[lang][key]) el.textContent = copy[lang][key];
+          });
+          return;
+        }
+        const stBtn = e.target.closest("[data-login-state]");
+        if (stBtn) applyState(stBtn.dataset.loginState);
+      });
+    })();
+  </script>
+</body>
+</html>

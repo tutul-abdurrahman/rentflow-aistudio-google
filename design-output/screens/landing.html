@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentFlow — Fair Sub-Meter Billing &amp; 6-Up A4 Rent Slips for Bangladesh Landlords</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <!-- 0. Sticky 64px Header -->
+  <header class="rf-mkt-header">
+    <div class="rf-container rf-mkt-header__inner">
+      <a href="#top" class="rf-brand">
+        <span class="rf-brand__mark" aria-hidden="true">
+          <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+            <path d="M4 20V7l8-4 8 4v13" />
+            <path d="M9 20v-7h6v7" />
+            <path d="M9 9h6" />
+          </svg>
+        </span>
+        <span>RentFlow</span>
+      </a>
+
+      <nav class="rf-mkt-nav" aria-label="Primary navigation">
+        <a href="#how-it-works" class="rf-mkt-nav__link" data-i18n="navHow">How it works</a>
+        <a href="#cycle" class="rf-mkt-nav__link" data-i18n="navCycle">Billing cycle</a>
+        <a href="#pricing" class="rf-mkt-nav__link" data-i18n="navPricing">Pricing</a>
+        <a href="#faq" class="rf-mkt-nav__link" data-i18n="navFaq">FAQ</a>
+      </nav>
+
+      <div class="rf-mkt-actions">
+        <div class="rf-lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+        <a href="login.html" class="rf-btn rf-btn--ghost rf-btn--sm rf-mkt-login-link" data-i18n="navLogin">Log in</a>
+        <a href="signup.html" class="rf-btn rf-btn--primary rf-btn--sm" data-i18n="navStart">Start free</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 1. Hero — Option 1 Layered Multi-Pane SaaS Workspace + Overlapping Printable A4 Slip -->
+    <section class="rf-section rf-section--hero rf-ivory-ground">
+      <div class="rf-container rf-hero-split">
+        <!-- Left Thesis Column -->
+        <div class="rf-hero-left">
+          <span class="rf-eyebrow">
+            <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+            <span data-i18n="heroEyebrow">Bangladesh Sub-Meter &amp; Ledger SaaS</span>
+          </span>
+
+          <h1 class="rf-hero-title">
+            <span data-i18n="heroTitleLead">Close a 15-room building in </span><span class="rf-hero-underline" data-i18n="heroTitleMark">15 minutes flat.</span>
+          </h1>
+
+          <p class="rf-lead" data-i18n="heroLead">
+            Every sub-meter unit, owner-shared water split, and cash or bKash entry stays synced between your phone and 6-up A4 printed rent slips—built for Dhaka &amp; Gazipur landlords.
+          </p>
+
+          <div class="rf-hero-actions">
+            <a href="signup.html" class="rf-btn rf-btn--primary" data-i18n="heroCtaPrimary">Start 14-day free trial</a>
+            <a href="#pricing" class="rf-btn rf-btn--secondary" data-i18n="heroCtaSecondary">Calculate room price</a>
+          </div>
+
+          <div class="rf-hero-pills">
+            <span class="rf-chip rf-chip--citron rf-chip--pill" data-i18n="heroPill1">3 rooms free forever</span>
+            <span class="rf-chip rf-chip--info rf-chip--pill" data-i18n="heroPill2">6-up A4 slip print</span>
+            <span class="rf-chip rf-chip--pending rf-chip--pill" data-i18n="heroPill3">bKash &amp; Nagad ready</span>
+          </div>
+        </div>
+
+        <!-- Right Layered Workspace + Floating Water Badge + Overlapping A4 Slip -->
+        <div class="rf-hero-visual">
+          <div class="rf-ws-frame">
+            <aside class="rf-ws-rail" aria-label="Jannat Villa workspace navigation">
+              <div>
+                <div class="rf-ws-rail__prop">
+                  <div class="rf-ws-rail__prop-name" data-i18n="propName">Jannat Villa</div>
+                  <div class="rf-ws-rail__prop-sub" data-i18n="propLoc">Mirpur-10 · 15 rooms</div>
+                </div>
+                <div class="rf-ws-rail__nav">
+                  <div class="rf-ws-rail__item rf-ws-rail__item--active"><span class="rf-ws-rail__dot" aria-hidden="true"></span><span data-i18n="railOverview">Overview</span></div>
+                  <div class="rf-ws-rail__item"><span class="rf-ws-rail__dot" aria-hidden="true"></span><span data-i18n="railMeters">Meter Entry</span></div>
+                  <div class="rf-ws-rail__item"><span class="rf-ws-rail__dot" aria-hidden="true"></span><span data-i18n="railBills">Bills &amp; Print</span></div>
+                  <div class="rf-ws-rail__item"><span class="rf-ws-rail__dot" aria-hidden="true"></span><span data-i18n="railRooms">Rooms (15)</span></div>
+                  <div class="rf-ws-rail__item"><span class="rf-ws-rail__dot" aria-hidden="true"></span><span data-i18n="railCash">Cashbook</span></div>
+                </div>
+              </div>
+              <div class="rf-ws-rail__footer rf-mono" data-i18n="railPlan">৳525/mo · Active</div>
+            </aside>
+
+            <div class="rf-ws-main">
+              <div class="rf-ws-main__head">
+                <div>
+                  <h2 class="rf-ws-main__title" data-i18n="wsHeader">Jannat Villa · August 2026</h2>
+                  <p class="rf-help" data-i18n="wsSub">12 occupied · 3 vacant (06, 12, 15 billed ৳0)</p>
+                </div>
+                <a href="#how-it-works" class="rf-btn rf-btn--secondary rf-btn--sm" data-i18n="btnPrint6">Print 6-up A4</a>
+              </div>
+
+              <div class="rf-ws-kpis">
+                <div class="rf-ws-kpi">
+                  <div class="rf-ws-kpi__lbl" data-i18n="kpiBilled">Total Billed</div>
+                  <div class="rf-ws-kpi__val" data-i18n="valBilled">৳1,64,280</div>
+                </div>
+                <div class="rf-ws-kpi rf-ws-kpi--paid">
+                  <div class="rf-ws-kpi__lbl" data-i18n="kpiPaid">Collected</div>
+                  <div class="rf-ws-kpi__val" data-i18n="valPaid">৳1,38,420</div>
+                </div>
+                <div class="rf-ws-kpi rf-ws-kpi--due">
+                  <div class="rf-ws-kpi__lbl" data-i18n="kpiDue">Total Due</div>
+                  <div class="rf-ws-kpi__val" data-i18n="valDue">৳25,860</div>
+                </div>
+              </div>
+
+              <div class="rf-ws-rooms" aria-label="Sorted rooms 01 to 06">
+                <div class="rf-ws-room-row rf-ws-room-row--selected">
+                  <span class="rf-ws-room-no" data-i18n="rm01">01</span>
+                  <div>
+                    <div class="rf-ws-room-name" data-i18n="tn01">Rahat Hossain</div>
+                    <div class="rf-ws-room-meta" data-i18n="rm01Meta">123u elec · 34u water</div>
+                  </div>
+                  <span class="rf-ws-room-amt" data-i18n="amt01">৳10,456</span>
+                  <span class="rf-chip rf-chip--due" data-i18n="tagDue">Due</span>
+                </div>
+                <div class="rf-ws-room-row">
+                  <span class="rf-ws-room-no" data-i18n="rm02">02</span>
+                  <div>
+                    <div class="rf-ws-room-name" data-i18n="tn02">Sabbir Ahmed</div>
+                    <div class="rf-ws-room-meta" data-i18n="rm02Meta">৳7,000 paid of ৳13,112</div>
+                  </div>
+                  <span class="rf-ws-room-amt rf-money-out" data-i18n="amt02">৳6,112</span>
+                  <span class="rf-chip rf-chip--pending" data-i18n="stPartial">Partial</span>
+                </div>
+                <div class="rf-ws-room-row">
+                  <span class="rf-ws-room-no" data-i18n="rm03">03</span>
+                  <div>
+                    <div class="rf-ws-room-name" data-i18n="tn03">Tanvir Islam</div>
+                    <div class="rf-ws-room-meta" data-i18n="rm03Meta">-৳500 advance applied</div>
+                  </div>
+                  <span class="rf-ws-room-amt rf-money-in" data-i18n="amt03">৳10,692</span>
+                  <span class="rf-chip rf-chip--paid" data-i18n="stPaid">Paid</span>
+                </div>
+                <div class="rf-ws-room-row">
+                  <span class="rf-ws-room-no" data-i18n="rm06">06</span>
+                  <div>
+                    <div class="rf-ws-room-name" data-i18n="tn06">Vacant Unit</div>
+                    <div class="rf-ws-room-meta" data-i18n="rm06Meta">No water or waste share</div>
+                  </div>
+                  <span class="rf-ws-room-amt" data-i18n="amt06">৳0</span>
+                  <span class="rf-chip" data-i18n="stVacant">Vacant</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-water-float">
+            <svg class="rf-icon rf-icon--sm rf-water-float__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.5 12 2.5Z" />
+            </svg>
+            <span data-i18n="waterFormula">Water: 442u ÷ (12 + 1 owner) = 34u</span>
+          </div>
+
+          <!-- Overlapping Printable A4 Slip -->
+          <article class="rf-floating-slip" aria-label="Printable A4 rent slip for Room 01">
+            <div class="rf-slip-top-tag">
+              <span class="rf-slip-code">RF-202608-01</span>
+              <span class="rf-chip rf-chip--citron-solid" data-i18n="slipTag6up">6-up A4 Slip</span>
+            </div>
+            <h3 class="rf-slip-title" data-i18n="slipTitle01">Room 01 · Rahat Hossain</h3>
+            <p class="rf-slip-sub" data-i18n="slipMeta01">Jannat Villa · Aug 2026</p>
+
+            <div class="rf-dashed-list">
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="slipRent">Room rent</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" data-i18n="slipRentVal">৳9,000</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="slipElec">Elec (3,245 → 3,368 · 123u×৳8)</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" data-i18n="slipElecVal">৳984</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label">
+                  <span data-i18n="slipWater">Water (34u × ৳8 · +1 owner)</span>
+                  <details class="rf-help-disclosure rf-help-disclosure--right">
+                    <summary class="rf-help-disclosure__trigger" aria-label="Explain owner +1 water share">?</summary>
+                    <div class="rf-help-disclosure__popover" data-i18n="slipWaterPopover">
+                      The building owner bears 1 full share (+1). 442 water units ÷ (12 occupied rooms + 1 owner) = 34u/room × ৳8.00 = ৳272. Vacant rooms 06, 12, and 15 pay ৳0.
+                    </div>
+                  </details>
+                </span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" data-i18n="slipWaterVal">৳272</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="slipWaste">Waste &amp; service fee</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" data-i18n="slipWasteVal">৳200</span>
+              </div>
+            </div>
+
+            <div class="rf-dashed-total">
+              <span class="rf-dashed-total__label" data-i18n="slipTotalLbl">Total payable</span>
+              <span class="rf-slip-total-group">
+                <span class="rf-dashed-total__value" data-i18n="slipTotalVal">৳10,456</span>
+                <span class="rf-chip rf-chip--due" data-i18n="tagDue">Due</span>
+              </span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Month-End Proof (#how-it-works) — 5:7 Paper Khata vs Engine-Verified Math -->
+    <section id="how-it-works" class="rf-section">
+      <div class="rf-container">
+        <div class="rf-section-head rf-stack-sm">
+          <span class="rf-eyebrow" data-i18n="proofEyebrow">The Month-End Proof</span>
+          <h2 class="rf-h2" data-i18n="proofTitle">Why tenants stop arguing when the slip shows the meter.</h2>
+          <p class="rf-body-copy" data-i18n="proofSub">
+            In Bangladeshi multi-unit houses, disputes start when water and sub-meter math live inside a scribbled khata. RentFlow prints every reading and the owner's water share directly on the slip.
+          </p>
+        </div>
+
+        <div class="rf-proof-pair">
+          <!-- Left 5fr: Paper Khata Friction (True Red tint) -->
+          <div class="rf-khata-panel">
+            <div class="rf-stack-md">
+              <div class="rf-row-between">
+                <span class="rf-chip rf-chip--due" data-i18n="paperTag">Paper Khata Friction</span>
+                <span class="rf-help rf-money-out" data-i18n="paperSub">Unverified estimate</span>
+              </div>
+
+              <div class="rf-stack-sm">
+                <div class="rf-khata-line">
+                  <span data-i18n="paperLine1">Room 01 Elec:</span>
+                  <span class="rf-khata-crossed" data-i18n="paperLine1Cross">~৳1,100 (forgot prev reading)</span>
+                </div>
+                <div class="rf-khata-line">
+                  <span data-i18n="paperLine2">Water bill:</span>
+                  <span class="rf-khata-crossed" data-i18n="paperLine2Cross">৳350 flat even when 3 rooms vacant</span>
+                </div>
+                <div class="rf-khata-line">
+                  <span data-i18n="paperLine3">Last month balance:</span>
+                  <span class="rf-khata-crossed" data-i18n="paperLine3Cross">Rewritten by hand twice</span>
+                </div>
+              </div>
+            </div>
+
+            <blockquote class="rf-body-copy rf-khata-quote" data-i18n="paperQuote">
+              “Uncle, 3 rooms on the 4th floor are empty this month—why did my water bill jump again?”
+            </blockquote>
+          </div>
+
+          <!-- Right 7fr: Engine-Verified Proof (Cerulean tint + Room 02 & Room 03) -->
+          <div class="rf-engine-panel">
+            <div class="rf-row-between">
+              <div>
+                <h3 class="rf-h3" data-i18n="proofRightTitle">Jannat Villa · Engine-Verified Math</h3>
+                <p class="rf-help" data-i18n="proofRightSub">15 total rooms · 12 occupied · 3 vacant (06, 12, 15 billed ৳0)</p>
+              </div>
+              <span class="rf-chip rf-chip--citron-solid" data-i18n="proofBadge">Zero disputes</span>
+            </div>
+
+            <div class="rf-dashed-list">
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="proofRow1">Sub-meter guard (3,368 − 3,245)</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" data-i18n="proofRow1Val">123u × ৳8.00 = ৳984</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label">
+                  <span data-i18n="proofRow2">Water meter (4,500 → 4,942) ÷ (12 + 1)</span>
+                  <details class="rf-help-disclosure">
+                    <summary class="rf-help-disclosure__trigger" aria-label="Explain vacant rooms rule">?</summary>
+                    <div class="rf-help-disclosure__popover" data-i18n="proofVacancyPop">
+                      Occupancy is checked against tenancy dates for the billed month—never a manual checkbox. Vacant rooms never pay water, waste, or electricity.
+                    </div>
+                  </details>
+                </span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" data-i18n="proofRow2Val">34u × ৳8.00 = ৳272</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="proofRow3">Room 02 Sabbir (৳7,000 paid of ৳13,112)</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value rf-money-out" data-i18n="proofRow3Val">Due ৳6,112</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="proofRow4">Room 03 Tanvir (৳500 advance carry)</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value rf-money-in" data-i18n="proofRow4Val">Paid ৳10,692</span>
+              </div>
+            </div>
+
+            <div class="rf-divider-top rf-row-between">
+              <span class="rf-help" data-i18n="proofRuleNote">Owner-entered rates apply to future months only—past slips never rewrite.</span>
+              <span class="rf-chip rf-chip--info" data-i18n="proofNoRegen">In-place corrections</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Monthly Billing Cycle (#cycle) — 4 Hue-Accented Steps -->
+    <section id="cycle" class="rf-section rf-section--tight">
+      <div class="rf-container">
+        <div class="rf-section-head rf-stack-sm">
+          <span class="rf-eyebrow rf-eyebrow--citron" data-i18n="cycleEyebrow">Monthly Billing Cycle</span>
+          <h2 class="rf-h2" data-i18n="cycleTitle">Four steps from stairwell meters to closed month.</h2>
+        </div>
+
+        <div class="rf-cycle-strip">
+          <article class="rf-cycle-step rf-cycle-step--cerulean">
+            <span class="rf-cycle-num" data-i18n="step1Num">STEP 01 · METERS</span>
+            <h3 class="rf-h3" data-i18n="step1Title">Walk &amp; read meters</h3>
+            <p class="rf-body-copy" data-i18n="step1Body">
+              Caretaker Rafiqul enters each room's electricity reading and the main water meter on a 360px phone. Readings lower than last month are blocked automatically.
+            </p>
+          </article>
+
+          <article class="rf-cycle-step rf-cycle-step--citron">
+            <span class="rf-cycle-num" data-i18n="step2Num">STEP 02 · PREVIEW</span>
+            <h3 class="rf-h3" data-i18n="step2Title">Preview &amp; adjust in place</h3>
+            <p class="rf-body-copy" data-i18n="step2Body">
+              Owner Rokeya checks day-wise mid-month rents and adds a one-off adjustment or opening due without regenerating stored bills.
+            </p>
+          </article>
+
+          <article class="rf-cycle-step rf-cycle-step--cobalt">
+            <span class="rf-cycle-num" data-i18n="step3Num">STEP 03 · PRINT</span>
+            <h3 class="rf-h3" data-i18n="step3Title">Print 6-up A4 slips</h3>
+            <p class="rf-body-copy" data-i18n="step3Body">
+              Export 6 clean rent slips per A4 page and hand them to tenants before collection starts.
+            </p>
+          </article>
+
+          <article class="rf-cycle-step rf-cycle-step--emerald">
+            <span class="rf-cycle-num" data-i18n="step4Num">STEP 04 · LEDGER</span>
+            <h3 class="rf-h3" data-i18n="step4Title">Collect cash or bKash</h3>
+            <p class="rf-body-copy" data-i18n="step4Body">
+              Mark full, partial, or advance payments in the ledger. Overpayments carry into next month as automatic credit for that room.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. THE TURN — Full Interactive Per-Room Calculator & Plans (#pricing) -->
+    <section id="pricing" class="rf-section rf-section--turn">
+      <div class="rf-container">
+        <div class="rf-section-head rf-stack-sm">
+          <span class="rf-eyebrow rf-eyebrow--cobalt" data-i18n="priceEyebrow">Per-Room Pricing</span>
+          <h2 class="rf-h2" data-i18n="priceTitle">Pay per room you manage. Never for empty seats.</h2>
+          <p class="rf-body-copy" data-i18n="priceSub">
+            Start free up to 3 rooms. Larger buildings pay ৳35 per room per month (৳199/mo minimum floor), with a 14-day full trial and manual bKash or Nagad activation.
+          </p>
+        </div>
+
+        <div class="rf-calc-grid">
+          <!-- Interactive Calculator Controls (7fr) -->
+          <div class="rf-card rf-card--roomy rf-stack-lg">
+            <div class="rf-row-between">
+              <div class="rf-stack-sm">
+                <label class="rf-label" for="room-count-input" data-i18n="calcRoomLabel">How many rooms are in your building?</label>
+                <span class="rf-help" data-i18n="calcRoomHelp">Count rentable rooms only—your own owner apartment never costs extra.</span>
+              </div>
+
+              <div class="rf-stepper">
+                <button type="button" class="rf-stepper__btn" id="room-dec" aria-label="Decrease room count">−</button>
+                <input id="room-count-input" type="number" min="1" max="500" value="15" class="rf-stepper__input" aria-label="Room count" />
+                <button type="button" class="rf-stepper__btn" id="room-inc" aria-label="Increase room count">+</button>
+              </div>
+            </div>
+
+            <div>
+              <input id="room-range" type="range" min="1" max="500" value="15" class="rf-range" aria-label="Room count slider" />
+              <div id="room-error" class="rf-field-error" hidden></div>
+            </div>
+
+            <div class="rf-calc-presets" role="group" aria-label="Sample building sizes">
+              <button type="button" class="rf-filter-chip" data-preset-rooms="3" data-i18n="preset3">3 rooms (Starter)</button>
+              <button type="button" class="rf-filter-chip rf-filter-chip--active" data-preset-rooms="15" data-i18n="preset15">15 rooms (Jannat Villa)</button>
+              <button type="button" class="rf-filter-chip" data-preset-rooms="24" data-i18n="preset24">24 rooms (Green View)</button>
+              <button type="button" class="rf-filter-chip" data-preset-rooms="40" data-i18n="preset40">40 rooms</button>
+            </div>
+
+            <div class="rf-divider-top rf-row-between">
+              <div class="rf-billing-switch" role="group" aria-label="Billing interval">
+                <button type="button" class="rf-billing-switch__btn rf-billing-switch__btn--active" data-billing="monthly" aria-pressed="true" data-i18n="billMonthly">Monthly</button>
+                <button type="button" class="rf-billing-switch__btn" data-billing="annual" aria-pressed="false">
+                  <span data-i18n="billAnnual">Annual</span>
+                  <span class="rf-chip rf-chip--citron-solid rf-chip--pill" data-i18n="billSavePill">2 months free</span>
+                </button>
+              </div>
+
+              <div class="rf-field">
+                <label class="rf-help" for="avg-rent-input" data-i18n="avgRentLbl">Avg. room rent (৳)</label>
+                <input id="avg-rent-input" type="number" min="1000" max="100000" step="500" value="9000" class="rf-input rf-input--mono" />
+              </div>
+            </div>
+
+            <div class="rf-divider-top rf-row-wrap">
+              <span class="rf-chip rf-chip--info" data-i18n="calcPerk1">Unlimited team roles</span>
+              <span class="rf-chip rf-chip--citron" data-i18n="calcPerk2">Multi-property ready</span>
+              <span class="rf-chip rf-chip--neutral" data-i18n="calcPerk3">6-up A4 &amp; Ledger print</span>
+            </div>
+          </div>
+
+          <!-- Live Wise-Style Pricing Summary Card (5fr) -->
+          <aside class="rf-card rf-card--roomy rf-card--featured rf-stack-md" aria-live="polite">
+            <div class="rf-row-between">
+              <span class="rf-chip rf-chip--info" id="calc-plan-badge">Building Per-Room</span>
+              <span class="rf-chip rf-chip--citron" id="calc-trial-badge" data-i18n="calcTrialBadge">14-day full trial</span>
+            </div>
+
+            <div class="rf-price-readout">
+              <span class="rf-price-figure" id="calc-total-price">৳525</span>
+              <span class="rf-price-unit" id="calc-period-unit">/ month</span>
+            </div>
+
+            <div class="rf-dashed-list">
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="calcLineRooms">Rooms covered</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" id="calc-rooms-val">15 rooms</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="calcLineFormula">Rate formula</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value" id="calc-formula-val">15 × ৳35/mo</span>
+              </div>
+              <div class="rf-dashed-row">
+                <span class="rf-dashed-row__label" data-i18n="calcLineDiscount">Annual savings (2 mo free)</span>
+                <span class="rf-dashed-leader" aria-hidden="true"></span>
+                <span class="rf-dashed-row__value rf-money-in" id="calc-savings-val">৳0</span>
+              </div>
+            </div>
+
+            <p class="rf-help" id="calc-anchor-text">
+              Equals 0.39% of ৳9,000 average room rent.
+            </p>
+
+            <a href="signup.html" class="rf-btn rf-btn--primary" id="calc-cta-btn" data-i18n="calcCtaBuilding">Start 14-day free trial</a>
+
+            <div class="rf-divider-top rf-row-between">
+              <span class="rf-help" data-i18n="bkashNote">Activate anytime via bKash / Nagad</span>
+              <details class="rf-help-disclosure rf-help-disclosure--right">
+                <summary class="rf-help-disclosure__trigger" aria-label="Explain bKash activation">?</summary>
+                <div class="rf-help-disclosure__popover" data-i18n="bkashPopover">
+                  Send your building reference via bKash or Nagad after your 14-day trial. Our Dhaka operator verifies and extends your room limit in the Super Admin desk within minutes (10am–10pm BST).
+                </div>
+              </details>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Two Clear Plan Cards (5fr : 7fr) -->
+        <div class="rf-plan-pair">
+          <article class="rf-card rf-stack-md">
+            <div class="rf-row-between">
+              <div>
+                <h3 class="rf-h3" data-i18n="planFreeName">Starter Free</h3>
+                <p class="rf-help" data-i18n="planFreeWho">For small 1–3 room houses</p>
+              </div>
+              <span class="rf-mono rf-h3" data-i18n="planFreePrice">৳0 / mo</span>
+            </div>
+            <ul class="rf-check-list">
+              <li class="rf-check-item">
+                <svg class="rf-icon rf-icon--sm rf-check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                <span data-i18n="freeFeat1">Up to 3 rooms on 1 property (Owner account)</span>
+              </li>
+              <li class="rf-check-item">
+                <svg class="rf-icon rf-icon--sm rf-check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                <span data-i18n="freeFeat2">Sub-meter calculation + water owner share</span>
+              </li>
+              <li class="rf-check-item">
+                <svg class="rf-icon rf-icon--sm rf-check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                <span data-i18n="freeFeat3">6-up A4 slip print &amp; cloud ledger backup</span>
+              </li>
+            </ul>
+            <a href="signup.html" class="rf-btn rf-btn--secondary" data-i18n="planFreeCta">Start free with 3 rooms</a>
+          </article>
+
+          <article class="rf-card rf-card--featured rf-stack-md">
+            <div class="rf-row-between">
+              <div>
+                <h3 class="rf-h3" data-i18n="planProName">Building Per-Room</h3>
+                <p class="rf-help" data-i18n="planProWho">For 4–500 rooms, multi-building owners &amp; caretakers</p>
+              </div>
+              <span class="rf-mono rf-h3" data-i18n="planProPrice">৳35 / room</span>
+            </div>
+            <ul class="rf-check-list">
+              <li class="rf-check-item">
+                <svg class="rf-icon rf-icon--sm rf-check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                <span data-i18n="proFeat1">৳199/mo floor for 4–5 rooms · ৳35/room from 6 rooms up · 2 months free annually</span>
+              </li>
+              <li class="rf-check-item">
+                <svg class="rf-icon rf-icon--sm rf-check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                <span data-i18n="proFeat2">Multiple properties + Manager &amp; Caretaker role permissions (hides Finance from caretakers)</span>
+              </li>
+              <li class="rf-check-item">
+                <svg class="rf-icon rf-icon--sm rf-check-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                <span data-i18n="proFeat3">Income &amp; expense tracking, A4 landscape monthly ledger, and Dhaka WhatsApp support</span>
+              </li>
+            </ul>
+            <a href="signup.html" class="rf-btn rf-btn--primary" data-i18n="planProCta">Start 14-day free trial</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Bangladesh Operational Trust -->
+    <section class="rf-section">
+      <div class="rf-container">
+        <div class="rf-section-head rf-stack-sm">
+          <span class="rf-eyebrow" data-i18n="trustEyebrow">Built for Bangladesh Operations</span>
+          <h2 class="rf-h2" data-i18n="trustTitle">Safe even if a phone breaks. Exact on A4 paper.</h2>
+        </div>
+
+        <div class="rf-trust-grid">
+          <article class="rf-trust-card rf-trust-card--cerulean">
+            <div class="rf-stack-sm">
+              <span class="rf-chip rf-chip--info" data-i18n="trust1Tag">Print Fidelity</span>
+              <h3 class="rf-h3" data-i18n="trust1Title">6-up A4 slips &amp; landscape monthly ledger</h3>
+              <p class="rf-body-copy" data-i18n="trust1Body">
+                Print 6 tenant slips on one A4 sheet or a full building summary in landscape for your file folder. No payment receipts—collections update the ledger directly.
+              </p>
+            </div>
+            <span class="rf-mono rf-help">RF-202608-01 .. RF-202608-15</span>
+          </article>
+
+          <article class="rf-trust-card rf-trust-card--citron">
+            <div class="rf-stack-sm">
+              <span class="rf-chip rf-chip--citron" data-i18n="trust2Tag">Zero Data Loss</span>
+              <h3 class="rf-h3" data-i18n="trust2Title">Cloud backup across owner &amp; caretaker phones</h3>
+              <p class="rf-body-copy" data-i18n="trust2Body">
+                If a caretaker's Android phone is lost or replaced, your meter history, tenant NID records, and 2-year vacated archive stay intact in your account.
+              </p>
+            </div>
+            <span class="rf-help" data-i18n="trust2Meta">Export CSV or print anytime</span>
+          </article>
+
+          <article class="rf-trust-card rf-trust-card--cobalt">
+            <div class="rf-stack-sm">
+              <span class="rf-chip rf-chip--cobalt" data-i18n="trust3Tag">Dhaka Support</span>
+              <h3 class="rf-h3" data-i18n="trust3Title">Real team in Mirpur-10, 10am–10pm BST</h3>
+              <p class="rf-body-copy" data-i18n="trust3Body">
+                Call or WhatsApp in Bangla or English when setting up sub-meters, inviting a caretaker, or confirming bKash activation.
+              </p>
+            </div>
+            <span class="rf-mono rf-help">+880 1711-234567</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Rule Explainers & FAQ (#faq) -->
+    <section id="faq" class="rf-section rf-section--tight">
+      <div class="rf-container rf-faq-wrap">
+        <div class="rf-section-head rf-stack-sm">
+          <span class="rf-eyebrow rf-eyebrow--citron" data-i18n="faqEyebrow">Billing Rules &amp; Questions</span>
+          <h2 class="rf-h2" data-i18n="faqTitle">Every edge case handled before month-end.</h2>
+        </div>
+
+        <div class="rf-faq-list">
+          <details class="rf-faq-item" open>
+            <summary class="rf-faq-item__q">
+              <span data-i18n="faq1Q">Do vacant rooms pay water or waste fees?</span>
+              <span class="rf-faq-item__mark" aria-hidden="true">?</span>
+            </summary>
+            <div class="rf-faq-item__a" data-i18n="faq1A">
+              Never. RentFlow checks tenancy dates for the billed month. If Room 06 is vacant during August 2026, it receives ৳0 for water, waste, and electricity, and water splits across the 12 occupied rooms plus 1 owner share.
+            </div>
+          </details>
+
+          <details class="rf-faq-item">
+            <summary class="rf-faq-item__q">
+              <span data-i18n="faq2Q">How does mid-month move-in rent work?</span>
+              <span class="rf-faq-item__mark" aria-hidden="true">?</span>
+            </summary>
+            <div class="rf-faq-item__a" data-i18n="faq2A">
+              Day-wise pro-rata calculation is enabled by default. If a tenant moves in on 16 August, RentFlow charges for the remaining days of the month automatically—and you can switch to full-month billing in Property Settings if your house uses a flat rule.
+            </div>
+          </details>
+
+          <details class="rf-faq-item">
+            <summary class="rf-faq-item__q">
+              <span data-i18n="faq3Q">What happens when a tenant pays extra in advance?</span>
+              <span class="rf-faq-item__mark" aria-hidden="true">?</span>
+            </summary>
+            <div class="rf-faq-item__a" data-i18n="faq3A">
+              Overpayments stay strictly on that room's ledger as a negative previous due (advance credit) and automatically reduce that room's next monthly bill—never issued as a cash refund or shifted to another room.
+            </div>
+          </details>
+
+          <details class="rf-faq-item">
+            <summary class="rf-faq-item__q">
+              <span data-i18n="faq4Q">Can I fix a meter or adjustment without changing older bills?</span>
+              <span class="rf-faq-item__mark" aria-hidden="true">?</span>
+            </summary>
+            <div class="rf-faq-item__a" data-i18n="faq4A">
+              Yes. Corrections update the current ledger in place without regenerating stored monthly bills. Changing electricity or waste rates applies strictly from the next calculation forward.
+            </div>
+          </details>
+
+          <details class="rf-faq-item">
+            <summary class="rf-faq-item__q">
+              <span data-i18n="faq5Q">How do bKash / Nagad payment and activation work?</span>
+              <span class="rf-faq-item__mark" aria-hidden="true">?</span>
+            </summary>
+            <div class="rf-faq-item__a" data-i18n="faq5A">
+              Your first 3 rooms are free forever, and larger buildings start with a 14-day full trial. When ready, pay via bKash or Nagad using your property code—our Dhaka team verifies and activates your room limit and billing period immediately.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. Deep Cobalt-Navy 4-Column Institutional Footer -->
+  <footer class="rf-footer">
+    <div class="rf-container">
+      <div class="rf-footer__grid">
+        <div>
+          <a href="#top" class="rf-brand rf-footer__brand-text">
+            <span class="rf-brand__mark rf-brand__mark--dark" aria-hidden="true">
+              <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+                <path d="M4 20V7l8-4 8 4v13" />
+                <path d="M9 20v-7h6v7" />
+                <path d="M9 9h6" />
+              </svg>
+            </span>
+            <span>RentFlow</span>
+          </a>
+          <p class="rf-footer__desc" data-i18n="footerDesc">
+            Sub-meter utility splitting, 6-up A4 rent slips, and cash/bKash ledger accounting for single and multi-building Bangladesh landlords.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="rf-footer__heading" data-i18n="footCol1">Product</h3>
+          <ul class="rf-footer__list">
+            <li><a href="#how-it-works" class="rf-footer__link" data-i18n="navHow">How it works</a></li>
+            <li><a href="#cycle" class="rf-footer__link" data-i18n="navCycle">Billing cycle</a></li>
+            <li><a href="#pricing" class="rf-footer__link" data-i18n="navPricing">Pricing</a></li>
+            <li><a href="login.html" class="rf-footer__link" data-i18n="navLogin">Log in</a></li>
+            <li><a href="signup.html" class="rf-footer__link" data-i18n="heroCtaPrimary">Start 14-day free trial</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="rf-footer__heading" data-i18n="footCol2">Billing Rules</h3>
+          <ul class="rf-footer__list">
+            <li><a href="#how-it-works" class="rf-footer__link" data-i18n="footRule1">Owner +1 water share</a></li>
+            <li><a href="#faq" class="rf-footer__link" data-i18n="footRule2">Day-wise move-in rent</a></li>
+            <li><a href="#cycle" class="rf-footer__link" data-i18n="footRule3">6-up A4 print layout</a></li>
+            <li><a href="#faq" class="rf-footer__link" data-i18n="footRule4">In-place ledger edits</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="rf-footer__heading" data-i18n="footCol3">Support — Dhaka</h3>
+          <ul class="rf-footer__list">
+            <li data-i18n="footHours">10:00 AM – 10:00 PM BST</li>
+            <li data-i18n="footAddr">44/2 Shah Ali Bag, Mirpur-10, Dhaka</li>
+            <li class="rf-mono">+880 1711-234567</li>
+            <li data-i18n="footBkash">bKash &amp; Nagad manual activation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rf-footer__bottom">
+        <span data-i18n="footCopy">© 2026 RentFlow · Timezone: Asia/Dhaka (UTC+6)</span>
+        <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Footer language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const bnDigits = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+      function toLocaleDigits(str, lang) {
+        if (lang !== "bn") return String(str);
+        return String(str).replace(/\d/g, (d) => bnDigits[Number(d)]);
+      }
+
+      function formatBdt(amount, lang) {
+        const formatted = Number(amount).toLocaleString("en-IN");
+        return "৳" + toLocaleDigits(formatted, lang);
+      }
+
+      const copy = {
+        en: {
+          navHow: "How it works",
+          navCycle: "Billing cycle",
+          navPricing: "Pricing",
+          navFaq: "FAQ",
+          navLogin: "Log in",
+          navStart: "Start free",
+          heroEyebrow: "Bangladesh Sub-Meter & Ledger SaaS",
+          heroTitleLead: "Close a 15-room building in ",
+          heroTitleMark: "15 minutes flat.",
+          heroLead: "Every sub-meter unit, owner-shared water split, and cash or bKash entry stays synced between your phone and 6-up A4 printed rent slips—built for Dhaka & Gazipur landlords.",
+          heroCtaPrimary: "Start 14-day free trial",
+          heroCtaSecondary: "Calculate room price",
+          heroPill1: "3 rooms free forever",
+          heroPill2: "6-up A4 slip print",
+          heroPill3: "bKash & Nagad ready",
+          propName: "Jannat Villa",
+          propLoc: "Mirpur-10 · 15 rooms",
+          railOverview: "Overview",
+          railMeters: "Meter Entry",
+          railBills: "Bills & Print",
+          railRooms: "Rooms (15)",
+          railCash: "Cashbook",
+          railPlan: "৳525/mo · Active",
+          wsHeader: "Jannat Villa · August 2026",
+          wsSub: "12 occupied · 3 vacant (06, 12, 15 billed ৳0)",
+          btnPrint6: "Print 6-up A4",
+          kpiBilled: "Total Billed",
+          valBilled: "৳1,64,280",
+          kpiPaid: "Collected",
+          valPaid: "৳1,38,420",
+          kpiDue: "Total Due",
+          valDue: "৳25,860",
+          rm01: "01",
+          tn01: "Rahat Hossain",
+          rm01Meta: "123u elec · 34u water",
+          amt01: "৳10,456",
+          rm02: "02",
+          tn02: "Sabbir Ahmed",
+          rm02Meta: "৳7,000 paid of ৳13,112",
+          amt02: "৳6,112",
+          stPartial: "Partial",
+          rm03: "03",
+          tn03: "Tanvir Islam",
+          rm03Meta: "-৳500 advance applied",
+          amt03: "৳10,692",
+          stPaid: "Paid",
+          rm06: "06",
+          tn06: "Vacant Unit",
+          rm06Meta: "No water or waste share",
+          amt06: "৳0",
+          stVacant: "Vacant",
+          waterFormula: "Water: 442u ÷ (12 + 1 owner) = 34u",
+          slipTag6up: "6-up A4 Slip",
+          slipTitle01: "Room 01 · Rahat Hossain",
+          slipMeta01: "Jannat Villa · Aug 2026",
+          tagDue: "Due",
+          slipRent: "Room rent",
+          slipRentVal: "৳9,000",
+          slipElec: "Elec (3,245 → 3,368 · 123u×৳8)",
+          slipElecVal: "৳984",
+          slipWater: "Water (34u × ৳8 · +1 owner)",
+          slipWaterPopover: "The building owner bears 1 full share (+1). 442 water units ÷ (12 occupied rooms + 1 owner) = 34u/room × ৳8.00 = ৳272. Vacant rooms 06, 12, and 15 pay ৳0.",
+          slipWaterVal: "৳272",
+          slipWaste: "Waste & service fee",
+          slipWasteVal: "৳200",
+          slipTotalLbl: "Total payable",
+          slipTotalVal: "৳10,456",
+          proofEyebrow: "The Month-End Proof",
+          proofTitle: "Why tenants stop arguing when the slip shows the meter.",
+          proofSub: "In Bangladeshi multi-unit houses, disputes start when water and sub-meter math live inside a scribbled khata. RentFlow prints every reading and the owner's water share directly on the slip.",
+          paperTag: "Paper Khata Friction",
+          paperSub: "Unverified estimate",
+          paperLine1: "Room 01 Elec:",
+          paperLine1Cross: "~৳1,100 (forgot prev reading)",
+          paperLine2: "Water bill:",
+          paperLine2Cross: "৳350 flat even when 3 rooms vacant",
+          paperLine3: "Last month balance:",
+          paperLine3Cross: "Rewritten by hand twice",
+          paperQuote: "“Uncle, 3 rooms on the 4th floor are empty this month—why did my water bill jump again?”",
+          proofRightTitle: "Jannat Villa · Engine-Verified Math",
+          proofRightSub: "15 total rooms · 12 occupied · 3 vacant (06, 12, 15 billed ৳0)",
+          proofBadge: "Zero disputes",
+          proofRow1: "Sub-meter guard (3,368 − 3,245)",
+          proofRow1Val: "123u × ৳8.00 = ৳984",
+          proofRow2: "Water meter (4,500 → 4,942) ÷ (12 + 1)",
+          proofVacancyPop: "Occupancy is checked against tenancy dates for the billed month—never a manual checkbox. Vacant rooms never pay water, waste, or electricity.",
+          proofRow2Val: "34u × ৳8.00 = ৳272",
+          proofRow3: "Room 02 Sabbir (৳7,000 paid of ৳13,112)",
+          proofRow3Val: "Due ৳6,112",
+          proofRow4: "Room 03 Tanvir (৳500 advance carry)",
+          proofRow4Val: "Paid ৳10,692",
+          proofRuleNote: "Owner-entered rates apply to future months only—past slips never rewrite.",
+          proofNoRegen: "In-place corrections",
+          cycleEyebrow: "Monthly Billing Cycle",
+          cycleTitle: "Four steps from stairwell meters to closed month.",
+          step1Num: "STEP 01 · METERS",
+          step1Title: "Walk & read meters",
+          step1Body: "Caretaker Rafiqul enters each room's electricity reading and the main water meter on a 360px phone. Readings lower than last month are blocked automatically.",
+          step2Num: "STEP 02 · PREVIEW",
+          step2Title: "Preview & adjust in place",
+          step2Body: "Owner Rokeya checks day-wise mid-month rents and adds a one-off adjustment or opening due without regenerating stored bills.",
+          step3Num: "STEP 03 · PRINT",
+          step3Title: "Print 6-up A4 slips",
+          step3Body: "Export 6 clean rent slips per A4 page and hand them to tenants before collection starts.",
+          step4Num: "STEP 04 · LEDGER",
+          step4Title: "Collect cash or bKash",
+          step4Body: "Mark full, partial, or advance payments in the ledger. Overpayments carry into next month as automatic credit for that room.",
+          priceEyebrow: "Per-Room Pricing",
+          priceTitle: "Pay per room you manage. Never for empty seats.",
+          priceSub: "Start free up to 3 rooms. Larger buildings pay ৳35 per room per month (৳199/mo minimum floor), with a 14-day full trial and manual bKash or Nagad activation.",
+          calcRoomLabel: "How many rooms are in your building?",
+          calcRoomHelp: "Count rentable rooms only—your own owner apartment never costs extra.",
+          preset3: "3 rooms (Starter)",
+          preset15: "15 rooms (Jannat Villa)",
+          preset24: "24 rooms (Green View)",
+          preset40: "40 rooms",
+          billMonthly: "Monthly",
+          billAnnual: "Annual",
+          billSavePill: "2 months free",
+          avgRentLbl: "Avg. room rent (৳)",
+          calcPerk1: "Unlimited team roles",
+          calcPerk2: "Multi-property ready",
+          calcPerk3: "6-up A4 & Ledger print",
+          calcTrialBadge: "14-day full trial",
+          calcLineRooms: "Rooms covered",
+          calcLineFormula: "Rate formula",
+          calcLineDiscount: "Annual savings (2 mo free)",
+          calcCtaBuilding: "Start 14-day free trial",
+          calcCtaFree: "Start free with 3 rooms",
+          bkashNote: "Activate anytime via bKash / Nagad",
+          bkashPopover: "Send your building reference via bKash or Nagad after your 14-day trial. Our Dhaka operator verifies and extends your room limit in the Super Admin desk within minutes (10am–10pm BST).",
+          planFreeName: "Starter Free",
+          planFreeWho: "For small 1–3 room houses",
+          planFreePrice: "৳0 / mo",
+          freeFeat1: "Up to 3 rooms on 1 property (Owner account)",
+          freeFeat2: "Sub-meter calculation + water owner share",
+          freeFeat3: "6-up A4 slip print & cloud ledger backup",
+          planFreeCta: "Start free with 3 rooms",
+          planProName: "Building Per-Room",
+          planProWho: "For 4–500 rooms, multi-building owners & caretakers",
+          planProPrice: "৳35 / room",
+          proFeat1: "৳199/mo floor for 4–5 rooms · ৳35/room from 6 rooms up · 2 months free annually",
+          proFeat2: "Multiple properties + Manager & Caretaker role permissions (hides Finance from caretakers)",
+          proFeat3: "Income & expense tracking, A4 landscape monthly ledger, and Dhaka WhatsApp support",
+          planProCta: "Start 14-day free trial",
+          trustEyebrow: "Built for Bangladesh Operations",
+          trustTitle: "Safe even if a phone breaks. Exact on A4 paper.",
+          trust1Tag: "Print Fidelity",
+          trust1Title: "6-up A4 slips & landscape monthly ledger",
+          trust1Body: "Print 6 tenant slips on one A4 sheet or a full building summary in landscape for your file folder. No payment receipts—collections update the ledger directly.",
+          trust2Tag: "Zero Data Loss",
+          trust2Title: "Cloud backup across owner & caretaker phones",
+          trust2Body: "If a caretaker's Android phone is lost or replaced, your meter history, tenant NID records, and 2-year vacated archive stay intact in your account.",
+          trust2Meta: "Export CSV or print anytime",
+          trust3Tag: "Dhaka Support",
+          trust3Title: "Real team in Mirpur-10, 10am–10pm BST",
+          trust3Body: "Call or WhatsApp in Bangla or English when setting up sub-meters, inviting a caretaker, or confirming bKash activation.",
+          faqEyebrow: "Billing Rules & Questions",
+          faqTitle: "Every edge case handled before month-end.",
+          faq1Q: "Do vacant rooms pay water or waste fees?",
+          faq1A: "Never. RentFlow checks tenancy dates for the billed month. If Room 06 is vacant during August 2026, it receives ৳0 for water, waste, and electricity, and water splits across the 12 occupied rooms plus 1 owner share.",
+          faq2Q: "How does mid-month move-in rent work?",
+          faq2A: "Day-wise pro-rata calculation is enabled by default. If a tenant moves in on 16 August, RentFlow charges for the remaining days of the month automatically—and you can switch to full-month billing in Property Settings if your house uses a flat rule.",
+          faq3Q: "What happens when a tenant pays extra in advance?",
+          faq3A: "Overpayments stay strictly on that room's ledger as a negative previous due (advance credit) and automatically reduce that room's next monthly bill—never issued as a cash refund or shifted to another room.",
+          faq4Q: "Can I fix a meter or adjustment without changing older bills?",
+          faq4A: "Yes. Corrections update the current ledger in place without regenerating stored monthly bills. Changing electricity or waste rates applies strictly from the next calculation forward.",
+          faq5Q: "How do bKash / Nagad payment and activation work?",
+          faq5A: "Your first 3 rooms are free forever, and larger buildings start with a 14-day full trial. When ready, pay via bKash or Nagad using your property code—our Dhaka team verifies and activates your room limit and billing period immediately.",
+          footerDesc: "Sub-meter utility splitting, 6-up A4 rent slips, and cash/bKash ledger accounting for single and multi-building Bangladesh landlords.",
+          footCol1: "Product",
+          footCol2: "Billing Rules",
+          footCol3: "Support — Dhaka",
+          footRule1: "Owner +1 water share",
+          footRule2: "Day-wise move-in rent",
+          footRule3: "6-up A4 print layout",
+          footRule4: "In-place ledger edits",
+          footHours: "10:00 AM – 10:00 PM BST",
+          footAddr: "44/2 Shah Ali Bag, Mirpur-10, Dhaka",
+          footBkash: "bKash & Nagad manual activation",
+          footCopy: "© 2026 RentFlow · Timezone: Asia/Dhaka (UTC+6)"
+        },
+        bn: {
+          navHow: "কীভাবে কাজ করে",
+          navCycle: "মাসিক ধাপ",
+          navPricing: "মূল্য তালিকা",
+          navFaq: "প্রশ্নোত্তর",
+          navLogin: "লগ ইন",
+          navStart: "ফ্রি শুরু",
+          heroEyebrow: "বাংলাদেশ সাব-মিটার ও লেজার সাস",
+          heroTitleLead: "১৫ রুমের বাড়ির মাসিক বিল শেষ করুন ",
+          heroTitleMark: "মাত্র ১৫ মিনিটে।",
+          heroLead: "প্রতিটি সাব-মিটার ইউনিট, মালিকের ভাগসহ পানির বণ্টন এবং নগদ বা বিকাশ জমা—সবকিছু এক A4 ৬-স্লিপ ও ক্লাউড লেজারে, ঢাকা ও গাজীপুরের বাড়িওয়ালাদের জন্য।",
+          heroCtaPrimary: "১৪ দিনের ফ্রি ট্রায়াল শুরু করুন",
+          heroCtaSecondary: "রুম অনুযায়ী খরচ দেখুন",
+          heroPill1: "৩ রুম আজীবন ফ্রি",
+          heroPill2: "৬-স্লিপ A4 প্রিন্ট",
+          heroPill3: "বিকাশ / নগদ চালু",
+          propName: "জান্নাত ভিলা",
+          propLoc: "মিরপুর-১০ · ১৫ রুম",
+          railOverview: "সংক্ষেপ",
+          railMeters: "মিটার এন্ট্রি",
+          railBills: "বিল ও প্রিন্ট",
+          railRooms: "রুম (১৫)",
+          railCash: "ক্যাশবুক",
+          railPlan: "৳৫২৫/মাস · চালু",
+          wsHeader: "জান্নাত ভিলা · আগস্ট ২০২৬",
+          wsSub: "১২টি ভাড়া · ৩টি খালি (০৬, ১২, ১৫ নম্বর ৳০)",
+          btnPrint6: "৬-স্লিপ A4 প্রিন্ট",
+          kpiBilled: "মোট বিল",
+          valBilled: "৳১,৬৪,২৮০",
+          kpiPaid: "আদায় হয়েছে",
+          valPaid: "৳১,৩৮,৪২০",
+          kpiDue: "মোট বকেয়া",
+          valDue: "৳২৫,৮৬০",
+          rm01: "০১",
+          tn01: "রাহাত হোসেন",
+          rm01Meta: "১২৩ ইউনিট বিদ্যুৎ · ৩৪ ইউনিট পানি",
+          amt01: "৳১০,৪৫৬",
+          rm02: "০২",
+          tn02: "সাব্বির আহমেদ",
+          rm02Meta: "৳১৩,১১২-এর মধ্যে ৳৭,০০০ জমা",
+          amt02: "৳৬,১১২",
+          stPartial: "আংশিক",
+          rm03: "০৩",
+          tn03: "তানভীর ইসলাম",
+          rm03Meta: "-৳৫০০ অগ্রিম সমন্বয়",
+          amt03: "৳১০,৬৯২",
+          stPaid: "পরিশোধিত",
+          rm06: "০৬",
+          tn06: "খালি রুম",
+          rm06Meta: "পানি বা ময়লা বিল নেই",
+          amt06: "৳০",
+          stVacant: "খালি",
+          waterFormula: "পানি: ৪৪২ ইউনিট ÷ (১২ + ১ মালিক) = ৩৪ ইউনিট",
+          slipTag6up: "৬-স্লিপ A4",
+          slipTitle01: "রুম ০১ · রাহাত হোসেন",
+          slipMeta01: "জান্নাত ভিলা · আগস্ট ২০২৬",
+          tagDue: "বকেয়া",
+          slipRent: "রুম ভাড়া",
+          slipRentVal: "৳৯,০০০",
+          slipElec: "বিদ্যুৎ (৩,২৪৫ → ৩,৩৬৮ · ১২৩×৳৮)",
+          slipElecVal: "৳৯৮৪",
+          slipWater: "পানি (৩৪×৳৮ · +১ মালিক)",
+          slipWaterPopover: "বাড়িওয়ালা নিজে ১টি পূর্ণ ভাগ (+১) বহন করেন। মোট ৪৪২ ইউনিট ÷ (১২টি ভাড়া রুম + ১ মালিক ভাগ) = প্রতি রুমে ৩৪ ইউনিট × ৳৮.০০ = ৳২৭২। খালি রুম ০৬, ১২ ও ১৫-তে বিল ৳০।",
+          slipWaterVal: "৳২৭২",
+          slipWaste: "ময়লা ও সার্ভিস ফি",
+          slipWasteVal: "৳২০০",
+          slipTotalLbl: "মোট প্রদেয়",
+          slipTotalVal: "৳১০,৪৫৬",
+          proofEyebrow: "মাস শেষের প্রমাণ",
+          proofTitle: "স্লিপে মিটারের হিসাব থাকলে ভাড়াটের সাথে আর তর্ক হয় না।",
+          proofSub: "খাতায় লেখা আন্দাজ হিসাব থেকেই পানি ও বিদ্যুৎ বিল নিয়ে ঝামেলা শুরু হয়। রেন্টফ্লো প্রতিটি রিডিং এবং মালিকের পানির ভাগ সরাসরি স্লিপে দেখায়।",
+          paperTag: "কাগজের খাতার ঝামেলা",
+          paperSub: "অনুমানভিত্তিক হিসাব",
+          paperLine1: "রুম ০১ বিদ্যুৎ:",
+          paperLine1Cross: "~৳১,১০০ (আগের রিডিং ভুলে গেছে)",
+          paperLine2: "পানির বিল:",
+          paperLine2Cross: "৩টি রুম খালি থাকলেও ফ্ল্যাট ৳৩৫০",
+          paperLine3: "আগের মাসের বকেয়া:",
+          paperLine3Cross: "দুইবার হাতের লেখায় কাটাকাটি",
+          paperQuote: "“আঙ্কেল, এই মাসে তো ৪তলার ৩টা রুম খালি—তাহলে আমার পানির বিল আবার বাড়ল কেন?”",
+          proofRightTitle: "জান্নাত ভিলা · ইঞ্জিন যাচাইকৃত হিসাব",
+          proofRightSub: "মোট ১৫ রুম · ১২টি ভাড়া · ৩টি খালি (০৬, ১২, ১৫ নম্বর রুম ৳০)",
+          proofBadge: "শূন্য তর্কবিতর্ক",
+          proofRow1: "সাব-মিটার যাচাই (৩,৩৬৮ − ৩,২৪৫)",
+          proofRow1Val: "১২৩ ইউনিট × ৳৮.০০ = ৳৯৮৪",
+          proofRow2: "পানির মিটার (৪,৫০০ → ৪,৯৪২) ÷ (১২ + ১)",
+          proofVacancyPop: "ভাড়াটের চুক্তির তারিখ অনুযায়ী ওই মাসের খালি বা ভাড়া রুম স্বয়ংক্রিয়ভাবে নির্ধারিত হয়। খালি রুমে কোনো পানি, ময়লা বা বিদ্যুৎ বিল ওঠে না।",
+          proofRow2Val: "৩৪ ইউনিট × ৳৮.০০ = ৳২৭২",
+          proofRow3: "রুম ০২ সাব্বির (৳১৩,১১২-এর মধ্যে ৳৭,০০০ জমা)",
+          proofRow3Val: "বকেয়া ৳৬,১১২",
+          proofRow4: "রুম ০৩ তানভীর (৳৫০০ অগ্রিম ক্রেডিট)",
+          proofRow4Val: "পরিশোধিত ৳১০,৬৯২",
+          proofRuleNote: "নতুন রেট শুধু পরের মাসের বিলে প্রযোজ্য—পুরনো স্লিপ বদলায় না।",
+          proofNoRegen: "সরাসরি সংশোধন",
+          cycleEyebrow: "মাসিক বিলিং ধাপ",
+          cycleTitle: "সিঁড়ির মিটার থেকে মাস ক্লোজ করার ৪টি পরিষ্কার ধাপ।",
+          step1Num: "ধাপ ০১ · মিটার",
+          step1Title: "ঘুরে মিটার রিডিং লিখুন",
+          step1Body: "কেয়ারটেকার রফিকুল ফোনে প্রতিটি রুমের বিদ্যুৎ ও বাড়ির পানির মিটার লিখবেন। আগের মাসের চেয়ে কম সংখ্যা লিখলে সাথে সাথে আটকে দেবে।",
+          step2Num: "ধাপ ০২ · প্রিভিউ",
+          step2Title: "প্রিভিউ দেখে সমন্বয় করুন",
+          step2Body: "মালিক রোকেয়া মাঝ-মাসের দিনভিত্তিক ভাড়া যাচাই করে প্রয়োজনে অ্যাডজাস্টমেন্ট যোগ করবেন—পুরনো বিল নতুন করে বানাতে হবে না।",
+          step3Num: "ধাপ ০৩ · প্রিন্ট",
+          step3Title: "A4 কাগজে ৬-স্লিপ প্রিন্ট",
+          step3Body: "এক A4 পাতায় ৬টি পরিষ্কার স্লিপ প্রিন্ট করে টাকা তোলার আগে ভাড়াটেদের হাতে দিন।",
+          step4Num: "ধাপ ০৪ · লেজার",
+          step4Title: "নগদ বা বিকাশ আদায় লিখুন",
+          step4Body: "পূর্ণ, আংশিক বা অগ্রিম জমা খাতায় লিখুন। বেশি টাকা দিলে তা পরের মাসে শুধু ওই রুমের ক্রেডিট হিসেবে বাদ যাবে।",
+          priceEyebrow: "রুম-ভিত্তিক মূল্য",
+          priceTitle: "শুধু যে কয়টি রুম চালান, সেই কয়টিরই দাম দিন।",
+          priceSub: "৩টি রুম পর্যন্ত আজীবন ফ্রি। বড় বাড়ির জন্য প্রতি রুম মাসিক ৳৩৫ (সর্বনিম্ন ৳১৯৯/মাস), সাথে ১৪ দিনের সম্পূর্ণ ফ্রি ট্রায়াল ও বিকাশ/নগদ পেমেন্ট।",
+          calcRoomLabel: "আপনার বাড়িতে কয়টি ভাড়া রুম আছে?",
+          calcRoomHelp: "শুধু ভাড়া দেওয়া রুম গুনুন—বাড়িওয়ালার নিজের ফ্ল্যাটের জন্য কোনো চার্জ নেই।",
+          preset3: "৩ রুম (স্টার্টার)",
+          preset15: "১৫ রুম (জান্নাত ভিলা)",
+          preset24: "২৪ রুম (গ্রিন ভিউ)",
+          preset40: "৪০ রুম",
+          billMonthly: "মাসিক",
+          billAnnual: "বার্ষিক",
+          billSavePill: "২ মাস ফ্রি",
+          avgRentLbl: "গড় রুম ভাড়া (৳)",
+          calcPerk1: "আনলিমিটেড টিম রোল",
+          calcPerk2: "মাল্টি-প্রপার্টি সাপোর্ট",
+          calcPerk3: "৬-আপ A4 ও লেজার প্রিন্ট",
+          calcTrialBadge: "১৪ দিনের ফ্রি ট্রায়াল",
+          calcLineRooms: "আওতাভুক্ত রুম",
+          calcLineFormula: "রেট হিসাব",
+          calcLineDiscount: "বার্ষিক সাশ্রয় (২ মাস ফ্রি)",
+          calcCtaBuilding: "১৪ দিনের ফ্রি ট্রায়াল শুরু করুন",
+          calcCtaFree: "৩ রুম ফ্রি শুরু করুন",
+          bkashNote: "যেকোনো সময় বিকাশ / নগদে চালু করুন",
+          bkashPopover: "১৪ দিনের ট্রায়ালের পর আপনার বাড়ির কোড দিয়ে বিকাশ বা নগদে পেমেন্ট করুন। ঢাকার সাপোর্ট টিম কয়েক মিনিটের মধ্যেই (সকাল ১০টা–রাত ১০টা) অ্যাকাউন্ট সক্রিয় করে দেবে।",
+          planFreeName: "স্টার্টার ফ্রি",
+          planFreeWho: "ছোট ১–৩ রুমের বাড়ির জন্য",
+          planFreePrice: "৳০ / মাস",
+          freeFeat1: "১টি বাড়িতে সর্বোচ্চ ৩টি রুম (শুধু মালিক অ্যাকাউন্ট)",
+          freeFeat2: "সাব-মিটার হিসাব ও মালিকের পানির ভাগ",
+          freeFeat3: "৬-স্লিপ A4 প্রিন্ট ও ক্লাউড খাতা ব্যাকআপ",
+          planFreeCta: "৩ রুম ফ্রি শুরু করুন",
+          planProName: "বিল্ডিং পার-রুম",
+          planProWho: "৪–৫০০ রুম, একাধিক বাড়ি ও কেয়ারটেকারের জন্য",
+          planProPrice: "৳৩৫ / রুম",
+          proFeat1: "৪–৫ রুমের জন্য ৳১৯৯/মাস ফ্লোর · ৬+ রুম প্রতিটিতে ৳৩৫/মাস · বার্ষিক পেমেন্টে ২ মাস ফ্রি",
+          proFeat2: "একাধিক বাড়ি ও ম্যানেজার/কেয়ারটেকার রোল (কেয়ারটেকার আয়-ব্যয় দেখতে পারবেন না)",
+          proFeat3: "আয়-ব্যয় হিসাব, ল্যান্ডস্কেপ মাসিক লেজার ও ঢাকা হোয়াটসঅ্যাপ সাপোর্ট",
+          planProCta: "১৪ দিনের ফ্রি ট্রায়াল শুরু করুন",
+          trustEyebrow: "বাংলাদেশের বাস্তবতায় তৈরি",
+          trustTitle: "ফোন হারালেও হিসাব নিরাপদ। কাগজেও নিখুঁত।",
+          trust1Tag: "প্রিন্ট মান",
+          trust1Title: "৬-স্লিপ A4 ও ল্যান্ডস্কেপ মাসিক লেজার",
+          trust1Body: "ফাইলে রাখার জন্য এক A4 কাগজে ৬টি স্লিপ অথবা পুরো মাসের ল্যান্ডস্কেপ রিপোর্ট প্রিন্ট করুন। আদায় সরাসরি লেজারে সংরক্ষিত হয়।",
+          trust2Tag: "তথ্য সুরক্ষা",
+          trust2Title: "মালিক ও কেয়ারটেকারের ফোনে ক্লাউড ব্যাকআপ",
+          trust2Body: "কেয়ারটেকারের ফোন হারিয়ে বা নষ্ট হয়ে গেলেও মিটার রিডিং, ভাড়াটের এনআইডি ও ২ বছরের পুরনো হিসাব নিরাপদ থাকে।",
+          trust2Meta: "যেকোনো সময় CSV বা প্রিন্ট নিন",
+          trust3Tag: "ঢাকা সাপোর্ট",
+          trust3Title: "মিরপুর-১০ টিম, সকাল ১০টা–রাত ১০টা",
+          trust3Body: "সাব-মিটার সেটআপ, কেয়ারটেকার যোগ করা বা বিকাশ অ্যাক্টিভেশনের জন্য সরাসরি বাংলায় বা ইংরেজিতে কথা বলুন।",
+          faqEyebrow: "নিয়মকানুন ও প্রশ্ন",
+          faqTitle: "মাস শেষের আগেই সব প্রশ্নের উত্তর।",
+          faq1Q: "খালি রুমের জন্য কি পানি বা ময়লার বিল ধরতে হয়?",
+          faq1A: "একদম না। রেন্টফ্লো ওই মাসের ভাড়াটের তারিখ যাচাই করে। রুম ০৬ আগস্ট মাসে খালি থাকলে তার পানি, ময়লা ও বিদ্যুৎ বিল ৳০ হবে এবং পানি শুধু ভাড়া ১২টি রুম ও ১টি মালিক ভাগে ভাগ হবে।",
+          faq2Q: "মাসের মাঝখানে নতুন ভাড়াটে উঠলে ভাড়া কীভাবে হবে?",
+          faq2A: "ডিফল্টভাবে দিনভিত্তিক হিসাব চালু থাকে। ১৬ আগস্ট কেউ উঠলে মাসের বাকি দিনগুলোর ভাড়া স্বয়ংক্রিয়ভাবে হিসাব হবে—চাইলে প্রপার্টি সেটিংস থেকে পুরো মাসের নিয়মও চালু রাখা যায়।",
+          faq3Q: "কোনো ভাড়াটে অগ্রিম বেশি টাকা দিলে কী হবে?",
+          faq3A: "অতিরিক্ত টাকা শুধু ওই রুমের লেজারে নেগেটিভ পূর্বের বকেয়া (অগ্রিম ক্রেডিট) হিসেবে থাকে এবং পরের মাসের বিল থেকে স্বয়ংক্রিয়ভাবে কমে যায়।",
+          faq4Q: "পুরনো মাসের বিল না বদলে কি ভুল বা সমন্বয় ঠিক করা যায়?",
+          faq4A: "হ্যাঁ। সংশোধন শুধু বর্তমান লেজারে সরাসরি আপডেট হয়, আগে তৈরি বিল নতুন করে বদলায় না। বিদ্যুৎ বা ময়লার রেট পরিবর্তন করলে শুধু পরবর্তী বিলে কার্যকর হয়।",
+          faq5Q: "বিকাশ বা নগদ পেমেন্ট ও অ্যাক্টিভেশন কীভাবে হয়?",
+          faq5A: "প্রথম ৩টি রুম আজীবন ফ্রি, আর বড় বাড়ির জন্য ১৪ দিনের পূর্ণ ট্রায়াল রয়েছে। পরে আপনার প্রপার্টি কোডসহ বিকাশ বা নগদে পেমেন্ট করলে ঢাকার টিম সাথে সাথেই রুম লিমিট চালু করে দেবে।",
+          footerDesc: "বাংলাদেশের বাড়িওয়ালাদের জন্য সাব-মিটার বিলিং, ৬-স্লিপ A4 প্রিন্ট এবং নগদ ও বিকাশ লেজার ব্যবস্থাপনা।",
+          footCol1: "প্রোডাক্ট",
+          footCol2: "বিলিং নিয়ম",
+          footCol3: "সাপোর্ট — ঢাকা",
+          footRule1: "মালিক +১ পানির ভাগ",
+          footRule2: "দিনভিত্তিক মাঝ-মাসের ভাড়া",
+          footRule3: "৬-স্লিপ A4 প্রিন্ট লেআউট",
+          footRule4: "সরাসরি লেজার সংশোধন",
+          footHours: "সকাল ১০:০০ – রাত ১০:০০ (BST)",
+          footAddr: "৪৪/২ শাহ আলী বাগ, মিরপুর-১০, ঢাকা",
+          footBkash: "বিকাশ ও নগদ ম্যানুয়াল অ্যাক্টিভেশন",
+          footCopy: "© ২০২৬ রেন্টফ্লো · সময় অঞ্চল: Asia/Dhaka (UTC+6)"
+        }
+      };
+
+      let currentLang = "en";
+      let billingCycle = "monthly";
+
+      const roomInput = document.getElementById("room-count-input");
+      const roomRange = document.getElementById("room-range");
+      const avgRentInput = document.getElementById("avg-rent-input");
+      const roomDec = document.getElementById("room-dec");
+      const roomInc = document.getElementById("room-inc");
+      const roomError = document.getElementById("room-error");
+      const presetButtons = document.querySelectorAll("[data-preset-rooms]");
+      const billingButtons = document.querySelectorAll("[data-billing]");
+
+      const planBadge = document.getElementById("calc-plan-badge");
+      const totalPriceEl = document.getElementById("calc-total-price");
+      const periodUnitEl = document.getElementById("calc-period-unit");
+      const roomsValEl = document.getElementById("calc-rooms-val");
+      const formulaValEl = document.getElementById("calc-formula-val");
+      const savingsValEl = document.getElementById("calc-savings-val");
+      const anchorTextEl = document.getElementById("calc-anchor-text");
+      const calcCtaBtn = document.getElementById("calc-cta-btn");
+
+      function updateRooms(nextRooms) {
+        const clamped = Math.max(1, Math.min(500, nextRooms));
+        roomInput.value = String(clamped);
+        updateCalculator();
+      }
+
+      function updateCalculator() {
+        let rawRooms = parseInt(roomInput.value, 10);
+        if (Number.isNaN(rawRooms) || rawRooms < 1 || rawRooms > 500) {
+          roomError.hidden = false;
+          roomError.textContent = currentLang === "bn"
+            ? "১ থেকে ৫০০-এর মধ্যে রুম সংখ্যা লিখুন।"
+            : "Enter a room count between 1 and 500.";
+          roomInput.classList.add("rf-input--error");
+          rawRooms = Math.max(1, Math.min(500, rawRooms || 1));
+        } else {
+          roomError.hidden = true;
+          roomError.textContent = "";
+          roomInput.classList.remove("rf-input--error");
+        }
+
+        const rooms = rawRooms;
+        roomRange.value = String(rooms);
+        roomDec.disabled = rooms <= 1;
+        roomInc.disabled = rooms >= 500;
+
+        presetButtons.forEach((btn) => {
+          const active = Number(btn.getAttribute("data-preset-rooms")) === rooms;
+          btn.classList.toggle("rf-filter-chip--active", active);
+        });
+
+        const avgRent = Math.max(1000, parseInt(avgRentInput.value, 10) || 9000);
+        const isFree = rooms <= 3;
+        const isFloor = rooms >= 4 && rooms <= 5;
+
+        const monthlyCost = isFree ? 0 : (isFloor ? 199 : rooms * 35);
+        const annualCost = monthlyCost * 10;
+        const annualSavings = monthlyCost * 2;
+        const displayedCost = billingCycle === "annual" ? annualCost : monthlyCost;
+
+        const effectiveMonthly = billingCycle === "annual" ? annualCost / 12 : monthlyCost;
+        const perRoomCost = rooms > 0 ? effectiveMonthly / rooms : 0;
+        const pct = ((perRoomCost / avgRent) * 100).toFixed(2);
+
+        if (currentLang === "bn") {
+          planBadge.textContent = isFree ? "স্টার্টার ফ্রি" : (isFloor ? "বিল্ডিং ফ্লোর (৪–৫ রুম)" : "বিল্ডিং পার-রুম");
+          periodUnitEl.textContent = billingCycle === "annual" ? "/ বছর" : "/ মাস";
+          roomsValEl.textContent = `${toLocaleDigits(rooms, "bn")}টি রুম`;
+          formulaValEl.textContent = isFree
+            ? "৩টি পর্যন্ত ফ্রি"
+            : (isFloor ? "৳১৯৯/মাস সর্বনিম্ন ফ্লোর" : `${toLocaleDigits(rooms, "bn")} × ৳৩৫/মাস`);
+          savingsValEl.textContent = billingCycle === "annual" && !isFree
+            ? `-${formatBdt(annualSavings, "bn")}/বছর`
+            : "৳০";
+          calcCtaBtn.textContent = isFree ? copy.bn.calcCtaFree : copy.bn.calcCtaBuilding;
+        } else {
+          planBadge.textContent = isFree ? "Starter Free" : (isFloor ? "Building Floor (4–5)" : "Building Per-Room");
+          periodUnitEl.textContent = billingCycle === "annual" ? "/ year" : "/ month";
+          roomsValEl.textContent = `${rooms} ${rooms === 1 ? "room" : "rooms"}`;
+          formulaValEl.textContent = isFree
+            ? "Up to 3 rooms free"
+            : (isFloor ? "৳199/mo minimum floor" : `${rooms} × ৳35/mo`);
+          savingsValEl.textContent = billingCycle === "annual" && !isFree
+            ? `-${formatBdt(annualSavings, "en")}/yr`
+            : "৳0";
+          calcCtaBtn.textContent = isFree ? copy.en.calcCtaFree : copy.en.calcCtaBuilding;
+        }
+
+        totalPriceEl.textContent = formatBdt(displayedCost, currentLang);
+
+        if (isFree) {
+          anchorTextEl.textContent = currentLang === "bn"
+            ? "প্রথম ৩টি রুমে আজীবন কোনো মাসিক ফি নেই।"
+            : "Free forever for up to 3 rooms — 0% of your monthly rent.";
+        } else {
+          anchorTextEl.textContent = currentLang === "bn"
+            ? `গড় রুম ভাড়া ${formatBdt(avgRent, "bn")}-এর মাত্র ${toLocaleDigits(pct, "bn")}%।`
+            : `Equals ${pct}% of ${formatBdt(avgRent, "en")} average room rent.`;
+        }
+      }
+
+      function setLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        document.documentElement.setAttribute("data-lang", lang);
+        document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
+          const active = btn.getAttribute("data-lang-switch") === lang;
+          btn.classList.toggle("rf-lang-btn--active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (copy[lang] && copy[lang][key]) {
+            el.textContent = copy[lang][key];
+          }
+        });
+        updateCalculator();
+      }
+
+      document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
+        btn.addEventListener("click", () => setLanguage(btn.getAttribute("data-lang-switch")));
+      });
+
+      roomDec.addEventListener("click", () => updateRooms((parseInt(roomInput.value, 10) || 1) - 1));
+      roomInc.addEventListener("click", () => updateRooms((parseInt(roomInput.value, 10) || 1) + 1));
+
+      roomInput.addEventListener("input", updateCalculator);
+      roomRange.addEventListener("input", () => {
+        roomInput.value = roomRange.value;
+        updateCalculator();
+      });
+      avgRentInput.addEventListener("input", updateCalculator);
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          roomInput.value = btn.getAttribute("data-preset-rooms");
+          updateCalculator();
+        });
+      });
+
+      billingButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          billingCycle = btn.getAttribute("data-billing");
+          billingButtons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("rf-billing-switch__btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          updateCalculator();
+        });
+      });
+
+      setLanguage("en");
+    })();
+  </script>
+</body>
+</html>

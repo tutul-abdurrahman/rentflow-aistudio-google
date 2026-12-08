@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Building Setup — RentFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <main class="rf-auth-shell">
+    <div class="rf-auth-card !max-w-[560px] rf-stack-lg">
+      <div class="rf-row-between">
+        <a href="landing.html" class="rf-brand">
+          <span class="rf-brand__mark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+        <div class="rf-lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+
+      <div class="rf-stack-sm">
+        <span class="rf-eyebrow rf-eyebrow--citron" data-i18n="eyebrow">First Building Setup</span>
+        <h1 class="rf-h2" data-i18n="title">Set up your building &amp; utility rules</h1>
+        <p class="rf-help" data-i18n="subtitle">Rates are owner-entered—RentFlow never forces presets. Changes only affect future months.</p>
+      </div>
+
+      <form id="onboard-form" class="rf-stack-md" novalidate>
+        <div class="rf-field">
+          <label class="rf-label" for="ob-name" data-i18n="lblBuilding">Building / Property Name</label>
+          <input id="ob-name" type="text" class="rf-input" value="Green View Tower" required />
+        </div>
+
+        <div class="rf-field">
+          <label class="rf-label" for="ob-address" data-i18n="lblAddress">Full Address</label>
+          <input id="ob-address" type="text" class="rf-input" value="Sector 7, Uttara, Dhaka-1230" required />
+        </div>
+
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="ob-rooms" data-i18n="lblRooms">Total Rentable Rooms</label>
+            <div class="rf-stepper self-start">
+              <button type="button" class="rf-stepper__btn" id="ob-dec" aria-label="Decrease rooms">−</button>
+              <input id="ob-rooms" type="number" min="1" max="500" class="rf-stepper__input" value="24" />
+              <button type="button" class="rf-stepper__btn" id="ob-inc" aria-label="Increase rooms">+</button>
+            </div>
+            <span class="rf-help" id="ob-plan-hint" data-i18n="planHint24">Building Plan · ৳840/mo (14-day full trial)</span>
+          </div>
+
+          <div class="rf-field">
+            <label class="rf-label" for="ob-elec" data-i18n="lblElec">Electricity Rate (৳ / unit)</label>
+            <input id="ob-elec" type="number" step="0.5" min="1" class="rf-input rf-input--mono" placeholder="e.g. 8.00" value="8.00" required />
+            <span class="rf-help" data-i18n="elecHint">Matches DESCO / DPDC / BREB slab</span>
+          </div>
+        </div>
+
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="ob-waste" data-i18n="lblWaste">Waste &amp; Service Fee (৳ / room)</label>
+            <input id="ob-waste" type="number" min="0" class="rf-input rf-input--mono" placeholder="e.g. 200" value="200" required />
+          </div>
+
+          <div class="rf-field">
+            <label class="rf-label" for="ob-mid" data-i18n="lblMidMonth">Mid-Month Move-In Rule</label>
+            <div class="rf-select-wrap">
+              <select id="ob-mid" class="rf-select">
+                <option value="day_wise" data-i18n="optDayWise">Day-wise pro-rata (Default)</option>
+                <option value="full_month" data-i18n="optFullMonth">Full month rent</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Water Split Rule + Basecamp ? Disclosure -->
+        <div class="rf-card rf-card--inset rf-stack-sm">
+          <div class="rf-row-between">
+            <div class="flex items-center gap-2">
+              <strong class="text-sm" data-i18n="lblWaterRule">Water Split Rule</strong>
+              <details class="rf-help-disclosure">
+                <summary class="rf-help-disclosure__trigger" aria-label="Explain occupied plus 1 water split">?</summary>
+                <div class="rf-help-disclosure__popover" data-i18n="waterPop">
+                  The building owner bears 1 full share (+1). Example: 442 water units ÷ (12 occupied rooms + 1 owner share) = 34u/room. Vacant rooms pay ৳0.
+                </div>
+              </details>
+            </div>
+            <span class="rf-chip rf-chip--info rf-mono">÷ (occupied + 1)</span>
+          </div>
+
+          <div class="rf-select-wrap">
+            <select id="ob-water-rule" class="rf-select" aria-label="Water split rule">
+              <option value="occupied_plus_one" data-i18n="optOccPlusOne">Metered: used units ÷ (occupied rooms + 1 owner)</option>
+              <option value="fixed_per_room" data-i18n="optFixedWater">Fixed monthly fee per occupied room</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="ob-error" class="rf-field-error" hidden data-i18n="errMsg">Enter building name, address, and valid positive utility rates.</div>
+
+        <button type="submit" class="rf-btn rf-btn--primary w-full" data-i18n="submitBtn">Create Building &amp; Continue →</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      let lang = "en";
+      const copy = {
+        en: {
+          eyebrow: "First Building Setup",
+          title: "Set up your building & utility rules",
+          subtitle: "Rates are owner-entered—RentFlow never forces presets. Changes only affect future months.",
+          lblBuilding: "Building / Property Name",
+          lblAddress: "Full Address",
+          lblRooms: "Total Rentable Rooms",
+          lblElec: "Electricity Rate (৳ / unit)",
+          elecHint: "Matches DESCO / DPDC / BREB slab",
+          lblWaste: "Waste & Service Fee (৳ / room)",
+          lblMidMonth: "Mid-Month Move-In Rule",
+          optDayWise: "Day-wise pro-rata (Default)",
+          optFullMonth: "Full month rent",
+          lblWaterRule: "Water Split Rule",
+          waterPop: "The building owner bears 1 full share (+1). Example: 442 water units ÷ (12 occupied rooms + 1 owner share) = 34u/room. Vacant rooms pay ৳0.",
+          optOccPlusOne: "Metered: used units ÷ (occupied rooms + 1 owner)",
+          optFixedWater: "Fixed monthly fee per occupied room",
+          errMsg: "Enter building name, address, and valid positive utility rates.",
+          submitBtn: "Create Building & Continue →"
+        },
+        bn: {
+          eyebrow: "প্রথম বাড়ি সেটআপ",
+          title: "আপনার বাড়ি ও ইউটিলিটি নিয়ম ঠিক করুন",
+          subtitle: "রেট সম্পূর্ণ মালিকের নিজের—কোনো প্রিসেট চাপানো হয় না এবং পুরনো বিল বদলায় না।",
+          lblBuilding: "বাড়ি / প্রপার্টির নাম",
+          lblAddress: "সম্পূর্ণ ঠিকানা",
+          lblRooms: "মোট ভাড়া রুম সংখ্যা",
+          lblElec: "বিদ্যুৎ রেট (৳ / ইউনিট)",
+          elecHint: "DESCO / DPDC / BREB বিল অনুযায়ী",
+          lblWaste: "ময়লা ও সার্ভিস ফি (৳ / রুম)",
+          lblMidMonth: "মাঝ-মাসে উঠলে ভাড়ার নিয়ম",
+          optDayWise: "দিনভিত্তিক হিসাব (ডিফল্ট)",
+          optFullMonth: "পুরো মাসের ভাড়া",
+          lblWaterRule: "পানির বিল বণ্টন নিয়ম",
+          waterPop: "বাড়িওয়ালা ১টি পূর্ণ ভাগ (+১) বহন করেন। যেমন ৪৪২ ইউনিট ÷ (১২ ভাড়া রুম + ১ মালিক) = ৩৪ ইউনিট। খালি রুমে বিল ৳০।",
+          optOccPlusOne: "মিটারভিত্তিক: মোট ইউনিট ÷ (ভাড়া রুম + ১ মালিক)",
+          optFixedWater: "প্রতি ভাড়া রুমে নির্দিষ্ট মাসিক ফি",
+          errMsg: "বাড়ির নাম, ঠিকানা এবং সঠিক রেট লিখুন।",
+          submitBtn: "বাড়ি তৈরি করে এগিয়ে যান →"
+        }
+      };
+
+      const roomsInput = document.getElementById("ob-rooms");
+      const planHint = document.getElementById("ob-plan-hint");
+
+      function updatePlanHint() {
+        const count = Math.max(1, Math.min(500, parseInt(roomsInput.value, 10) || 1));
+        roomsInput.value = count;
+        if (count <= 3) {
+          planHint.textContent = lang === "bn" ? "স্টার্টার ফ্রি · ৳০/মাস (আজীবন ফ্রি)" : "Starter Free · ৳0/mo (Free forever)";
+        } else {
+          const price = count <= 5 ? 199 : count * 35;
+          planHint.textContent = lang === "bn"
+            ? `বিল্ডিং প্ল্যান · ৳${price}/মাস (১৪ দিনের ট্রায়াল)`
+            : `Building Plan · ৳${price}/mo (14-day full trial)`;
+        }
+      }
+
+      document.getElementById("ob-dec").addEventListener("click", () => {
+        roomsInput.value = Math.max(1, (parseInt(roomsInput.value, 10) || 1) - 1);
+        updatePlanHint();
+      });
+      document.getElementById("ob-inc").addEventListener("click", () => {
+        roomsInput.value = Math.min(500, (parseInt(roomsInput.value, 10) || 1) + 1);
+        updatePlanHint();
+      });
+      roomsInput.addEventListener("input", updatePlanHint);
+
+      document.getElementById("onboard-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("ob-name").value.trim();
+        const addr = document.getElementById("ob-address").value.trim();
+        const elec = parseFloat(document.getElementById("ob-elec").value);
+        if (!name || !addr || !Number.isFinite(elec) || elec <= 0) {
+          document.getElementById("ob-error").hidden = false;
+          return;
+        }
+        window.location.href = "onboarding-success.html";
+      });
+
+      document.addEventListener("click", (e) => {
+        const langBtn = e.target.closest("[data-lang-switch]");
+        if (langBtn) {
+          lang = langBtn.dataset.langSwitch;
+          document.documentElement.lang = lang;
+          document.documentElement.dataset.lang = lang;
+          document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+            const active = b.dataset.langSwitch === lang;
+            b.classList.toggle("rf-lang-btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.dataset.i18n;
+            if (copy[lang][key]) el.textContent = copy[lang][key];
+          });
+          updatePlanHint();
+        }
+      });
+
+      updatePlanHint();
+    })();
+  </script>
+</body>
+</html>

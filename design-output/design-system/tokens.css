@@ -1,0 +1,298 @@
+/* RentFlow Design System — Primitives & Semantic Tokens
+   Locked 4-Band Palette: Cream-Ivory (#F8FBE2 / #FAFCEE), Citron-Olive (#C7CE5B), Cerulean Ocean (#4B9CC2), Deep Cobalt-Navy (#2A468E / #162347 / #18264E)
+   Rules: Layer 1 holds raw ramps & scales only. Layer 2 references Layer 1 only. Zero @media or component CSS here. */
+
+/* PRIMITIVES */
+:root {
+  /* Neutrals — Warm Cream-Ivory (#F8FBE2 / #FAFCEE) to Deep Architectural Cobalt-Navy (#18264E / #162347) */
+  --p-neutral-0: #FFFFFF;
+  --p-neutral-25: #F8FBE2;
+  --p-neutral-50: #FAFCEE;
+  --p-neutral-100: #F6F8EC;
+  --p-neutral-200: #E4E8D5;
+  --p-neutral-300: #C8CFE0;
+  --p-neutral-400: #B8D4E6;
+  --p-neutral-500: #6E7B96;
+  --p-neutral-600: #4A5878;
+  --p-neutral-700: #253668;
+  --p-neutral-800: #18264E;
+  --p-neutral-900: #162347;
+
+  /* Primary — Deep Cobalt-Navy (#2A468E) */
+  --p-primary-50: #F2F5FC;
+  --p-primary-100: #E3EAF8;
+  --p-primary-200: #C2D1EE;
+  --p-primary-300: #93ACDF;
+  --p-primary-400: #5A7BC7;
+  --p-primary-500: #3958A6;
+  --p-primary-600: #2A468E;
+  --p-primary-700: #213875;
+  --p-primary-800: #192B5C;
+  --p-primary-900: #121E42;
+
+  /* Accent — Luminous Citron-Olive (#C7CE5B, soft tint #F6F8D8, dark olive ink #565E0E) */
+  --p-accent-50: #FAFBE8;
+  --p-accent-100: #F6F8D8;
+  --p-accent-200: #E8EC9E;
+  --p-accent-300: #D7DD7E;
+  --p-accent-400: #C7CE5B;
+  --p-accent-500: #A4AC34;
+  --p-accent-600: #7E861A;
+  --p-accent-700: #565E0E;
+  --p-accent-800: #3F4509;
+  --p-accent-900: #2A2E05;
+
+  /* Secondary & Info — Cerulean Ocean Blue (#4B9CC2, soft tint #E9F5FA, button bg #ECF6FB) */
+  --p-info-50: #F3FAFD;
+  --p-info-100: #E9F5FA;
+  --p-info-150: #ECF6FB;
+  --p-info-200: #DFF0F7;
+  --p-info-300: #8CC3DD;
+  --p-info-400: #4B9CC2;
+  --p-info-500: #3182A8;
+  --p-info-600: #1D6285;
+  --p-info-700: #1A6588;
+  --p-info-800: #124863;
+  --p-info-900: #0B2E40;
+
+  /* Success / Money In / Paid ONLY — Emerald (#047857 on #ECFDF5, border #A7F3D0) */
+  --p-success-50: #F3FCF7;
+  --p-success-100: #ECFDF5;
+  --p-success-200: #A7F3D0;
+  --p-success-300: #6EE7B7;
+  --p-success-400: #34D399;
+  --p-success-500: #10B981;
+  --p-success-600: #059669;
+  --p-success-700: #047857;
+  --p-success-800: #065F46;
+  --p-success-900: #044030;
+
+  /* Danger / Money Out / Due — True Red (#C92A2A AA text / #DC2626 bright red on #FEF2F2, border #FCA5A5) */
+  --p-danger-50: #FFF8F8;
+  --p-danger-100: #FEF2F2;
+  --p-danger-200: #FECACA;
+  --p-danger-300: #FCA5A5;
+  --p-danger-400: #F87171;
+  --p-danger-500: #DC2626;
+  --p-danger-600: #C92A2A;
+  --p-danger-700: #B91C1C;
+  --p-danger-800: #991B1B;
+  --p-danger-900: #7F1D1D;
+
+  /* Warning / Pending & Partial — Warm Citron-Amber (#B45309 on #FEF3C7, border #FDE68A) */
+  --p-warning-50: #FFFBEB;
+  --p-warning-100: #FEF3C7;
+  --p-warning-200: #FDE68A;
+  --p-warning-300: #FCD34D;
+  --p-warning-400: #F59E0B;
+  --p-warning-500: #D97706;
+  --p-warning-600: #B45309;
+  --p-warning-700: #92400E;
+  --p-warning-800: #78350F;
+  --p-warning-900: #451A03;
+
+  /* Hue-tinted Cobalt & Cerulean alpha hairlines, glow & overlays */
+  --p-alpha-line: rgba(22, 35, 71, 0.11);
+  --p-alpha-line-strong: rgba(22, 35, 71, 0.24);
+  --p-alpha-grid: rgba(42, 70, 142, 0.055);
+  --p-alpha-scrim: rgba(22, 35, 71, 0.48);
+  --p-alpha-header-glass: rgba(248, 251, 226, 0.90);
+  --p-alpha-rail-line: rgba(248, 251, 226, 0.13);
+  --p-alpha-rail-hover: rgba(248, 251, 226, 0.08);
+  --p-alpha-cerulean-wash: rgba(75, 156, 194, 0.13);
+  --p-alpha-citron-wash: rgba(199, 206, 91, 0.16);
+  --p-alpha-slip-halo: rgba(248, 251, 226, 0.88);
+
+  /* Spacing — 8px base + planned 28px gutter & 264px rail breaks */
+  --p-space-base: 8px;
+  --p-space-0-5: 4px;
+  --p-space-1: 8px;
+  --p-space-1-5: 12px;
+  --p-space-2: 16px;
+  --p-space-2-5: 20px;
+  --p-space-3: 24px;
+  --p-space-3-5: 28px;
+  --p-space-4: 32px;
+  --p-space-6: 48px;
+  --p-space-8: 64px;
+  --p-space-9: 72px;
+  --p-space-12: 96px;
+  --p-rail-width: 264px;
+  --p-topbar-height: 64px;
+  --p-mobile-bar-height: 56px;
+  --p-container-max: 1280px;
+
+  /* Typography */
+  --p-font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --p-font-sans: 'IBM Plex Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --p-font-bn: 'Noto Sans Bengali', 'IBM Plex Sans', system-ui, sans-serif;
+  --p-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --p-text-xs: 0.75rem;
+  --p-text-sm: 0.875rem;
+  --p-text-md: 0.9375rem;
+  --p-text-base: 1rem;
+  --p-text-lg: 1.125rem;
+  --p-text-xl: 1.375rem;
+  --p-text-2xl: clamp(1.5rem, 2.2vw, 2rem);
+  --p-text-kpi: clamp(1.625rem, 2.3vw, 2.25rem);
+  --p-text-hero: clamp(1.875rem, 3.6vw, 3.25rem);
+
+  /* Shape & Cobalt-tinted Elevation (zero pure-black shadows) */
+  --p-radius-sm: 4px;
+  --p-radius-md: 8px;
+  --p-radius-lg: 12px;
+  --p-radius-xl: 16px;
+  --p-radius-pill: 999px;
+  --p-shadow-sm: 0 1px 2px rgba(22, 35, 71, 0.05);
+  --p-shadow-md: 0 2px 6px rgba(22, 35, 71, 0.04), 0 10px 26px -12px rgba(24, 38, 78, 0.11);
+  --p-shadow-lg: 0 6px 16px -4px rgba(22, 35, 71, 0.09), 0 24px 48px -18px rgba(24, 38, 78, 0.20);
+  --p-shadow-slip: 0 22px 46px -12px rgba(22, 35, 71, 0.24), 0 0 0 4px var(--p-alpha-slip-halo);
+  --p-shadow-cerulean: 0 10px 24px -8px rgba(75, 156, 194, 0.28);
+
+  /* Motion */
+  --p-ease: cubic-bezier(0.2, 0, 0, 1);
+  --p-duration-fast: 120ms;
+  --p-duration-enter: 180ms;
+
+  /* Icons */
+  --p-icon-size: 24px;
+  --p-icon-stroke: 1.75px;
+}
+
+/* TOKENS */
+:root {
+  /* Surfaces */
+  --color-bg: var(--p-neutral-50);
+  --color-bg-hero: var(--p-neutral-25);
+  --color-surface: var(--p-neutral-0);
+  --color-surface-inset: var(--p-neutral-100);
+  --color-surface-subtle: var(--p-neutral-200);
+  --color-surface-header: var(--p-alpha-header-glass);
+  --color-rail-bg: var(--p-neutral-800);
+  --color-rail-surface: var(--p-neutral-700);
+
+  /* Ink */
+  --color-text: var(--p-neutral-900);
+  --color-text-muted: var(--p-neutral-600);
+  --color-text-faint: var(--p-neutral-500);
+  --color-text-on-brand: var(--p-neutral-0);
+  --color-rail-text: var(--p-neutral-25);
+  --color-rail-muted: var(--p-neutral-400);
+
+  /* Hairlines & Overlays */
+  --color-line: var(--p-alpha-line);
+  --color-line-strong: var(--p-alpha-line-strong);
+  --color-grid-line: var(--p-alpha-grid);
+  --color-rail-line: var(--p-alpha-rail-line);
+  --color-rail-hover: var(--p-alpha-rail-hover);
+  --color-rail-active: var(--p-primary-600);
+  --color-scrim: var(--p-alpha-scrim);
+
+  /* Primary Action (Cobalt-Navy), Tinted Cerulean Secondary & Focus */
+  --color-action-primary: var(--p-primary-600);
+  --color-action-primary-hover: var(--p-primary-700);
+  --color-action-primary-pressed: var(--p-primary-800);
+  --color-action-primary-tint: var(--p-primary-50);
+  --color-action-primary-soft: var(--p-primary-100);
+  --color-action-primary-ring: var(--p-primary-200);
+  --color-action-primary-border: var(--p-primary-300);
+  --color-action-primary-disabled: var(--p-neutral-300);
+
+  --color-action-secondary-bg: var(--p-info-150);
+  --color-action-secondary-hover: var(--p-info-200);
+  --color-action-secondary-border: var(--p-info-300);
+  --color-action-secondary-ink: var(--p-primary-600);
+
+  --color-focus: var(--p-primary-600);
+  --focus-ring: 2px solid var(--color-focus);
+  --focus-offset: 2px;
+
+  /* Citron-Olive Accent */
+  --color-accent: var(--p-accent-400);
+  --color-accent-ink: var(--p-neutral-900);
+  --color-accent-bg: var(--p-accent-100);
+  --color-accent-tint: var(--p-accent-50);
+  --color-accent-border: var(--p-accent-300);
+  --color-accent-text: var(--p-accent-700);
+
+  /* Cerulean Ocean Info / Water / Secondary Borders */
+  --color-info: var(--p-info-700);
+  --color-info-accent: var(--p-info-400);
+  --color-info-bg: var(--p-info-100);
+  --color-info-tint: var(--p-info-50);
+  --color-info-border: var(--p-info-300);
+
+  /* Semantic Money Polarity */
+  --color-money-in: var(--p-success-700);
+  --color-money-in-accent: var(--p-success-600);
+  --color-money-in-bg: var(--p-success-100);
+  --color-money-in-tint: var(--p-success-50);
+  --color-money-in-border: var(--p-success-200);
+
+  --color-money-out: var(--p-danger-600);
+  --color-money-out-bright: var(--p-danger-500);
+  --color-money-out-bg: var(--p-danger-100);
+  --color-money-out-tint: var(--p-danger-50);
+  --color-money-out-border: var(--p-danger-300);
+
+  --color-money-pending: var(--p-warning-600);
+  --color-money-pending-accent: var(--p-warning-500);
+  --color-money-pending-bg: var(--p-warning-100);
+  --color-money-pending-tint: var(--p-warning-50);
+  --color-money-pending-border: var(--p-warning-200);
+
+  /* Hero Washes */
+  --color-hero-wash-cerulean: var(--p-alpha-cerulean-wash);
+  --color-hero-wash-citron: var(--p-alpha-citron-wash);
+
+  /* Spacing & Shell Geometry */
+  --space-2xs: var(--p-space-0-5);
+  --space-xs: var(--p-space-1);
+  --space-sm: var(--p-space-1-5);
+  --space-md: var(--p-space-2);
+  --space-lg: var(--p-space-3);
+  --space-gutter: var(--p-space-3-5);
+  --space-xl: var(--p-space-4);
+  --space-2xl: var(--p-space-6);
+  --space-section-sm: var(--p-space-8);
+  --space-section: var(--p-space-9);
+  --space-section-lg: var(--p-space-12);
+  --rail-width: var(--p-rail-width);
+  --topbar-height: var(--p-topbar-height);
+  --mobile-bar-height: var(--p-mobile-bar-height);
+  --container-max: var(--p-container-max);
+
+  /* Typography */
+  --font-display: var(--p-font-display);
+  --font-sans: var(--p-font-sans);
+  --font-bn: var(--p-font-bn);
+  --font-mono: var(--p-font-mono);
+  --text-xs: var(--p-text-xs);
+  --text-sm: var(--p-text-sm);
+  --text-md: var(--p-text-md);
+  --text-base: var(--p-text-base);
+  --text-lg: var(--p-text-lg);
+  --text-xl: var(--p-text-xl);
+  --text-2xl: var(--p-text-2xl);
+  --text-kpi: var(--p-text-kpi);
+  --text-hero: var(--p-text-hero);
+
+  /* Radii & Elevation */
+  --radius-chip: var(--p-radius-sm);
+  --radius-control: var(--p-radius-md);
+  --radius-card: var(--p-radius-lg);
+  --radius-panel: var(--p-radius-xl);
+  --radius-pill: var(--p-radius-pill);
+  --shadow-sm: var(--p-shadow-sm);
+  --shadow-card: var(--p-shadow-md);
+  --shadow-sheet: var(--p-shadow-lg);
+  --shadow-slip: var(--p-shadow-slip);
+  --shadow-cerulean: var(--p-shadow-cerulean);
+
+  /* Motion & Icons */
+  --ease-standard: var(--p-ease);
+  --motion-hover: var(--p-duration-fast);
+  --motion-enter: var(--p-duration-enter);
+  --icon-size: var(--p-icon-size);
+  --icon-stroke: var(--p-icon-stroke);
+}

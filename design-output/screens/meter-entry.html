@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentFlow — Meter Entry · Jannat Villa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <div class="rf-app-shell">
+    <!-- Persistent Desktop Cobalt-Navy Rail -->
+    <aside class="rf-rail" aria-label="Primary application navigation">
+      <div>
+        <div class="rf-row-between">
+          <a href="dashboard.html" class="rf-brand rf-footer__brand-text">
+            <span class="rf-brand__mark rf-brand__mark--dark" aria-hidden="true">
+              <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+                <path d="M4 20V7l8-4 8 4v13" />
+                <path d="M9 20v-7h6v7" />
+                <path d="M9 9h6" />
+              </svg>
+            </span>
+            <span>RentFlow</span>
+          </a>
+          <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Language switch">
+            <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+            <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+          </div>
+        </div>
+
+        <button type="button" class="rf-rail__switcher rf-gallery-full-btn">
+          <span>
+            <strong class="rf-gallery-block-title" data-i18n="propName">Jannat Villa</strong>
+            <span class="rf-help rf-gallery-rail-sub" data-i18n="propMeta">15 rooms · Owner · Active</span>
+          </span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <nav class="rf-rail__nav" aria-label="Building workspace">
+          <a href="dashboard.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></svg>
+            <span data-i18n="navHome">Home</span>
+          </a>
+          <a href="meter-entry.html" class="rf-rail__item rf-rail__item--active" aria-current="page">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
+            <span data-i18n="navBills">Bills</span>
+          </a>
+          <a href="tenant-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14c2.5.4 4.5 2.4 4.5 5" /></svg>
+            <span data-i18n="navTenants">Tenants</span>
+          </a>
+          <a href="collection-due-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M8 15h4" /></svg>
+            <span data-i18n="navLedger">Ledger</span>
+          </a>
+          <a href="income-expense-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16" /><path d="m8 14 4-4 3 3 5-6" /></svg>
+            <span data-i18n="navFinance">Finance</span>
+          </a>
+          <a href="settings-hub.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
+            <span data-i18n="navSettings">Settings</span>
+          </a>
+          <a href="admin-dashboard.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z" /><path d="M9 12l2 2 4-4" /></svg>
+            <span data-i18n="navAdmin">Super Admin</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="rf-rail__footer">
+        <strong class="rf-footer__brand-text" data-i18n="userFooterName">Rokeya Begum</strong>
+        <span class="rf-rail__meta rf-mono" data-i18n="userFooterMeta">Owner · 01711-234567</span>
+      </div>
+    </aside>
+
+    <!-- Mobile Sticky Bar -->
+    <header class="rf-mobile-bar">
+      <a href="dashboard.html" class="rf-btn rf-btn--on-dark rf-btn--sm">← <span data-i18n="propName">Jannat Villa</span></a>
+      <div class="rf-row-wrap">
+        <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Language switch">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+        <a href="admin-dashboard.html" class="rf-chip rf-chip--citron-solid" data-i18n="navAdminShort">Admin</a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="rf-app-main">
+      <div class="rf-container rf-stack-lg">
+        <header class="rf-page-head">
+          <div class="rf-page-head__left">
+            <a href="dashboard.html" class="rf-back-btn" aria-label="Back to dashboard">←</a>
+            <div>
+              <span class="rf-eyebrow" data-i18n="eyebrow">Step 01 · Monthly Meter Readings</span>
+              <h1 class="rf-h2 rf-display" data-i18n="pageTitle">Meter Entry · August 2026</h1>
+              <p class="rf-page-sub" data-i18n="pageSub">Rate: ৳8.00 / unit · Waste: ৳200 / occupied room · Negative readings blocked inline</p>
+            </div>
+          </div>
+
+          <div class="rf-row-wrap">
+            <div class="rf-select-wrap">
+              <select class="rf-select" aria-label="Select billing month">
+                <option value="2026-08" data-i18n="mAug">August 2026</option>
+                <option value="2026-07" data-i18n="mJul">July 2026</option>
+              </select>
+            </div>
+            <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="test-neg-btn" data-i18n="btnTestNeg">Simulate lower reading</button>
+            <a href="bill-preview.html" class="rf-btn rf-btn--primary" id="save-preview-btn" data-i18n="btnSavePreview">Save &amp; Preview Bills →</a>
+          </div>
+        </header>
+
+        <!-- Building Main Water Meter Card -->
+        <section class="rf-card rf-stack-md" aria-labelledby="water-heading">
+          <div class="rf-row-between">
+            <div class="rf-row-wrap">
+              <span class="rf-chip rf-chip--info" data-i18n="waterTag">Building Main Water Meter</span>
+              <h2 id="water-heading" class="rf-h3" data-i18n="waterHeading">Shared Water Calculation</h2>
+              <details class="rf-help-disclosure">
+                <summary class="rf-help-disclosure__trigger" aria-label="Explain owner +1 water split">?</summary>
+                <div class="rf-help-disclosure__popover" data-i18n="waterPopover">
+                  Locked RentFlow rule: total water units ÷ (occupied rooms + 1 owner share). Owner bears one full share. Vacant rooms (06, 12, 15) receive ৳0.
+                </div>
+              </details>
+            </div>
+            <span class="rf-chip rf-chip--info rf-mono" id="water-split-chip">442u ÷ (12 + 1) = 34u = ৳272/room</span>
+          </div>
+
+          <div class="rf-grid-2">
+            <div class="rf-field">
+              <label class="rf-label" for="water-prev" data-i18n="waterPrevLbl">Previous Water Reading</label>
+              <input id="water-prev" type="number" class="rf-input rf-input--mono" value="4500" readonly />
+            </div>
+            <div class="rf-field">
+              <label class="rf-label" for="water-curr" data-i18n="waterCurrLbl">Current Water Reading</label>
+              <input id="water-curr" type="number" class="rf-input rf-input--mono" value="4942" />
+              <div id="water-err" hidden><div class="rf-field-error" id="water-err-msg"></div></div>
+            </div>
+          </div>
+
+          <div class="rf-alert rf-alert--info" id="water-summary-banner">
+            <span id="water-formula-text" data-i18n="waterFormulaLive">Used: 442u ÷ (12 occupied + 1 owner) = 34u per occupied room (৳272 × ৳8.00/u)</span>
+            <span class="rf-chip rf-chip--citron" data-i18n="vacantNote">3 vacant excluded</span>
+          </div>
+        </section>
+
+        <!-- Form Error Summary (if any row has current < previous) -->
+        <div id="meter-global-err" hidden>
+          <div class="rf-alert rf-alert--due" role="alert">
+            <span id="meter-global-err-msg">One or more room readings are lower than the previous reading. Fix highlighted rows before previewing bills.</span>
+          </div>
+        </div>
+
+        <!-- Room Electricity Entry Rows (Naturally Sorted 01..15) -->
+        <section class="rf-stack-md" aria-labelledby="elec-heading">
+          <div class="rf-row-between">
+            <div>
+              <h2 id="elec-heading" class="rf-h3" data-i18n="elecHeading">Room Sub-Meters (01 – 15)</h2>
+              <p class="rf-help" data-i18n="elecSub">Sorted naturally 01 to 15. Vacant rooms (06, 12, 15) are locked at ৳0.</p>
+            </div>
+            <span class="rf-chip rf-chip--cobalt rf-mono" id="elec-total-chip">12 occupied · 1,105u total</span>
+          </div>
+
+          <div class="rf-meter-list" id="meter-rows-container"></div>
+        </section>
+
+        <div class="rf-row-between rf-divider-top">
+          <a href="dashboard.html" class="rf-btn rf-btn--ghost" data-i18n="btnBackDash">← Back to Dashboard</a>
+          <a href="bill-preview.html" class="rf-btn rf-btn--primary" id="bottom-save-btn" data-i18n="btnSavePreview">Save &amp; Preview Bills →</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="rf-bottom-nav" aria-label="Mobile navigation">
+    <a href="dashboard.html" class="rf-bottom-nav__item">
+      <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></svg>
+      <span data-i18n="mHome">Home</span>
+    </a>
+    <a href="meter-entry.html" class="rf-bottom-nav__item rf-bottom-nav__item--active" aria-current="page">
+      <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /></svg>
+      <span data-i18n="mBills">Bills</span>
+    </a>
+    <a href="tenant-list.html" class="rf-bottom-nav__item">
+      <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" /></svg>
+      <span data-i18n="mTenants">Tenants</span>
+    </a>
+    <a href="collection-due-list.html" class="rf-bottom-nav__item">
+      <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
+      <span data-i18n="mLedger">Ledger</span>
+    </a>
+    <a href="settings-hub.html" class="rf-bottom-nav__item">
+      <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2" /></svg>
+      <span data-i18n="mSettings">Settings</span>
+    </a>
+  </nav>
+
+  <script>
+    const RATE = 8;
+    const OCCUPIED_COUNT = 12;
+    const roomsData = [
+      { no: "01", name: "Rahat Hossain", prev: 3245, curr: 3368, vacant: false },
+      { no: "02", name: "Sabbir Ahmed", prev: 2180, curr: 2260, vacant: false },
+      { no: "03", name: "Tanvir Islam", prev: 4110, curr: 4200, vacant: false },
+      { no: "04", name: "Mehedi Hasan", prev: 1890, curr: 1975, vacant: false },
+      { no: "05", name: "Nafisa Akter", prev: 2940, curr: 3042, vacant: false },
+      { no: "06", name: "Vacant", prev: 1420, curr: 1420, vacant: true },
+      { no: "07", name: "Farhana Yasmin", prev: 2510, curr: 2605, vacant: false },
+      { no: "08", name: "Mahmudul Haque", prev: 3615, curr: 3710, vacant: false },
+      { no: "09", name: "Tasnim Chowdhury", prev: 1740, curr: 1835, vacant: false },
+      { no: "10", name: "Arifuzzaman", prev: 2860, curr: 2948, vacant: false },
+      { no: "11", name: "Nusrat Jahan", prev: 3120, curr: 3212, vacant: false },
+      { no: "12", name: "Vacant", prev: 980, curr: 980, vacant: true },
+      { no: "13", name: "Ashraful Karim", prev: 2290, curr: 2382, vacant: false },
+      { no: "14", name: "Sumaiya Akter", prev: 1995, curr: 2075, vacant: false },
+      { no: "15", name: "Vacant", prev: 1105, curr: 1105, vacant: true }
+    ];
+
+    const container = document.getElementById("meter-rows-container");
+    const globalErr = document.getElementById("meter-global-err");
+    const elecTotalChip = document.getElementById("elec-total-chip");
+
+    function renderRows() {
+      container.innerHTML = "";
+      roomsData.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "rf-meter-row";
+        row.dataset.roomNo = r.no;
+
+        if (r.vacant) {
+          row.innerHTML = `
+            <div>
+              <strong><span class="rf-mono">${r.no}</span> · <span data-i18n="vacantLbl">Vacant Unit</span></strong>
+              <div class="rf-help rf-mono">Prev: ${r.prev.toLocaleString("en-IN")} · Read-only</div>
+            </div>
+            <div class="rf-field">
+              <label class="rf-sr-only" for="meter-${r.no}">Room ${r.no} reading</label>
+              <input id="meter-${r.no}" type="text" class="rf-input rf-input--mono" value="${r.prev}" readonly />
+            </div>
+            <span class="rf-chip">Vacant · Billed ৳0</span>
+            <span class="rf-help">Locked</span>
+          `;
+        } else {
+          const delta = r.curr - r.prev;
+          const cost = delta * RATE;
+          const isErr = r.curr < r.prev;
+          if (isErr) row.classList.add("rf-meter-row--error");
+          row.innerHTML = `
+            <div>
+              <strong><span class="rf-mono">${r.no}</span> · ${r.name}</strong>
+              <div class="rf-help rf-mono">Prev: ${r.prev.toLocaleString("en-IN")} · Rate ৳${RATE}.00/u</div>
+              <div id="err-${r.no}" ${isErr ? "" : "hidden"}><div class="rf-field-error" id="err-msg-${r.no}">Reading cannot be lower than previous ${r.prev.toLocaleString("en-IN")}</div></div>
+            </div>
+            <div class="rf-field">
+              <label class="rf-sr-only" for="meter-${r.no}">Room ${r.no} current reading</label>
+              <input id="meter-${r.no}" type="number" class="rf-input rf-input--mono ${isErr ? "rf-input--error" : ""}" value="${r.curr}" data-meter-input="${r.no}" aria-invalid="${isErr}" />
+            </div>
+            <span class="rf-chip ${isErr ? "rf-chip--due" : "rf-chip--info"} rf-mono" id="delta-${r.no}">${isErr ? "Invalid" : `+${delta}u · ৳${cost.toLocaleString("en-IN")}`}</span>
+            <span class="rf-chip rf-chip--paid" id="state-${r.no}">${isErr ? "Fix" : "Ready"}</span>
+          `;
+        }
+        container.appendChild(row);
+      });
+
+      document.querySelectorAll("[data-meter-input]").forEach((inp) => {
+        inp.addEventListener("input", () => updateRoomRow(inp.dataset.meterInput, Number(inp.value)));
+      });
+      refreshTotals();
+    }
+
+    function updateRoomRow(no, val) {
+      const r = roomsData.find((x) => x.no === no);
+      if (!r) return;
+      r.curr = val;
+      const row = container.querySelector(`[data-room-no="${no}"]`);
+      const errEl = document.getElementById(`err-${no}`);
+      const errMsgEl = document.getElementById(`err-msg-${no}`);
+      const deltaEl = document.getElementById(`delta-${no}`);
+      const stateEl = document.getElementById(`state-${no}`);
+      const inp = document.getElementById(`meter-${no}`);
+
+      const isErr = Number.isNaN(val) || val < r.prev;
+      row.classList.toggle("rf-meter-row--error", isErr);
+      inp.classList.toggle("rf-input--error", isErr);
+      inp.setAttribute("aria-invalid", String(isErr));
+      errEl.hidden = !isErr;
+      if (isErr) {
+        errMsgEl.textContent = `Reading cannot be lower than previous ${r.prev.toLocaleString("en-IN")}`;
+        deltaEl.className = "rf-chip rf-chip--due rf-mono";
+        deltaEl.textContent = "Invalid";
+        stateEl.className = "rf-chip rf-chip--due";
+        stateEl.textContent = "Error";
+      } else {
+        const delta = val - r.prev;
+        const cost = delta * RATE;
+        deltaEl.className = "rf-chip rf-chip--info rf-mono";
+        deltaEl.textContent = `+${delta}u · ৳${cost.toLocaleString("en-IN")}`;
+        stateEl.className = "rf-chip rf-chip--paid";
+        stateEl.textContent = "Ready";
+      }
+      refreshTotals();
+    }
+
+    function refreshTotals() {
+      let hasError = false;
+      let totalUnits = 0;
+      roomsData.forEach((r) => {
+        if (!r.vacant) {
+          if (r.curr < r.prev || Number.isNaN(r.curr)) hasError = true;
+          else totalUnits += (r.curr - r.prev);
+        }
+      });
+      const wPrev = Number(document.getElementById("water-prev").value);
+      const wCurr = Number(document.getElementById("water-curr").value);
+      if (wCurr < wPrev || Number.isNaN(wCurr)) hasError = true;
+
+      globalErr.hidden = !hasError;
+      elecTotalChip.textContent = `${OCCUPIED_COUNT} occupied · ${totalUnits.toLocaleString("en-IN")}u total`;
+    }
+
+    const waterCurr = document.getElementById("water-curr");
+    const waterPrev = document.getElementById("water-prev");
+    const waterErr = document.getElementById("water-err");
+    const waterErrMsg = document.getElementById("water-err-msg");
+    waterCurr.addEventListener("input", () => {
+      const p = Number(waterPrev.value);
+      const c = Number(waterCurr.value);
+      const err = Number.isNaN(c) || c < p;
+      waterErr.hidden = !err;
+      waterCurr.classList.toggle("rf-input--error", err);
+      if (err) {
+        waterErrMsg.textContent = `Reading cannot be lower than previous ${p.toLocaleString("en-IN")}`;
+        document.getElementById("water-split-chip").textContent = "Invalid water reading";
+      } else {
+        const used = c - p;
+        const perRoom = Math.round(used / (OCCUPIED_COUNT + 1));
+        const taka = perRoom * RATE;
+        document.getElementById("water-split-chip").textContent = `${used}u ÷ (12 + 1) = ${perRoom}u = ৳${taka}/room`;
+        document.getElementById("water-formula-text").textContent =
+          `Used: ${used}u ÷ (12 occupied + 1 owner) = ${perRoom}u per occupied room (৳${taka} × ৳8.00/u)`;
+      }
+      refreshTotals();
+    });
+
+    document.getElementById("test-neg-btn").addEventListener("click", () => {
+      const inp = document.getElementById("meter-01");
+      inp.value = "3100";
+      updateRoomRow("01", 3100);
+      inp.focus();
+    });
+
+    function guardSave(e) {
+      if (!globalErr.hidden) {
+        e.preventDefault();
+        globalErr.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+    document.getElementById("save-preview-btn").addEventListener("click", guardSave);
+    document.getElementById("bottom-save-btn").addEventListener("click", guardSave);
+
+    const dict = {
+      en: {
+        propName: "Jannat Villa", propMeta: "15 rooms · Owner · Active",
+        navHome: "Home", navBills: "Bills", navTenants: "Tenants", navLedger: "Ledger",
+        navFinance: "Finance", navSettings: "Settings", navAdmin: "Super Admin", navAdminShort: "Admin",
+        userFooterName: "Rokeya Begum", userFooterMeta: "Owner · 01711-234567",
+        eyebrow: "Step 01 · Monthly Meter Readings", pageTitle: "Meter Entry · August 2026",
+        pageSub: "Rate: ৳8.00 / unit · Waste: ৳200 / occupied room · Negative readings blocked inline",
+        mAug: "August 2026", mJul: "July 2026",
+        btnTestNeg: "Simulate lower reading", btnSavePreview: "Save & Preview Bills →",
+        waterTag: "Building Main Water Meter", waterHeading: "Shared Water Calculation",
+        waterPopover: "Locked RentFlow rule: total water units ÷ (occupied rooms + 1 owner share). Owner bears one full share. Vacant rooms (06, 12, 15) receive ৳0.",
+        waterPrevLbl: "Previous Water Reading", waterCurrLbl: "Current Water Reading",
+        waterFormulaLive: "Used: 442u ÷ (12 occupied + 1 owner) = 34u per occupied room (৳272 × ৳8.00/u)",
+        vacantNote: "3 vacant excluded",
+        elecHeading: "Room Sub-Meters (01 – 15)", elecSub: "Sorted naturally 01 to 15. Vacant rooms (06, 12, 15) are locked at ৳0.",
+        btnBackDash: "← Back to Dashboard",
+        mHome: "Home", mBills: "Bills", mTenants: "Tenants", mLedger: "Ledger", mSettings: "Settings"
+      },
+      bn: {
+        propName: "জান্নাত ভিলা", propMeta: "১৫ রুম · মালিক · সক্রিয়",
+        navHome: "হোম", navBills: "বিল", navTenants: "ভাড়াটে", navLedger: "লেজার",
+        navFinance: "আয়-ব্যয়", navSettings: "সেটিংস", navAdmin: "সুপার অ্যাডমিন", navAdminShort: "অ্যাডমিন",
+        userFooterName: "রোকেয়া বেগম", userFooterMeta: "মালিক · ০১৭১১-২৩৪৫৬৭",
+        eyebrow: "ধাপ ০১ · মাসিক মিটার রিডিং", pageTitle: "মিটার এন্ট্রি · আগস্ট ২০২৬",
+        pageSub: "দর: ৳৮.০০ / ইউনিট · ময়লা: ৳২০০ / ভাড়াটে রুম · আগের চেয়ে কম রিডিং ইনলাইন ব্লক হয়",
+        mAug: "আগস্ট ২০২৬", mJul: "জুলাই ২০২৬",
+        btnTestNeg: "কম রিডিং পরীক্ষা", btnSavePreview: "সেভ ও বিল প্রিভিউ →",
+        waterTag: "মূল পানির মিটার", waterHeading: "যৌথ পানির হিসাব",
+        waterPopover: "রেন্টফ্লো নিয়ম: মোট পানি ইউনিট ÷ (ভাড়াটে রুম + ১ মালিকের ভাগ)। মালিক ১ ভাগ বহন করেন। খালি রুম (০৬, ১২, ১৫)-এ ৳০।",
+        waterPrevLbl: "আগের পানির রিডিং", waterCurrLbl: "বর্তমান পানির রিডিং",
+        waterFormulaLive: "ব্যবহৃত: ৪৪২ ইউনিট ÷ (১২ ভাড়া + ১ মালিক) = প্রতি রুমে ৩৪ ইউনিট (৳২৭২ × ৳৮.০০)",
+        vacantNote: "৩টি খালি বাদ",
+        elecHeading: "রুম সাব-মিটার (০১ – ১৫)", elecSub: "০১ থেকে ১৫ ক্রমানুসারে। খালি রুম (০৬, ১২, ১৫) ৳০-তে লক।",
+        btnBackDash: "← ড্যাশবোর্ডে ফিরুন",
+        mHome: "হোম", mBills: "বিল", mTenants: "ভাড়াটে", mLedger: "লেজার", mSettings: "সেটিংস"
+      }
+    };
+
+    const langBtns = document.querySelectorAll("[data-lang-switch]");
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.documentElement.setAttribute("data-lang", lang);
+      langBtns.forEach((b) => {
+        const active = b.getAttribute("data-lang-switch") === lang;
+        b.classList.toggle("rf-lang-btn--active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[lang] && dict[lang][key]) el.textContent = dict[lang][key];
+      });
+    }
+    langBtns.forEach((b) => b.addEventListener("click", () => setLang(b.getAttribute("data-lang-switch"))));
+
+    renderRows();
+  </script>
+</body>
+</html>

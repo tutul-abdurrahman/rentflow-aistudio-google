@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentFlow Admin — Super Admin Governance Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body class="min-h-dvh flex flex-col">
+  <!-- Super Admin Institutional Topbar + 4-Tab Subnav -->
+  <header class="rf-admin-topbar">
+    <div class="rf-container">
+      <div class="rf-admin-topbar__row">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="admin-dashboard.html" class="rf-brand rf-footer__brand-text">
+            <span class="rf-brand__mark rf-brand__mark--dark" aria-hidden="true">
+              <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+                <path d="M12 2 3 7v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V7l-9-5z" />
+              </svg>
+            </span>
+            <span>RentFlow</span>
+          </a>
+          <span class="rf-chip rf-chip--citron-solid rf-mono">/admin</span>
+          <span class="rf-help rf-gallery-rail-sub rf-hide-mobile" data-i18n="adminSubTitle">Platform Governance · Tutul Ahmed</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="dashboard.html" class="rf-btn rf-btn--on-dark rf-btn--sm" data-i18n="backToApp">Back to App</a>
+          <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Language toggle">
+            <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+            <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+          </div>
+          <a href="login.html" class="rf-btn rf-btn--danger rf-btn--sm" data-i18n="logout">Log out</a>
+        </div>
+      </div>
+
+      <nav class="rf-subnav" role="tablist" aria-label="Super Admin sections">
+        <button type="button" class="rf-subnav__tab rf-subnav__tab--active" role="tab" aria-selected="true" data-admin-tab="overview">
+          <span data-i18n="tabOverview">Overview &amp; Pending</span>
+          <span class="rf-chip rf-chip--citron-solid" id="pending-tab-badge">1</span>
+        </button>
+        <button type="button" class="rf-subnav__tab" role="tab" aria-selected="false" data-admin-tab="properties" data-i18n="tabProperties">All Properties</button>
+        <button type="button" class="rf-subnav__tab" role="tab" aria-selected="false" data-admin-tab="users">
+          <span data-i18n="tabUsers">Users</span>
+          <span class="rf-chip rf-chip--info" id="users-tab-badge">6</span>
+        </button>
+        <button type="button" class="rf-subnav__tab" role="tab" aria-selected="false" data-admin-tab="audit" data-i18n="tabAudit">Audit Logs</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="rf-container py-6 flex-1 rf-stack-lg">
+    <!-- Toast / Feedback Banner -->
+    <div id="admin-toast" class="rf-alert rf-alert--paid" role="status" hidden>
+      <span id="admin-toast-text"></span>
+      <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" id="admin-toast-close" data-i18n="dismiss">Dismiss</button>
+    </div>
+
+    <!-- QA State Preview Strip (Allows inspecting Empty / Loading / Denied / Live states) -->
+    <div class="rf-toolbar" aria-label="Console view mode">
+      <div class="rf-toolbar__group">
+        <span class="rf-chip rf-chip--cobalt" data-i18n="roleAdmin">Platform Super Admin</span>
+        <span class="rf-help" data-i18n="tzMeta">Asia/Dhaka (UTC+6) · Manual bKash/Nagad verification desk</span>
+      </div>
+      <div class="rf-toolbar__group" role="group" aria-label="Console QA states">
+        <button type="button" class="rf-filter-chip rf-filter-chip--active" data-qa-state="live" data-i18n="qaLive">Live Data</button>
+        <button type="button" class="rf-filter-chip" data-qa-state="loading" data-i18n="qaLoading">Loading</button>
+        <button type="button" class="rf-filter-chip" data-qa-state="denied" data-i18n="qaDenied">Non-Admin Denied</button>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton View -->
+    <section id="qa-loading-view" class="rf-stack-md" hidden aria-label="Loading admin data">
+      <div class="rf-kpi-strip rf-kpi-strip--4">
+        <div class="rf-kpi"><div class="rf-skeleton rf-skel-w-45"></div><div class="rf-skeleton rf-skel-w-74"></div></div>
+        <div class="rf-kpi"><div class="rf-skeleton rf-skel-w-45"></div><div class="rf-skeleton rf-skel-w-74"></div></div>
+        <div class="rf-kpi"><div class="rf-skeleton rf-skel-w-45"></div><div class="rf-skeleton rf-skel-w-74"></div></div>
+        <div class="rf-kpi"><div class="rf-skeleton rf-skel-w-45"></div><div class="rf-skeleton rf-skel-w-74"></div></div>
+      </div>
+      <div class="rf-card rf-stack-sm">
+        <div class="rf-skeleton rf-skel-w-45"></div>
+        <div class="rf-skeleton rf-skel-w-92"></div>
+        <div class="rf-skeleton rf-skel-w-74"></div>
+      </div>
+    </section>
+
+    <!-- Non-Admin Access Denied View -->
+    <section id="qa-denied-view" class="rf-error" role="alert" hidden>
+      <strong data-i18n="deniedTitle">Super Admin access required</strong>
+      <p class="rf-body-copy" data-i18n="deniedBody">
+        This platform console is restricted to RentFlow Super Administrators (is_admin = true). Your property owner or caretaker account can continue inside the building workspace.
+      </p>
+      <div class="rf-row-wrap">
+        <a href="dashboard.html" class="rf-btn rf-btn--primary rf-btn--sm" data-i18n="backToApp">Back to App</a>
+        <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="qa-restore-live" data-i18n="restoreConsole">Return to Admin Preview</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: Overview & Pending -->
+    <section id="tab-overview" class="rf-stack-lg" role="tabpanel">
+      <div class="rf-kpi-strip rf-kpi-strip--4">
+        <article class="rf-kpi">
+          <span class="rf-kpi__label" data-i18n="kpiTotalProps">Total properties</span>
+          <span class="rf-kpi__value rf-num" id="kpi-total-props">3</span>
+          <span class="rf-kpi__meta" data-i18n="kpiTotalPropsMeta">Dhaka &amp; Gazipur portfolio</span>
+        </article>
+        <article class="rf-kpi rf-kpi--citron">
+          <span class="rf-kpi__label" data-i18n="kpiPendingProps">Pending approvals</span>
+          <span class="rf-kpi__value rf-num" id="kpi-pending-props">1</span>
+          <span class="rf-kpi__meta" id="kpi-pending-meta" data-i18n="kpiPendingMeta">Awaiting review &amp; room limit</span>
+        </article>
+        <article class="rf-kpi rf-kpi--paid">
+          <span class="rf-kpi__label" data-i18n="kpiApprovedActive">Approved active</span>
+          <span class="rf-kpi__value rf-num" id="kpi-active-props">2</span>
+          <span class="rf-kpi__meta" data-i18n="kpiApprovedMeta">Operational &amp; collecting rent</span>
+        </article>
+        <article class="rf-kpi rf-kpi--info">
+          <span class="rf-kpi__label" data-i18n="kpiTotalUsers">Total users</span>
+          <span class="rf-kpi__value rf-num" id="kpi-total-users">6</span>
+          <span class="rf-kpi__meta" data-i18n="kpiUsersMeta">Owners, managers &amp; caretakers</span>
+        </article>
+      </div>
+
+      <article class="rf-card rf-stack-md">
+        <div class="rf-row-between">
+          <div>
+            <h1 class="rf-h3" data-i18n="pendingTitle">Pending Approval Queue</h1>
+            <p class="rf-help" data-i18n="pendingSub">Verify building details, assign plan and room limit, or decline with a clear reason.</p>
+          </div>
+          <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="btn-refresh-pending" data-i18n="refresh">Refresh</button>
+        </div>
+
+        <div id="pending-queue-list" class="rf-list"></div>
+        <div id="pending-empty" class="rf-empty" hidden>
+          <strong data-i18n="pendingEmptyTitle">No pending properties in queue</strong>
+          <p class="rf-body-copy" data-i18n="pendingEmptyBody">All submitted buildings have been reviewed. New owner registrations will appear here immediately.</p>
+          <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="btn-goto-properties" data-i18n="viewAllProps">View All Properties</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: All Properties -->
+    <section id="tab-properties" class="rf-stack-md" role="tabpanel" hidden>
+      <div class="rf-toolbar">
+        <div class="rf-toolbar__group flex-1 min-w-0">
+          <label class="rf-sr-only" for="prop-search" data-i18n="searchPropsLbl">Search properties</label>
+          <input id="prop-search" type="search" class="rf-input flex-1 min-w-[200px]" placeholder="Search building, owner, email, or area…" data-i18n-placeholder="searchPropsPh" />
+        </div>
+        <div class="rf-toolbar__group" role="group" aria-label="Filter properties by approval status">
+          <button type="button" class="rf-filter-chip rf-filter-chip--active" data-prop-filter="all" data-i18n="filterAll">All</button>
+          <button type="button" class="rf-filter-chip" data-prop-filter="pending" data-i18n="stPending">Pending</button>
+          <button type="button" class="rf-filter-chip" data-prop-filter="approved" data-i18n="stApproved">Approved</button>
+          <button type="button" class="rf-filter-chip" data-prop-filter="rejected" data-i18n="stRejected">Rejected</button>
+          <button type="button" class="rf-filter-chip" data-prop-filter="suspended" data-i18n="stSuspended">Suspended</button>
+        </div>
+      </div>
+
+      <div class="rf-table-wrap" id="properties-table-wrap">
+        <table class="rf-table">
+          <thead>
+            <tr>
+              <th data-i18n="colProperty">Property &amp; Address</th>
+              <th data-i18n="colOwner">Owner</th>
+              <th data-i18n="colPlanRooms">Plan &amp; Rooms</th>
+              <th data-i18n="colApproval">Approval</th>
+              <th data-i18n="colSubscription">Subscription</th>
+              <th class="rf-col-num" data-i18n="colAction">Action</th>
+            </tr>
+          </thead>
+          <tbody id="properties-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="properties-empty" class="rf-empty" hidden>
+        <strong data-i18n="propsEmptyTitle">No matching properties</strong>
+        <p class="rf-body-copy" data-i18n="propsEmptyBody">Clear the search text or switch the approval filter back to All.</p>
+        <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="btn-reset-prop-filters" data-i18n="clearFilters">Clear filters</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: Users (Upgraded per Tutul's request) -->
+    <section id="tab-users" class="rf-stack-md" role="tabpanel" hidden>
+      <div class="rf-toolbar">
+        <div class="rf-toolbar__group flex-1 min-w-0">
+          <div class="min-w-[210px] flex-1">
+            <label class="rf-sr-only" for="user-search" data-i18n="searchUsersLbl">Search users</label>
+            <input id="user-search" type="search" class="rf-input" placeholder="Search user name, email, or phone…" data-i18n-placeholder="searchUsersPh" />
+          </div>
+
+          <div class="rf-select-wrap min-w-[165px]">
+            <label class="rf-sr-only" for="user-prop-filter" data-i18n="filterPropLbl">Property filter</label>
+            <select id="user-prop-filter" class="rf-select">
+              <option value="all" data-i18n="optAllProps">All Properties</option>
+              <option value="prop-jannat">Jannat Villa</option>
+              <option value="prop-shanti">Shanti Nibash</option>
+              <option value="prop-greenview">Green View Tower</option>
+              <option value="unassigned" data-i18n="optUnassigned">Unassigned</option>
+            </select>
+          </div>
+
+          <div class="rf-select-wrap min-w-[140px]">
+            <label class="rf-sr-only" for="user-role-filter" data-i18n="filterRoleLbl">Role filter</label>
+            <select id="user-role-filter" class="rf-select">
+              <option value="all" data-i18n="optAllRoles">All Roles</option>
+              <option value="owner" data-i18n="roleOwner">Owner</option>
+              <option value="manager" data-i18n="roleManager">Manager</option>
+              <option value="caretaker" data-i18n="roleCaretaker">Caretaker</option>
+            </select>
+          </div>
+
+          <div class="rf-select-wrap min-w-[155px]">
+            <label class="rf-sr-only" for="user-status-filter" data-i18n="filterStatusLbl">Admin &amp; status filter</label>
+            <select id="user-status-filter" class="rf-select">
+              <option value="all" data-i18n="optAllStatus">All Statuses</option>
+              <option value="admin" data-i18n="optAdminOnly">Platform Admin</option>
+              <option value="active" data-i18n="optActive">Active</option>
+              <option value="disabled" data-i18n="optDisabled">Disabled</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="btn-open-add-user" data-i18n="addInviteBtn">+ Add / Invite User</button>
+      </div>
+
+      <!-- Desktop Multi-Column Users Table -->
+      <div id="users-desktop-wrap" class="hidden md:block">
+        <div class="rf-table-wrap">
+          <table class="rf-table">
+            <thead>
+              <tr>
+                <th data-i18n="colUser">User &amp; Contact</th>
+                <th data-i18n="colMemberships">Linked Properties &amp; Roles</th>
+                <th data-i18n="colAccountStatus">Status</th>
+                <th data-i18n="colJoined">Joined</th>
+                <th class="rf-col-num" data-i18n="colAction">Action</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile 360px Composed User Cards -->
+      <div id="users-mobile-wrap" class="md:hidden">
+        <div class="rf-stack-sm" id="users-mobile-list"></div>
+      </div>
+
+      <div id="users-empty" class="rf-empty" hidden>
+        <strong data-i18n="usersEmptyTitle">No users match these filters</strong>
+        <p class="rf-body-copy" data-i18n="usersEmptyBody">Try clearing the property, role, or search filter, or invite a new user directly.</p>
+        <div class="rf-row-wrap">
+          <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="btn-reset-user-filters" data-i18n="clearFilters">Clear filters</button>
+          <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="btn-empty-add-user" data-i18n="addInviteBtn">+ Add / Invite User</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Audit Logs -->
+    <section id="tab-audit" class="rf-stack-md" role="tabpanel" hidden>
+      <div class="rf-toolbar">
+        <div class="rf-toolbar__group flex-1 min-w-0">
+          <label class="rf-sr-only" for="audit-search" data-i18n="searchAuditLbl">Search audit logs</label>
+          <input id="audit-search" type="search" class="rf-input flex-1 min-w-[200px]" placeholder="Filter by actor, action, or building…" data-i18n-placeholder="searchAuditPh" />
+        </div>
+        <div class="rf-toolbar__group" role="group" aria-label="Filter audit category">
+          <button type="button" class="rf-filter-chip rf-filter-chip--active" data-audit-filter="all" data-i18n="filterAll">All</button>
+          <button type="button" class="rf-filter-chip" data-audit-filter="property" data-i18n="auditProps">Property Reviews</button>
+          <button type="button" class="rf-filter-chip" data-audit-filter="user" data-i18n="auditUsers">Users &amp; Roles</button>
+        </div>
+      </div>
+
+      <div class="rf-table-wrap" id="audit-table-wrap">
+        <table class="rf-table">
+          <thead>
+            <tr>
+              <th data-i18n="colWhen">Time (BST)</th>
+              <th data-i18n="colActor">Actor</th>
+              <th data-i18n="colEvent">Action</th>
+              <th data-i18n="colTarget">Target &amp; Summary</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- DRAWER 1: Approve Property -->
+  <div id="drawer-approve" class="rf-drawer-backdrop rf-drawer-backdrop--overlay" hidden role="dialog" aria-modal="true" aria-labelledby="approve-drawer-title">
+    <aside class="rf-drawer">
+      <div class="rf-drawer__header">
+        <div>
+          <h2 id="approve-drawer-title" class="rf-h3" data-i18n="approveDrawerTitle">Approve Property</h2>
+          <p class="rf-help" id="approve-prop-subtitle">Green View Tower · Tariqul Alam</p>
+        </div>
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer aria-label="Close">✕</button>
+      </div>
+      <div class="rf-drawer__body">
+        <div class="rf-alert rf-alert--info" data-i18n="approveNote">
+          Setting status to Approved &amp; Active lets the owner add rooms up to the assigned room limit immediately.
+        </div>
+        <div class="rf-field">
+          <label class="rf-label" for="appr-plan" data-i18n="lblPlanName">Plan Name</label>
+          <div class="rf-select-wrap">
+            <select id="appr-plan" class="rf-select">
+              <option value="free">Starter Free (up to 3 rooms)</option>
+              <option value="building">Building Per-Room (৳35/room · ৳199 floor)</option>
+            </select>
+          </div>
+        </div>
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="appr-limit" data-i18n="lblRoomLimit">Room Limit</label>
+            <input id="appr-limit" type="number" min="1" max="500" class="rf-input rf-input--mono" value="24" />
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="appr-sub-status" data-i18n="lblSubStatus">Subscription Status</label>
+            <div class="rf-select-wrap">
+              <select id="appr-sub-status" class="rf-select">
+                <option value="active">Active (bKash verified)</option>
+                <option value="trial">14-Day Trial</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="rf-field">
+          <label class="rf-label" for="appr-ends" data-i18n="lblSubEnds">Subscription Ends At</label>
+          <input id="appr-ends" type="date" class="rf-input rf-input--mono" value="2026-09-30" />
+        </div>
+      </div>
+      <div class="rf-drawer__footer">
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer data-i18n="cancel">Cancel</button>
+        <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="btn-confirm-approve" data-i18n="confirmApprove">Approve &amp; Activate</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- DRAWER 2: Reject Property -->
+  <div id="drawer-reject" class="rf-drawer-backdrop rf-drawer-backdrop--overlay" hidden role="dialog" aria-modal="true" aria-labelledby="reject-drawer-title">
+    <aside class="rf-drawer">
+      <div class="rf-drawer__header">
+        <div>
+          <h2 id="reject-drawer-title" class="rf-h3" data-i18n="rejectDrawerTitle">Reject Property</h2>
+          <p class="rf-help" id="reject-prop-subtitle">Green View Tower · Tariqul Alam</p>
+        </div>
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer aria-label="Close">✕</button>
+      </div>
+      <div class="rf-drawer__body">
+        <div class="rf-field">
+          <label class="rf-label" for="rej-reason" data-i18n="lblRejReason">Rejection Reason (shown to owner)</label>
+          <textarea id="rej-reason" rows="4" class="rf-input" placeholder="e.g. Duplicate property entry or incomplete address / bKash reference…"></textarea>
+          <span id="rej-error" class="rf-field-error" hidden data-i18n="errRejReason">Enter a clear reason so the owner knows what to fix.</span>
+        </div>
+      </div>
+      <div class="rf-drawer__footer">
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer data-i18n="cancel">Cancel</button>
+        <button type="button" class="rf-btn rf-btn--danger rf-btn--sm" id="btn-confirm-reject" data-i18n="confirmReject">Reject Property</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- DRAWER 3: Edit Property Governance -->
+  <div id="drawer-gov" class="rf-drawer-backdrop rf-drawer-backdrop--overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gov-drawer-title">
+    <aside class="rf-drawer">
+      <div class="rf-drawer__header">
+        <div>
+          <h2 id="gov-drawer-title" class="rf-h3" data-i18n="govDrawerTitle">Edit Property Governance</h2>
+          <p class="rf-help" id="gov-prop-subtitle">Jannat Villa · Rokeya Begum</p>
+        </div>
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer aria-label="Close">✕</button>
+      </div>
+      <div class="rf-drawer__body">
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="gov-approval" data-i18n="colApproval">Approval Status</label>
+            <div class="rf-select-wrap">
+              <select id="gov-approval" class="rf-select">
+                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="rejected">Rejected</option>
+                <option value="suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="gov-plan" data-i18n="lblPlanName">Plan Name</label>
+            <div class="rf-select-wrap">
+              <select id="gov-plan" class="rf-select">
+                <option value="free">Starter Free</option>
+                <option value="building">Building Per-Room</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="gov-limit" data-i18n="lblRoomLimit">Room Limit</label>
+            <input id="gov-limit" type="number" min="1" max="500" class="rf-input rf-input--mono" />
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="gov-sub-status" data-i18n="lblSubStatus">Subscription Status</label>
+            <div class="rf-select-wrap">
+              <select id="gov-sub-status" class="rf-select">
+                <option value="active">Active</option>
+                <option value="trial">Trial</option>
+                <option value="expired">Expired</option>
+                <option value="suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="rf-field">
+          <label class="rf-label" for="gov-ends" data-i18n="lblSubEnds">Subscription Ends At</label>
+          <input id="gov-ends" type="date" class="rf-input rf-input--mono" />
+        </div>
+      </div>
+      <div class="rf-drawer__footer">
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer data-i18n="cancel">Cancel</button>
+        <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="btn-save-gov" data-i18n="saveChanges">Save changes</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- DRAWER 4: Edit User & Inline Property Memberships -->
+  <div id="drawer-edit-user" class="rf-drawer-backdrop rf-drawer-backdrop--overlay" hidden role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
+    <aside class="rf-drawer">
+      <div class="rf-drawer__header">
+        <div>
+          <h2 id="edit-user-title" class="rf-h3" data-i18n="editUserTitle">Edit User &amp; Memberships</h2>
+          <p class="rf-help" id="edit-user-email">rokeya@jannatvilla.bd</p>
+        </div>
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer aria-label="Close">✕</button>
+      </div>
+      <div class="rf-drawer__body">
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="eu-name" data-i18n="lblFullName">Full Name</label>
+            <input id="eu-name" type="text" class="rf-input" />
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="eu-phone" data-i18n="lblPhone">Phone</label>
+            <input id="eu-phone" type="tel" class="rf-input rf-input--mono" />
+          </div>
+        </div>
+
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="eu-lang" data-i18n="lblPrefLang">Preferred Language</label>
+            <div class="rf-select-wrap">
+              <select id="eu-lang" class="rf-select">
+                <option value="en">English</option>
+                <option value="bn">বাংলা</option>
+              </select>
+            </div>
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="eu-status" data-i18n="colAccountStatus">Account Status</label>
+            <div class="rf-select-wrap">
+              <select id="eu-status" class="rf-select">
+                <option value="active">Active</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="rf-card rf-card--inset rf-stack-sm">
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <strong class="text-sm" data-i18n="lblPlatformAdmin">Platform Super Admin (is_admin)</strong>
+              <div class="rf-help" data-i18n="adminSafetyNote">Grants /admin governance access. At least 1 active Super Admin must remain.</div>
+            </div>
+            <input id="eu-is-admin" type="checkbox" class="h-5 w-5" />
+          </label>
+        </div>
+
+        <div class="rf-divider-top rf-stack-sm">
+          <div class="rf-row-between">
+            <strong class="text-sm" data-i18n="lblLinkedProps">Linked Properties &amp; Roles</strong>
+            <span class="rf-help" id="eu-membership-count">2 buildings</span>
+          </div>
+          <div id="eu-memberships-list" class="rf-stack-sm"></div>
+
+          <div class="rf-card rf-card--inset rf-stack-sm">
+            <span class="rf-label text-xs" data-i18n="addMembershipTitle">Assign to another property</span>
+            <div class="rf-row-wrap">
+              <div class="rf-select-wrap flex-1 min-w-[140px]">
+                <select id="eu-add-prop" class="rf-select" aria-label="Select property to assign">
+                  <option value="prop-jannat">Jannat Villa</option>
+                  <option value="prop-shanti">Shanti Nibash</option>
+                  <option value="prop-greenview">Green View Tower</option>
+                </select>
+              </div>
+              <div class="rf-select-wrap min-w-[120px]">
+                <select id="eu-add-role" class="rf-select" aria-label="Select role">
+                  <option value="owner">Owner</option>
+                  <option value="manager">Manager</option>
+                  <option value="caretaker">Caretaker</option>
+                </select>
+              </div>
+              <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" id="btn-eu-add-membership" data-i18n="addBtn">+ Assign</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rf-drawer__footer">
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer data-i18n="cancel">Cancel</button>
+        <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="btn-save-user" data-i18n="saveChanges">Save changes</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- DRAWER 5: Add / Invite User + Existing or Create New Property Inline -->
+  <div id="drawer-add-user" class="rf-drawer-backdrop rf-drawer-backdrop--overlay" hidden role="dialog" aria-modal="true" aria-labelledby="add-user-title">
+    <aside class="rf-drawer">
+      <div class="rf-drawer__header">
+        <div>
+          <h2 id="add-user-title" class="rf-h3" data-i18n="addUserTitle">Add / Invite User &amp; Property</h2>
+          <p class="rf-help" data-i18n="addUserSub">Onboard a landlord, manager, or caretaker and link or create their building in one pass.</p>
+        </div>
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer aria-label="Close">✕</button>
+      </div>
+      <div class="rf-drawer__body">
+        <!-- Mode Switcher: Invite by Email vs Create User Now -->
+        <div class="rf-billing-switch" role="group" aria-label="Provisioning mode">
+          <button type="button" class="rf-billing-switch__btn rf-billing-switch__btn--active" data-user-mode="invite" aria-pressed="true" data-i18n="modeInvite">Invite by Email</button>
+          <button type="button" class="rf-billing-switch__btn" data-user-mode="create" aria-pressed="false" data-i18n="modeCreate">Create User Now</button>
+        </div>
+
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="au-name" data-i18n="lblFullName">Full Name</label>
+            <input id="au-name" type="text" class="rf-input" placeholder="e.g. Mahmudul Hasan" />
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="au-phone" data-i18n="lblPhone">Phone</label>
+            <input id="au-phone" type="tel" class="rf-input rf-input--mono" placeholder="017XX-XXXXXX" />
+          </div>
+        </div>
+
+        <div class="rf-grid-2">
+          <div class="rf-field">
+            <label class="rf-label" for="au-email" data-i18n="lblEmail">Email Address</label>
+            <input id="au-email" type="email" class="rf-input" placeholder="name@building.bd" />
+          </div>
+          <div class="rf-field">
+            <label class="rf-label" for="au-role" data-i18n="lblRole">Property Role</label>
+            <div class="rf-select-wrap">
+              <select id="au-role" class="rf-select">
+                <option value="owner">Owner</option>
+                <option value="manager">Manager</option>
+                <option value="caretaker">Caretaker</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="au-password-wrap" class="rf-field" hidden>
+          <label class="rf-label" for="au-temp-pass" data-i18n="lblTempPass">Temporary Password</label>
+          <input id="au-temp-pass" type="text" class="rf-input rf-input--mono" value="RentFlow@2026" />
+          <span class="rf-help" data-i18n="tempPassHelp">User will be prompted to update password on first login.</span>
+        </div>
+
+        <div class="rf-divider-top rf-stack-sm">
+          <label class="rf-label" data-i18n="lblPropAssign">Property Assignment</label>
+          <div class="rf-toolbar__group" role="group" aria-label="Property assignment mode">
+            <button type="button" class="rf-filter-chip rf-filter-chip--active" data-prop-assign="existing" data-i18n="assignExisting">Existing Property</button>
+            <button type="button" class="rf-filter-chip" data-prop-assign="new" data-i18n="assignNew">+ Create New Property Inline</button>
+          </div>
+
+          <div id="au-existing-prop-wrap" class="rf-field">
+            <label class="rf-sr-only" for="au-existing-prop">Existing Property</label>
+            <div class="rf-select-wrap">
+              <select id="au-existing-prop" class="rf-select">
+                <option value="prop-jannat">Jannat Villa (Mirpur-10 · 15/100)</option>
+                <option value="prop-shanti">Shanti Nibash (Gazipur · 6/20)</option>
+                <option value="prop-greenview">Green View Tower (Uttara · 0/24 Pending)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="au-new-prop-wrap" class="rf-card rf-card--inset rf-stack-sm" hidden>
+            <div class="rf-field">
+              <label class="rf-label" for="au-new-prop-name" data-i18n="lblPropName">New Property Name</label>
+              <input id="au-new-prop-name" type="text" class="rf-input" placeholder="e.g. Padma Heights" />
+            </div>
+            <div class="rf-field">
+              <label class="rf-label" for="au-new-prop-addr" data-i18n="lblPropAddr">Building Address</label>
+              <input id="au-new-prop-addr" type="text" class="rf-input" placeholder="e.g. House 12, Sector 11, Uttara" />
+            </div>
+            <div class="rf-grid-2">
+              <div class="rf-field">
+                <label class="rf-label" for="au-new-prop-plan" data-i18n="lblPlanName">Plan</label>
+                <div class="rf-select-wrap">
+                  <select id="au-new-prop-plan" class="rf-select">
+                    <option value="building">Building Per-Room</option>
+                    <option value="free">Starter Free (3 rooms)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="rf-field">
+                <label class="rf-label" for="au-new-prop-limit" data-i18n="lblRoomLimit">Room Limit</label>
+                <input id="au-new-prop-limit" type="number" min="1" max="500" class="rf-input rf-input--mono" value="20" />
+              </div>
+            </div>
+            <div class="rf-field">
+              <label class="rf-label" for="au-new-prop-status" data-i18n="colApproval">Initial Approval Status</label>
+              <div class="rf-select-wrap">
+                <select id="au-new-prop-status" class="rf-select">
+                  <option value="approved">Approved &amp; Active immediately</option>
+                  <option value="pending">Pending Review</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="au-error" class="rf-field-error" hidden></div>
+      </div>
+      <div class="rf-drawer__footer">
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-drawer data-i18n="cancel">Cancel</button>
+        <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" id="btn-submit-add-user" data-i18n="submitAddUser">Send Invite &amp; Link</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      let currentLang = "en";
+      let currentTab = "overview";
+      let propFilter = "all";
+      let auditFilter = "all";
+      let addUserMode = "invite";
+      let propAssignMode = "existing";
+      let activePropertyId = null;
+      let activeUserId = null;
+
+      const properties = [
+        {
+          id: "prop-jannat",
+          name: "Jannat Villa",
+          nameBn: "জান্নাত ভিলা",
+          address: "44/2 Shah Ali Bag, Mirpur-10, Dhaka-1216",
+          ownerName: "Rokeya Begum",
+          ownerEmail: "rokeya@jannatvilla.bd",
+          roomsUsed: 15,
+          roomLimit: 100,
+          plan: "building",
+          approval: "approved",
+          subStatus: "active",
+          subEnds: "2026-12-31"
+        },
+        {
+          id: "prop-shanti",
+          name: "Shanti Nibash",
+          nameBn: "শান্তি নিবাস",
+          address: "House 18, Joydebpur, Gazipur-1700",
+          ownerName: "Rokeya Begum",
+          ownerEmail: "rokeya@jannatvilla.bd",
+          roomsUsed: 6,
+          roomLimit: 20,
+          plan: "free",
+          approval: "approved",
+          subStatus: "active",
+          subEnds: "2026-11-30"
+        },
+        {
+          id: "prop-greenview",
+          name: "Green View Tower",
+          nameBn: "গ্রিন ভিউ টাওয়ার",
+          address: "Sector 7, Uttara, Dhaka-1230",
+          ownerName: "Tariqul Alam",
+          ownerEmail: "tariqul@greenview.bd",
+          roomsUsed: 0,
+          roomLimit: 24,
+          plan: "building",
+          approval: "pending",
+          subStatus: "trial",
+          subEnds: "2026-09-01"
+        }
+      ];
+
+      const users = [
+        {
+          id: "usr-rokeya",
+          name: "Rokeya Begum",
+          email: "rokeya@jannatvilla.bd",
+          phone: "01711-234567",
+          lang: "en",
+          isAdmin: false,
+          status: "active",
+          joined: "12 Jan 2026",
+          memberships: [
+            { propId: "prop-jannat", role: "owner", active: true },
+            { propId: "prop-shanti", role: "owner", active: true }
+          ]
+        },
+        {
+          id: "usr-kamrul",
+          name: "Kamrul Hasan",
+          email: "kamrul@jannatvilla.bd",
+          phone: "01819-445566",
+          lang: "en",
+          isAdmin: false,
+          status: "active",
+          joined: "18 Feb 2026",
+          memberships: [
+            { propId: "prop-jannat", role: "manager", active: true }
+          ]
+        },
+        {
+          id: "usr-rafiq",
+          name: "Rafiqul Islam",
+          email: "rafiq@jannatvilla.bd",
+          phone: "01912-778899",
+          lang: "bn",
+          isAdmin: false,
+          status: "active",
+          joined: "03 Mar 2026",
+          memberships: [
+            { propId: "prop-jannat", role: "caretaker", active: true }
+          ]
+        },
+        {
+          id: "usr-sohel",
+          name: "Sohel Rana",
+          email: "sohel@shantinibash.bd",
+          phone: "01755-667788",
+          lang: "bn",
+          isAdmin: false,
+          status: "active",
+          joined: "21 Apr 2026",
+          memberships: [
+            { propId: "prop-shanti", role: "caretaker", active: true }
+          ]
+        },
+        {
+          id: "usr-tariqul",
+          name: "Tariqul Alam",
+          email: "tariqul@greenview.bd",
+          phone: "01611-889900",
+          lang: "en",
+          isAdmin: false,
+          status: "active",
+          joined: "16 Aug 2026",
+          memberships: [
+            { propId: "prop-greenview", role: "owner", active: true }
+          ]
+        },
+        {
+          id: "usr-tutul",
+          name: "Tutul Ahmed",
+          email: "tutul@rentflow.bd",
+          phone: "01711-000001",
+          lang: "en",
+          isAdmin: true,
+          status: "active",
+          joined: "01 Jan 2026",
+          memberships: []
+        }
+      ];
+
+      const auditLogs = [
+        { time: "18 Aug 2026 · 14:20", actor: "Tutul Ahmed", category: "property", action: "admin.review_property", target: "Shanti Nibash · Approved (Starter Free · 20 rooms)" },
+        { time: "17 Aug 2026 · 19:05", actor: "Tutul Ahmed", category: "user", action: "admin.update_user", target: "Kamrul Hasan · Linked Jannat Villa (Manager)" },
+        { time: "16 Aug 2026 · 11:42", actor: "Tariqul Alam", category: "property", action: "property.submitted", target: "Green View Tower · 24 rooms awaiting approval" },
+        { time: "14 Aug 2026 · 16:15", actor: "Tutul Ahmed", category: "user", action: "admin.invite_user", target: "Sohel Rana · Invited to Shanti Nibash as Caretaker" }
+      ];
+
+      const i18n = {
+        en: {
+          adminSubTitle: "Platform Governance · Tutul Ahmed",
+          backToApp: "Back to App",
+          logout: "Log out",
+          tabOverview: "Overview & Pending",
+          tabProperties: "All Properties",
+          tabUsers: "Users",
+          tabAudit: "Audit Logs",
+          dismiss: "Dismiss",
+          roleAdmin: "Platform Super Admin",
+          tzMeta: "Asia/Dhaka (UTC+6) · Manual bKash/Nagad verification desk",
+          qaLive: "Live Data",
+          qaLoading: "Loading",
+          qaDenied: "Non-Admin Denied",
+          deniedTitle: "Super Admin access required",
+          deniedBody: "This platform console is restricted to RentFlow Super Administrators (is_admin = true). Your property owner or caretaker account can continue inside the building workspace.",
+          restoreConsole: "Return to Admin Preview",
+          kpiTotalProps: "Total properties",
+          kpiTotalPropsMeta: "Dhaka & Gazipur portfolio",
+          kpiPendingProps: "Pending approvals",
+          kpiPendingMeta: "Awaiting review & room limit",
+          kpiApprovedActive: "Approved active",
+          kpiApprovedMeta: "Operational & collecting rent",
+          kpiTotalUsers: "Total users",
+          kpiUsersMeta: "Owners, managers & caretakers",
+          pendingTitle: "Pending Approval Queue",
+          pendingSub: "Verify building details, assign plan and room limit, or decline with a clear reason.",
+          refresh: "Refresh",
+          pendingEmptyTitle: "No pending properties in queue",
+          pendingEmptyBody: "All submitted buildings have been reviewed. New owner registrations will appear here immediately.",
+          viewAllProps: "View All Properties",
+          filterAll: "All",
+          stPending: "Pending",
+          stApproved: "Approved",
+          stRejected: "Rejected",
+          stSuspended: "Suspended",
+          colProperty: "Property & Address",
+          colOwner: "Owner",
+          colPlanRooms: "Plan & Rooms",
+          colApproval: "Approval",
+          colSubscription: "Subscription",
+          colAction: "Action",
+          propsEmptyTitle: "No matching properties",
+          propsEmptyBody: "Clear the search text or switch the approval filter back to All.",
+          clearFilters: "Clear filters",
+          optAllProps: "All Properties",
+          optUnassigned: "Unassigned",
+          optAllRoles: "All Roles",
+          roleOwner: "Owner",
+          roleManager: "Manager",
+          roleCaretaker: "Caretaker",
+          optAllStatus: "All Statuses",
+          optAdminOnly: "Platform Admin",
+          optActive: "Active",
+          optDisabled: "Disabled",
+          addInviteBtn: "+ Add / Invite User",
+          colUser: "User & Contact",
+          colMemberships: "Linked Properties & Roles",
+          colAccountStatus: "Status",
+          colJoined: "Joined",
+          usersEmptyTitle: "No users match these filters",
+          usersEmptyBody: "Try clearing the property, role, or search filter, or invite a new user directly.",
+          auditProps: "Property Reviews",
+          auditUsers: "Users & Roles",
+          colWhen: "Time (BST)",
+          colActor: "Actor",
+          colEvent: "Action",
+          colTarget: "Target & Summary",
+          approveDrawerTitle: "Approve Property",
+          approveNote: "Setting status to Approved & Active lets the owner add rooms up to the assigned room limit immediately.",
+          lblPlanName: "Plan Name",
+          lblRoomLimit: "Room Limit",
+          lblSubStatus: "Subscription Status",
+          lblSubEnds: "Subscription Ends At",
+          cancel: "Cancel",
+          confirmApprove: "Approve & Activate",
+          rejectDrawerTitle: "Reject Property",
+          lblRejReason: "Rejection Reason (shown to owner)",
+          errRejReason: "Enter a clear reason so the owner knows what to fix.",
+          confirmReject: "Reject Property",
+          govDrawerTitle: "Edit Property Governance",
+          saveChanges: "Save changes",
+          editUserTitle: "Edit User & Memberships",
+          lblFullName: "Full Name",
+          lblPhone: "Phone",
+          lblPrefLang: "Preferred Language",
+          lblPlatformAdmin: "Platform Super Admin (is_admin)",
+          adminSafetyNote: "Grants /admin governance access. At least 1 active Super Admin must remain.",
+          lblLinkedProps: "Linked Properties & Roles",
+          addMembershipTitle: "Assign to another property",
+          addBtn: "+ Assign",
+          addUserTitle: "Add / Invite User & Property",
+          addUserSub: "Onboard a landlord, manager, or caretaker and link or create their building in one pass.",
+          modeInvite: "Invite by Email",
+          modeCreate: "Create User Now",
+          lblEmail: "Email Address",
+          lblRole: "Property Role",
+          lblTempPass: "Temporary Password",
+          tempPassHelp: "User will be prompted to update password on first login.",
+          lblPropAssign: "Property Assignment",
+          assignExisting: "Existing Property",
+          assignNew: "+ Create New Property Inline",
+          lblPropName: "New Property Name",
+          lblPropAddr: "Building Address",
+          submitAddUser: "Send Invite & Link",
+          submitCreateUser: "Create User & Link",
+          searchPropsPh: "Search building, owner, email, or area…",
+          searchUsersPh: "Search user name, email, or phone…",
+          searchAuditPh: "Filter by actor, action, or building…"
+        },
+        bn: {
+          adminSubTitle: "প্ল্যাটফর্ম গভর্ন্যান্স · টুটুল আহমেদ",
+          backToApp: "অ্যাপে ফিরুন",
+          logout: "লগ আউট",
+          tabOverview: "সংক্ষেপ ও অপেক্ষমাণ",
+          tabProperties: "সব প্রপার্টি",
+          tabUsers: "ব্যবহারকারী",
+          tabAudit: "অডিট লগ",
+          dismiss: "বন্ধ করুন",
+          roleAdmin: "প্ল্যাটফর্ম সুপার অ্যাডমিন",
+          tzMeta: "এশিয়া/ঢাকা (UTC+6) · বিকাশ/নগদ ম্যানুয়াল যাচাই ডেস্ক",
+          qaLive: "লাইভ ডেটা",
+          qaLoading: "লোডিং",
+          qaDenied: "অ্যাক্সেস নেই",
+          deniedTitle: "সুপার অ্যাডমিন অ্যাক্সেস প্রয়োজন",
+          deniedBody: "এই প্যানেলটি শুধুমাত্র রেন্টফ্লো সুপার অ্যাডমিনদের (is_admin = true) জন্য। আপনার প্রপার্টি অ্যাকাউন্টে ফিরে যেতে নিচের বাটনে ক্লিক করুন।",
+          restoreConsole: "অ্যাডমিন প্রিভিউতে ফিরুন",
+          kpiTotalProps: "মোট প্রপার্টি",
+          kpiTotalPropsMeta: "ঢাকা ও গাজীপুর পোর্টফোলিও",
+          kpiPendingProps: "অনুমোদনের অপেক্ষায়",
+          kpiPendingMeta: "রিভিউ ও রুম লিমিট বাকি",
+          kpiApprovedActive: "অনুমোদিত সক্রিয়",
+          kpiApprovedMeta: "ভাড়া ও বিল চালু আছে",
+          kpiTotalUsers: "মোট ব্যবহারকারী",
+          kpiUsersMeta: "মালিক, ম্যানেজার ও কেয়ারটেকার",
+          pendingTitle: "অপেক্ষমাণ অনুমোদন তালিকা",
+          pendingSub: "বাড়ির তথ্য যাচাই করে প্ল্যান ও রুম লিমিট দিন অথবা কারণ উল্লেখ করে বাতিল করুন।",
+          refresh: "রিফ্রেশ",
+          pendingEmptyTitle: "অপেক্ষমাণ কোনো প্রপার্টি নেই",
+          pendingEmptyBody: "সব নতুন প্রপার্টির রিভিউ শেষ হয়েছে। নতুন আবেদন এলেই এখানে দেখা যাবে।",
+          viewAllProps: "সব প্রপার্টি দেখুন",
+          filterAll: "সবগুলো",
+          stPending: "অপেক্ষমাণ",
+          stApproved: "অনুমোদিত",
+          stRejected: "বাতিল",
+          stSuspended: "স্থগিত",
+          colProperty: "প্রপার্টি ও ঠিকানা",
+          colOwner: "মালিক",
+          colPlanRooms: "প্ল্যান ও রুম",
+          colApproval: "অনুমোদন",
+          colSubscription: "সাবস্ক্রিপশন",
+          colAction: "অ্যাকশন",
+          propsEmptyTitle: "কোনো প্রপার্টি পাওয়া যায়নি",
+          propsEmptyBody: "সার্চ বা স্ট্যাটাস ফিল্টার পরিষ্কার করে আবার দেখুন।",
+          clearFilters: "ফিল্টার মুছুন",
+          optAllProps: "সব প্রপার্টি",
+          optUnassigned: "অনির্ধারিত",
+          optAllRoles: "সব রোল",
+          roleOwner: "মালিক",
+          roleManager: "ম্যানেজার",
+          roleCaretaker: "কেয়ারটেকার",
+          optAllStatus: "সব স্ট্যাটাস",
+          optAdminOnly: "প্ল্যাটফর্ম অ্যাডমিন",
+          optActive: "সক্রিয়",
+          optDisabled: "নিষ্ক্রিয়",
+          addInviteBtn: "+ ইউজার যোগ / ইনভাইট",
+          colUser: "ব্যবহারকারী ও যোগাযোগ",
+          colMemberships: "যুক্ত প্রপার্টি ও রোল",
+          colAccountStatus: "স্ট্যাটাস",
+          colJoined: "যোগদান",
+          usersEmptyTitle: "এই ফিল্টারে কোনো ইউজার নেই",
+          usersEmptyBody: "সার্চ বা প্রপার্টি/রোল ফিল্টার পরিবর্তন করুন অথবা নতুন ইউজার যোগ করুন।",
+          auditProps: "প্রপার্টি রিভিউ",
+          auditUsers: "ইউজার ও রোল",
+          colWhen: "সময় (BST)",
+          colActor: "সম্পাদনকারী",
+          colEvent: "অ্যাকশন",
+          colTarget: "বিবরণ",
+          approveDrawerTitle: "প্রপার্টি অনুমোদন করুন",
+          approveNote: "অনুমোদিত ও সক্রিয় করলে মালিক নির্ধারিত রুম লিমিট অনুযায়ী রুম যোগ করতে পারবেন।",
+          lblPlanName: "প্ল্যান",
+          lblRoomLimit: "রুম লিমিট",
+          lblSubStatus: "সাবস্ক্রিপশন স্ট্যাটাস",
+          lblSubEnds: "মেয়াদ শেষের তারিখ",
+          cancel: "বাতিল",
+          confirmApprove: "অনুমোদন ও চালু করুন",
+          rejectDrawerTitle: "প্রপার্টি বাতিল করুন",
+          lblRejReason: "বাতিলের কারণ (মালিক দেখতে পাবেন)",
+          errRejReason: "মালিক যেন বুঝতে পারেন সেজন্য পরিষ্কার কারণ লিখুন।",
+          confirmReject: "বাতিল নিশ্চিত করুন",
+          govDrawerTitle: "প্রপার্টি গভর্ন্যান্স সম্পাদনা",
+          saveChanges: "পরিবর্তন সংরক্ষণ",
+          editUserTitle: "ইউজার ও প্রপার্টি রোল সম্পাদনা",
+          lblFullName: "পুরো নাম",
+          lblPhone: "মোবাইল নম্বর",
+          lblPrefLang: "পছন্দের ভাষা",
+          lblPlatformAdmin: "প্ল্যাটফর্ম সুপার অ্যাডমিন (is_admin)",
+          adminSafetyNote: "/admin অ্যাক্সেস দেয়। অন্তত ১ জন সক্রিয় সুপার অ্যাডমিন থাকতে হবে।",
+          lblLinkedProps: "যুক্ত প্রপার্টি ও রোল",
+          addMembershipTitle: "অন্য প্রপার্টিতে যুক্ত করুন",
+          addBtn: "+ যুক্ত করুন",
+          addUserTitle: "ইউজার যোগ / ইনভাইট ও প্রপার্টি",
+          addUserSub: "মালিক, ম্যানেজার বা কেয়ারটেকার যোগ করুন এবং প্রপার্টিতে যুক্ত বা নতুন প্রপার্টি তৈরি করুন।",
+          modeInvite: "ইমেইলে ইনভাইট",
+          modeCreate: "সরাসরি তৈরি করুন",
+          lblEmail: "ইমেইল ঠিকানা",
+          lblRole: "প্রপার্টি রোল",
+          lblTempPass: "অস্থায়ী পাসওয়ার্ড",
+          tempPassHelp: "প্রথম লগ ইনের পর ইউজার পাসওয়ার্ড পরিবর্তন করবেন।",
+          lblPropAssign: "প্রপার্টি নির্ধারণ",
+          assignExisting: "বিদ্যমান প্রপার্টি",
+          assignNew: "+ নতুন প্রপার্টি তৈরি করুন",
+          lblPropName: "নতুন প্রপার্টির নাম",
+          lblPropAddr: "বাড়ির ঠিকানা",
+          submitAddUser: "ইনভাইট পাঠান ও যুক্ত করুন",
+          submitCreateUser: "ইউজার তৈরি ও যুক্ত করুন",
+          searchPropsPh: "বাড়ি, মালিক, ইমেইল বা এলাকা খুঁজুন…",
+          searchUsersPh: "নাম, ইমেইল বা ফোন দিয়ে খুঁজুন…",
+          searchAuditPh: "সম্পাদনকারী, অ্যাকশন বা বাড়ি খুঁজুন…"
+        }
+      };
+
+      function getPropName(propId) {
+        const p = properties.find((item) => item.id === propId);
+        if (!p) return propId;
+        return currentLang === "bn" ? p.nameBn : p.name;
+      }
+
+      function roleLabel(role) {
+        if (role === "owner") return currentLang === "bn" ? "মালিক" : "Owner";
+        if (role === "manager") return currentLang === "bn" ? "ম্যানেজার" : "Manager";
+        return currentLang === "bn" ? "কেয়ারটেকার" : "Caretaker";
+      }
+
+      function approvalChip(status) {
+        const map = {
+          approved: { cls: "rf-chip--paid", en: "Approved", bn: "অনুমোদিত" },
+          pending: { cls: "rf-chip--pending", en: "Pending", bn: "অপেক্ষমাণ" },
+          rejected: { cls: "rf-chip--due", en: "Rejected", bn: "বাতিল" },
+          suspended: { cls: "rf-chip--due", en: "Suspended", bn: "স্থগিত" }
+        };
+        const item = map[status] || map.pending;
+        return `<span class="rf-chip ${item.cls}">${item[currentLang]}</span>`;
+      }
+
+      function subChip(status, ends) {
+        const map = {
+          active: { cls: "rf-chip--paid", en: "Active", bn: "সক্রিয়" },
+          trial: { cls: "rf-chip--citron", en: "Trial", bn: "ট্রায়াল" },
+          expired: { cls: "rf-chip--due", en: "Expired", bn: "মেয়াদ শেষ" },
+          suspended: { cls: "rf-chip--due", en: "Suspended", bn: "স্থগিত" }
+        };
+        const item = map[status] || map.trial;
+        return `<span class="rf-chip ${item.cls}">${item[currentLang]}</span> <span class="rf-help rf-mono">${ends || "—"}</span>`;
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("admin-toast");
+        document.getElementById("admin-toast-text").textContent = msg;
+        toast.hidden = false;
+      }
+
+      function closeAllDrawers() {
+        document.querySelectorAll(".rf-drawer-backdrop--overlay").forEach((el) => {
+          el.hidden = true;
+        });
+      }
+
+      function renderKPIs() {
+        const pendingCount = properties.filter((p) => p.approval === "pending").length;
+        const activeCount = properties.filter((p) => p.approval === "approved" && p.subStatus !== "expired" && p.subStatus !== "suspended").length;
+        document.getElementById("kpi-total-props").textContent = String(properties.length);
+        document.getElementById("kpi-pending-props").textContent = String(pendingCount);
+        document.getElementById("kpi-active-props").textContent = String(activeCount);
+        document.getElementById("kpi-total-users").textContent = String(users.length);
+        document.getElementById("pending-tab-badge").textContent = String(pendingCount);
+        document.getElementById("users-tab-badge").textContent = String(users.length);
+      }
+
+      function renderPendingQueue() {
+        const list = document.getElementById("pending-queue-list");
+        const empty = document.getElementById("pending-empty");
+        const pending = properties.filter((p) => p.approval === "pending");
+        if (pending.length === 0) {
+          list.hidden = true;
+          empty.hidden = false;
+          return;
+        }
+        list.hidden = false;
+        empty.hidden = true;
+        list.innerHTML = pending.map((p) => `
+          <div class="rf-list-row">
+            <div class="rf-list-row__main">
+              <div>
+                <div class="rf-row-wrap">
+                  <strong>${currentLang === "bn" ? p.nameBn : p.name}</strong>
+                  ${approvalChip(p.approval)}
+                  <span class="rf-chip rf-chip--info rf-mono">${p.roomLimit} rooms</span>
+                </div>
+                <div class="rf-help">${p.ownerName} · ${p.ownerEmail} · ${p.address}</div>
+              </div>
+            </div>
+            <div class="rf-row-wrap">
+              <button type="button" class="rf-btn rf-btn--primary rf-btn--sm" data-approve-id="${p.id}">${currentLang === "bn" ? "অনুমোদন" : "Approve"}</button>
+              <button type="button" class="rf-btn rf-btn--danger rf-btn--sm" data-reject-id="${p.id}">${currentLang === "bn" ? "বাতিল" : "Reject"}</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderProperties() {
+        const q = document.getElementById("prop-search").value.trim().toLowerCase();
+        const filtered = properties.filter((p) => {
+          if (propFilter !== "all" && p.approval !== propFilter) return false;
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.ownerName.toLowerCase().includes(q) ||
+            p.ownerEmail.toLowerCase().includes(q) ||
+            p.address.toLowerCase().includes(q)
+          );
+        });
+        const tbody = document.getElementById("properties-tbody");
+        const wrap = document.getElementById("properties-table-wrap");
+        const empty = document.getElementById("properties-empty");
+        if (filtered.length === 0) {
+          wrap.hidden = true;
+          empty.hidden = false;
+          return;
+        }
+        wrap.hidden = false;
+        empty.hidden = true;
+        tbody.innerHTML = filtered.map((p) => `
+          <tr>
+            <td>
+              <strong>${currentLang === "bn" ? p.nameBn : p.name}</strong>
+              <div class="rf-help">${p.address}</div>
+            </td>
+            <td>
+              <div>${p.ownerName}</div>
+              <div class="rf-help">${p.ownerEmail}</div>
+            </td>
+            <td>
+              <span class="rf-chip rf-chip--cobalt">${p.plan === "free" ? "Starter Free" : "Building"}</span>
+              <span class="rf-chip rf-mono">${p.roomsUsed} / ${p.roomLimit}</span>
+            </td>
+            <td>${approvalChip(p.approval)}</td>
+            <td>${subChip(p.subStatus, p.subEnds)}</td>
+            <td class="rf-col-num">
+              <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" data-edit-prop="${p.id}">${currentLang === "bn" ? "সম্পাদনা" : "Edit Governance"}</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      function renderRoleBadges(user) {
+        const badges = user.memberships.map((m) => {
+          const roleCls = m.role === "manager" ? "rf-role-badge--manager" : (m.role === "caretaker" ? "rf-role-badge--caretaker" : "");
+          const inactiveMark = m.active ? "" : ` (${currentLang === "bn" ? "নিষ্ক্রিয়" : "Disabled"})`;
+          return `<span class="rf-role-badge ${roleCls}">${getPropName(m.propId)} · <span class="rf-role-badge__role">${roleLabel(m.role)}</span>${inactiveMark}</span>`;
+        });
+        if (user.isAdmin) {
+          badges.push(`<span class="rf-chip rf-chip--cobalt">${currentLang === "bn" ? "প্ল্যাটফর্ম অ্যাডমিন" : "Platform Admin"}</span>`);
+        }
+        if (badges.length === 0) {
+          badges.push(`<span class="rf-chip">${currentLang === "bn" ? "কোনো প্রপার্টি নেই" : "Unassigned"}</span>`);
+        }
+        return `<div class="rf-role-stack">${badges.join("")}</div>`;
+      }
+
+      function renderUsers() {
+        const q = document.getElementById("user-search").value.trim().toLowerCase();
+        const propVal = document.getElementById("user-prop-filter").value;
+        const roleVal = document.getElementById("user-role-filter").value;
+        const statusVal = document.getElementById("user-status-filter").value;
+
+        const filtered = users.filter((u) => {
+          if (q && !(u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.phone.toLowerCase().includes(q))) {
+            return false;
+          }
+          if (propVal === "unassigned" && u.memberships.length > 0) return false;
+          if (propVal !== "all" && propVal !== "unassigned" && !u.memberships.some((m) => m.propId === propVal)) {
+            return false;
+          }
+          if (roleVal !== "all" && !u.memberships.some((m) => m.role === roleVal)) {
+            return false;
+          }
+          if (statusVal === "admin" && !u.isAdmin) return false;
+          if (statusVal === "active" && u.status !== "active") return false;
+          if (statusVal === "disabled" && u.status !== "disabled") return false;
+          return true;
+        });
+
+        const tbody = document.getElementById("users-tbody");
+        const mobileList = document.getElementById("users-mobile-list");
+        const desktopWrap = document.getElementById("users-desktop-wrap");
+        const mobileWrap = document.getElementById("users-mobile-wrap");
+        const empty = document.getElementById("users-empty");
+
+        if (filtered.length === 0) {
+          desktopWrap.hidden = true;
+          mobileWrap.hidden = true;
+          mobileList.innerHTML = "";
+          empty.hidden = false;
+          return;
+        }
+        desktopWrap.hidden = false;
+        mobileWrap.hidden = false;
+        empty.hidden = true;
+
+        tbody.innerHTML = filtered.map((u) => `
+          <tr>
+            <td>
+              <strong>${u.name}</strong>
+              <div class="rf-help">${u.email} · <span class="rf-mono">${u.phone}</span></div>
+            </td>
+            <td>${renderRoleBadges(u)}</td>
+            <td>
+              <span class="rf-chip ${u.status === "active" ? "rf-chip--paid" : "rf-chip--due"}">${u.status === "active" ? (currentLang === "bn" ? "সক্রিয়" : "Active") : (currentLang === "bn" ? "নিষ্ক্রিয়" : "Disabled")}</span>
+            </td>
+            <td class="rf-mono rf-help">${u.joined}</td>
+            <td class="rf-col-num">
+              <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" data-edit-user="${u.id}">${currentLang === "bn" ? "সম্পাদনা" : "Edit"}</button>
+            </td>
+          </tr>
+        `).join("");
+
+        mobileList.innerHTML = filtered.map((u) => `
+          <article class="rf-card rf-stack-sm">
+            <div class="rf-row-between">
+              <div>
+                <strong>${u.name}</strong>
+                <div class="rf-help">${u.email} · <span class="rf-mono">${u.phone}</span></div>
+              </div>
+              <span class="rf-chip ${u.status === "active" ? "rf-chip--paid" : "rf-chip--due"}">${u.status === "active" ? (currentLang === "bn" ? "সক্রিয়" : "Active") : (currentLang === "bn" ? "নিষ্ক্রিয়" : "Disabled")}</span>
+            </div>
+            ${renderRoleBadges(u)}
+            <div class="rf-row-between rf-divider-top">
+              <span class="rf-help rf-mono">${u.joined}</span>
+              <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" data-edit-user="${u.id}">${currentLang === "bn" ? "সম্পাদনা" : "Edit User"}</button>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function renderAuditLogs() {
+        const q = document.getElementById("audit-search").value.trim().toLowerCase();
+        const filtered = auditLogs.filter((l) => {
+          if (auditFilter !== "all" && l.category !== auditFilter) return false;
+          if (!q) return true;
+          return l.actor.toLowerCase().includes(q) || l.action.toLowerCase().includes(q) || l.target.toLowerCase().includes(q);
+        });
+        document.getElementById("audit-tbody").innerHTML = filtered.map((l) => `
+          <tr>
+            <td class="rf-mono rf-help">${l.time}</td>
+            <td><strong>${l.actor}</strong></td>
+            <td><span class="rf-chip rf-chip--info rf-mono">${l.action}</span></td>
+            <td>${l.target}</td>
+          </tr>
+        `).join("");
+      }
+
+      function renderPropertySelectOptions() {
+        const opts = properties.map((p) => `<option value="${p.id}">${getPropName(p.id)}</option>`).join("");
+        document.getElementById("eu-add-prop").innerHTML = opts;
+        document.getElementById("au-existing-prop").innerHTML = properties.map((p) => `<option value="${p.id}">${getPropName(p.id)} (${p.roomsUsed}/${p.roomLimit})</option>`).join("");
+        const filterSelect = document.getElementById("user-prop-filter");
+        const prevVal = filterSelect.value || "all";
+        filterSelect.innerHTML = `<option value="all">${i18n[currentLang].optAllProps}</option>${opts}<option value="unassigned">${i18n[currentLang].optUnassigned}</option>`;
+        filterSelect.value = prevVal;
+      }
+
+      function renderEditUserMemberships(user) {
+        const list = document.getElementById("eu-memberships-list");
+        document.getElementById("eu-membership-count").textContent = `${user.memberships.length} ${currentLang === "bn" ? "টি প্রপার্টি" : "properties"}`;
+        if (user.memberships.length === 0) {
+          list.innerHTML = `<div class="rf-help">${currentLang === "bn" ? "কোনো প্রপার্টিতে যুক্ত নেই।" : "No linked property memberships yet."}</div>`;
+          return;
+        }
+        list.innerHTML = user.memberships.map((m, idx) => `
+          <div class="rf-card rf-row-between gap-2" data-mem-idx="${idx}">
+            <div>
+              <strong class="text-sm">${getPropName(m.propId)}</strong>
+              <div class="rf-help">${m.active ? (currentLang === "bn" ? "অ্যাক্সেস সক্রিয়" : "Access Active") : (currentLang === "bn" ? "অ্যাক্সেস বন্ধ" : "Access Disabled")}</div>
+            </div>
+            <div class="rf-row-wrap">
+              <div class="rf-select-wrap">
+                <select class="rf-select" data-mem-role="${idx}" aria-label="Membership role">
+                  <option value="owner" ${m.role === "owner" ? "selected" : ""}>Owner</option>
+                  <option value="manager" ${m.role === "manager" ? "selected" : ""}>Manager</option>
+                  <option value="caretaker" ${m.role === "caretaker" ? "selected" : ""}>Caretaker</option>
+                </select>
+              </div>
+              <button type="button" class="rf-btn rf-btn--secondary rf-btn--sm" data-mem-toggle="${idx}">${m.active ? "Disable" : "Enable"}</button>
+              <button type="button" class="rf-btn rf-btn--danger rf-btn--sm" data-mem-remove="${idx}">Remove</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        document.documentElement.dataset.lang = lang;
+        document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
+          const active = btn.dataset.langSwitch === lang;
+          btn.classList.toggle("rf-lang-btn--active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.dataset.i18n;
+          if (i18n[lang][key]) el.textContent = i18n[lang][key];
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+          const key = el.dataset.i18nPlaceholder;
+          if (i18n[lang][key]) el.placeholder = i18n[lang][key];
+        });
+        renderAll();
+      }
+
+      function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+          const active = btn.dataset.adminTab === tabName;
+          btn.classList.toggle("rf-subnav__tab--active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+        ["overview", "properties", "users", "audit"].forEach((t) => {
+          document.getElementById(`tab-${t}`).hidden = t !== tabName;
+        });
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderPendingQueue();
+        renderProperties();
+        renderUsers();
+        renderAuditLogs();
+        renderPropertySelectOptions();
+      }
+
+      document.addEventListener("click", (e) => {
+        const langBtn = e.target.closest("[data-lang-switch]");
+        if (langBtn) {
+          applyLanguage(langBtn.dataset.langSwitch);
+          return;
+        }
+        const tabBtn = e.target.closest("[data-admin-tab]");
+        if (tabBtn) {
+          switchTab(tabBtn.dataset.adminTab);
+          return;
+        }
+        const qaBtn = e.target.closest("[data-qa-state]");
+        if (qaBtn) {
+          const state = qaBtn.dataset.qaState;
+          document.querySelectorAll("[data-qa-state]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b === qaBtn));
+          document.getElementById("qa-loading-view").hidden = state !== "loading";
+          document.getElementById("qa-denied-view").hidden = state !== "denied";
+          ["overview", "properties", "users", "audit"].forEach((t) => {
+            document.getElementById(`tab-${t}`).hidden = state !== "live" || t !== currentTab;
+          });
+          return;
+        }
+        if (e.target.id === "qa-restore-live") {
+          document.querySelector('[data-qa-state="live"]').click();
+          return;
+        }
+        if (e.target.id === "admin-toast-close") {
+          document.getElementById("admin-toast").hidden = true;
+          return;
+        }
+        if (e.target.closest("[data-close-drawer]")) {
+          closeAllDrawers();
+          return;
+        }
+        const approveBtn = e.target.closest("[data-approve-id]");
+        if (approveBtn) {
+          activePropertyId = approveBtn.dataset.approveId;
+          const p = properties.find((x) => x.id === activePropertyId);
+          document.getElementById("approve-prop-subtitle").textContent = `${p.name} · ${p.ownerName}`;
+          document.getElementById("appr-limit").value = String(p.roomLimit);
+          document.getElementById("drawer-approve").hidden = false;
+          return;
+        }
+        const rejectBtn = e.target.closest("[data-reject-id]");
+        if (rejectBtn) {
+          activePropertyId = rejectBtn.dataset.rejectId;
+          const p = properties.find((x) => x.id === activePropertyId);
+          document.getElementById("reject-prop-subtitle").textContent = `${p.name} · ${p.ownerName}`;
+          document.getElementById("rej-reason").value = "";
+          document.getElementById("rej-error").hidden = true;
+          document.getElementById("drawer-reject").hidden = false;
+          return;
+        }
+        const govBtn = e.target.closest("[data-edit-prop]");
+        if (govBtn) {
+          activePropertyId = govBtn.dataset.editProp;
+          const p = properties.find((x) => x.id === activePropertyId);
+          document.getElementById("gov-prop-subtitle").textContent = `${p.name} · ${p.ownerName}`;
+          document.getElementById("gov-approval").value = p.approval;
+          document.getElementById("gov-plan").value = p.plan;
+          document.getElementById("gov-limit").value = String(p.roomLimit);
+          document.getElementById("gov-sub-status").value = p.subStatus;
+          document.getElementById("gov-ends").value = p.subEnds;
+          document.getElementById("drawer-gov").hidden = false;
+          return;
+        }
+        const editUserBtn = e.target.closest("[data-edit-user]");
+        if (editUserBtn) {
+          activeUserId = editUserBtn.dataset.editUser;
+          const u = users.find((x) => x.id === activeUserId);
+          document.getElementById("edit-user-email").textContent = u.email;
+          document.getElementById("eu-name").value = u.name;
+          document.getElementById("eu-phone").value = u.phone;
+          document.getElementById("eu-lang").value = u.lang;
+          document.getElementById("eu-status").value = u.status;
+          document.getElementById("eu-is-admin").checked = u.isAdmin;
+          renderEditUserMemberships(u);
+          document.getElementById("drawer-edit-user").hidden = false;
+          return;
+        }
+        const memToggle = e.target.closest("[data-mem-toggle]");
+        if (memToggle && activeUserId) {
+          const u = users.find((x) => x.id === activeUserId);
+          const idx = Number(memToggle.dataset.memToggle);
+          u.memberships[idx].active = !u.memberships[idx].active;
+          renderEditUserMemberships(u);
+          return;
+        }
+        const memRemove = e.target.closest("[data-mem-remove]");
+        if (memRemove && activeUserId) {
+          const u = users.find((x) => x.id === activeUserId);
+          u.memberships.splice(Number(memRemove.dataset.memRemove), 1);
+          renderEditUserMemberships(u);
+          return;
+        }
+        const propFilterBtn = e.target.closest("[data-prop-filter]");
+        if (propFilterBtn) {
+          propFilter = propFilterBtn.dataset.propFilter;
+          document.querySelectorAll("[data-prop-filter]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b === propFilterBtn));
+          renderProperties();
+          return;
+        }
+        const auditFilterBtn = e.target.closest("[data-audit-filter]");
+        if (auditFilterBtn) {
+          auditFilter = auditFilterBtn.dataset.auditFilter;
+          document.querySelectorAll("[data-audit-filter]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b === auditFilterBtn));
+          renderAuditLogs();
+          return;
+        }
+        const modeBtn = e.target.closest("[data-user-mode]");
+        if (modeBtn) {
+          addUserMode = modeBtn.dataset.userMode;
+          document.querySelectorAll("[data-user-mode]").forEach((b) => {
+            const active = b === modeBtn;
+            b.classList.toggle("rf-billing-switch__btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.getElementById("au-password-wrap").hidden = addUserMode !== "create";
+          document.getElementById("btn-submit-add-user").textContent = addUserMode === "create"
+            ? i18n[currentLang].submitCreateUser
+            : i18n[currentLang].submitAddUser;
+          return;
+        }
+        const assignBtn = e.target.closest("[data-prop-assign]");
+        if (assignBtn) {
+          propAssignMode = assignBtn.dataset.propAssign;
+          document.querySelectorAll("[data-prop-assign]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b === assignBtn));
+          document.getElementById("au-existing-prop-wrap").hidden = propAssignMode !== "existing";
+          document.getElementById("au-new-prop-wrap").hidden = propAssignMode !== "new";
+        }
+      });
+
+      document.getElementById("btn-confirm-approve").addEventListener("click", () => {
+        const p = properties.find((x) => x.id === activePropertyId);
+        if (!p) return;
+        p.approval = "approved";
+        p.plan = document.getElementById("appr-plan").value;
+        p.roomLimit = Number(document.getElementById("appr-limit").value) || p.roomLimit;
+        p.subStatus = document.getElementById("appr-sub-status").value;
+        p.subEnds = document.getElementById("appr-ends").value;
+        auditLogs.unshift({
+          time: "Just now",
+          actor: "Tutul Ahmed",
+          category: "property",
+          action: "admin.review_property",
+          target: `${p.name} · Approved (${p.roomLimit} rooms)`
+        });
+        closeAllDrawers();
+        renderAll();
+        showToast(`${p.name} approved and activated.`);
+      });
+
+      document.getElementById("btn-confirm-reject").addEventListener("click", () => {
+        const reason = document.getElementById("rej-reason").value.trim();
+        if (!reason) {
+          document.getElementById("rej-error").hidden = false;
+          return;
+        }
+        const p = properties.find((x) => x.id === activePropertyId);
+        p.approval = "rejected";
+        auditLogs.unshift({
+          time: "Just now",
+          actor: "Tutul Ahmed",
+          category: "property",
+          action: "admin.reject_property",
+          target: `${p.name} · Rejected (${reason})`
+        });
+        closeAllDrawers();
+        renderAll();
+        showToast(`${p.name} marked rejected.`);
+      });
+
+      document.getElementById("btn-save-gov").addEventListener("click", () => {
+        const p = properties.find((x) => x.id === activePropertyId);
+        p.approval = document.getElementById("gov-approval").value;
+        p.plan = document.getElementById("gov-plan").value;
+        p.roomLimit = Number(document.getElementById("gov-limit").value) || p.roomLimit;
+        p.subStatus = document.getElementById("gov-sub-status").value;
+        p.subEnds = document.getElementById("gov-ends").value;
+        auditLogs.unshift({
+          time: "Just now",
+          actor: "Tutul Ahmed",
+          category: "property",
+          action: "admin.update_governance",
+          target: `${p.name} · ${p.approval} / ${p.roomLimit} rooms`
+        });
+        closeAllDrawers();
+        renderAll();
+        showToast(`Governance updated for ${p.name}.`);
+      });
+
+      document.getElementById("btn-eu-add-membership").addEventListener("click", () => {
+        const u = users.find((x) => x.id === activeUserId);
+        const propId = document.getElementById("eu-add-prop").value;
+        const role = document.getElementById("eu-add-role").value;
+        const existing = u.memberships.find((m) => m.propId === propId);
+        if (existing) {
+          existing.role = role;
+          existing.active = true;
+        } else {
+          u.memberships.push({ propId, role, active: true });
+        }
+        renderEditUserMemberships(u);
+      });
+
+      document.getElementById("eu-memberships-list").addEventListener("change", (e) => {
+        if (e.target.matches("[data-mem-role]") && activeUserId) {
+          const u = users.find((x) => x.id === activeUserId);
+          u.memberships[Number(e.target.dataset.memRole)].role = e.target.value;
+        }
+      });
+
+      document.getElementById("btn-save-user").addEventListener("click", () => {
+        const u = users.find((x) => x.id === activeUserId);
+        u.name = document.getElementById("eu-name").value.trim() || u.name;
+        u.phone = document.getElementById("eu-phone").value.trim() || u.phone;
+        u.lang = document.getElementById("eu-lang").value;
+        u.status = document.getElementById("eu-status").value;
+        u.isAdmin = document.getElementById("eu-is-admin").checked;
+        auditLogs.unshift({
+          time: "Just now",
+          actor: "Tutul Ahmed",
+          category: "user",
+          action: "admin.update_user",
+          target: `${u.name} · ${u.memberships.length} linked properties`
+        });
+        closeAllDrawers();
+        renderAll();
+        showToast(`Saved profile and roles for ${u.name}.`);
+      });
+
+      function openAddUserDrawer() {
+        document.getElementById("au-name").value = "";
+        document.getElementById("au-phone").value = "";
+        document.getElementById("au-email").value = "";
+        document.getElementById("au-new-prop-name").value = "";
+        document.getElementById("au-new-prop-addr").value = "";
+        document.getElementById("au-error").hidden = true;
+        document.getElementById("drawer-add-user").hidden = false;
+      }
+
+      document.getElementById("btn-open-add-user").addEventListener("click", openAddUserDrawer);
+      document.getElementById("btn-empty-add-user").addEventListener("click", openAddUserDrawer);
+
+      document.getElementById("btn-submit-add-user").addEventListener("click", () => {
+        const name = document.getElementById("au-name").value.trim();
+        const email = document.getElementById("au-email").value.trim();
+        const phone = document.getElementById("au-phone").value.trim() || "01700-000000";
+        const role = document.getElementById("au-role").value;
+        const errEl = document.getElementById("au-error");
+        if (!name || !email) {
+          errEl.textContent = currentLang === "bn" ? "নাম ও ইমেইল দিন।" : "Enter both full name and email address.";
+          errEl.hidden = false;
+          return;
+        }
+        let targetPropId = document.getElementById("au-existing-prop").value;
+        if (propAssignMode === "new") {
+          const pName = document.getElementById("au-new-prop-name").value.trim();
+          const pAddr = document.getElementById("au-new-prop-addr").value.trim() || "Dhaka";
+          if (!pName) {
+            errEl.textContent = currentLang === "bn" ? "নতুন প্রপার্টির নাম দিন।" : "Enter the new property name.";
+            errEl.hidden = false;
+            return;
+          }
+          targetPropId = "prop-" + Date.now();
+          properties.unshift({
+            id: targetPropId,
+            name: pName,
+            nameBn: pName,
+            address: pAddr,
+            ownerName: name,
+            ownerEmail: email,
+            roomsUsed: 0,
+            roomLimit: Number(document.getElementById("au-new-prop-limit").value) || 20,
+            plan: document.getElementById("au-new-prop-plan").value,
+            approval: document.getElementById("au-new-prop-status").value,
+            subStatus: "active",
+            subEnds: "2026-09-30"
+          });
+        }
+        users.unshift({
+          id: "usr-" + Date.now(),
+          name,
+          email,
+          phone,
+          lang: "en",
+          isAdmin: false,
+          status: "active",
+          joined: "18 Aug 2026",
+          memberships: [{ propId: targetPropId, role, active: true }]
+        });
+        auditLogs.unshift({
+          time: "Just now",
+          actor: "Tutul Ahmed",
+          category: "user",
+          action: addUserMode === "create" ? "admin.create_user" : "admin.invite_user",
+          target: `${name} (${email}) → ${getPropName(targetPropId)} · ${role}`
+        });
+        closeAllDrawers();
+        renderAll();
+        showToast(`${name} added and linked to ${getPropName(targetPropId)}.`);
+      });
+
+      document.getElementById("btn-goto-properties").addEventListener("click", () => switchTab("properties"));
+      document.getElementById("btn-refresh-pending").addEventListener("click", () => showToast("Pending queue synced with Asia/Dhaka ledger."));
+      document.getElementById("btn-reset-prop-filters").addEventListener("click", () => {
+        document.getElementById("prop-search").value = "";
+        propFilter = "all";
+        document.querySelectorAll("[data-prop-filter]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b.dataset.propFilter === "all"));
+        renderProperties();
+      });
+      document.getElementById("btn-reset-user-filters").addEventListener("click", () => {
+        document.getElementById("user-search").value = "";
+        document.getElementById("user-prop-filter").value = "all";
+        document.getElementById("user-role-filter").value = "all";
+        document.getElementById("user-status-filter").value = "all";
+        renderUsers();
+      });
+
+      ["prop-search"].forEach((id) => document.getElementById(id).addEventListener("input", renderProperties));
+      ["user-search", "user-prop-filter", "user-role-filter", "user-status-filter"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderUsers);
+        document.getElementById(id).addEventListener("change", renderUsers);
+      });
+      document.getElementById("audit-search").addEventListener("input", renderAuditLogs);
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

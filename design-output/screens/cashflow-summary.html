@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentFlow — Multi-Month Cashflow Summary (Jannat Villa)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <div class="rf-app-shell">
+    <aside class="rf-rail" aria-label="Primary application navigation">
+      <div>
+        <a href="dashboard.html" class="rf-brand rf-footer__brand-text">
+          <span class="rf-brand__mark rf-brand__mark--dark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+
+        <button type="button" class="rf-rail__switcher rf-gallery-full-btn" data-open-switcher aria-haspopup="dialog" aria-controls="property-switcher-drawer">
+          <span>
+            <strong class="rf-gallery-block-title" data-i18n="propName">Jannat Villa</strong>
+            <span class="rf-help rf-rail__meta" data-i18n="propPlanMeta">Building · 15/100 rooms</span>
+          </span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <nav class="rf-rail__nav" aria-label="Building modules">
+          <a href="dashboard.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+            <span data-i18n="navHome">Home</span>
+          </a>
+          <a href="bill-preview.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
+            <span data-i18n="navBills">Bills &amp; Meters</span>
+          </a>
+          <a href="tenant-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            <span data-i18n="navTenants">Tenants</span>
+          </a>
+          <a href="collection-due-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /><path d="M7 15h4" /></svg>
+            <span data-i18n="navLedger">Collection &amp; Ledger</span>
+          </a>
+          <a href="income-expense-list.html" class="rf-rail__item rf-rail__item--active" aria-current="page">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+            <span data-i18n="navFinance">Finance</span>
+          </a>
+          <a href="settings-hub.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+            <span data-i18n="navSettings">Settings</span>
+          </a>
+        </nav>
+
+        <div class="rf-divider-top rf-stack-sm" style="margin-top: var(--space-md);">
+          <a href="admin-dashboard.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+            <span data-i18n="navAdmin">Super Admin</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="rf-rail__footer">
+        <div class="rf-row-between">
+          <div>
+            <strong class="rf-footer__brand-text" data-i18n="ownerName">Rokeya Begum</strong>
+            <div class="rf-rail__meta" data-i18n="ownerMeta">Owner · 01711-234567</div>
+          </div>
+        </div>
+        <div class="rf-row-between" style="margin-top: 6px;">
+          <span class="rf-rail__meta" data-i18n="langLabel">Language</span>
+          <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Language switch">
+            <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+            <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="rf-stack-md" style="flex: 1; min-width: 0; gap: 0;">
+      <header class="rf-mobile-bar">
+        <button type="button" class="rf-btn rf-btn--on-dark rf-btn--sm" data-open-switcher aria-haspopup="dialog" aria-controls="property-switcher-drawer">
+          <span data-i18n="propName">Jannat Villa</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <div class="rf-row-wrap">
+          <a href="admin-dashboard.html" class="rf-chip rf-chip--citron-solid" data-i18n="adminShort">Admin</a>
+          <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Language switch">
+            <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+            <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="rf-app-main rf-stack-lg">
+        <!-- Page Header -->
+        <div class="rf-page-head">
+          <div class="rf-page-head__left">
+            <a href="income-expense-list.html" class="rf-back-btn" aria-label="Back to Income &amp; Expenses">
+              <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+            </a>
+            <div>
+              <h1 class="rf-h2" data-i18n="pageTitle">Cashflow Summary</h1>
+              <p class="rf-page-sub" data-i18n="pageSub">4-month rolling comparison · May 2026 – August 2026</p>
+            </div>
+          </div>
+
+          <div class="rf-row-wrap">
+            <button type="button" class="rf-btn rf-btn--secondary" id="export-csv-btn" data-i18n="btnCsv">Export CSV</button>
+            <a href="add-income-expense.html" class="rf-btn rf-btn--primary" data-i18n="btnAddEntry">+ Add Entry</a>
+          </div>
+        </div>
+
+        <!-- 3-KPI Summary Strip -->
+        <section class="rf-kpi-strip rf-kpi-strip--3" aria-label="4-month totals">
+          <div class="rf-kpi rf-kpi--paid">
+            <span class="rf-kpi__label" data-i18n="kpiTotalIn">4-Month Collected + Misc</span>
+            <span class="rf-kpi__value rf-num" id="sum-in">৳6,28,320</span>
+            <span class="rf-kpi__meta" data-i18n="kpiTotalInMeta">96.8% collection efficiency across 4 months</span>
+          </div>
+
+          <div class="rf-kpi rf-kpi--due">
+            <span class="rf-kpi__label" data-i18n="kpiTotalExp">4-Month Building Expenses</span>
+            <span class="rf-kpi__value rf-num" id="sum-exp">৳52,350</span>
+            <span class="rf-kpi__meta" data-i18n="kpiTotalExpMeta">Includes caretaker salary, pump &amp; gate work</span>
+          </div>
+
+          <div class="rf-kpi">
+            <span class="rf-kpi__label" data-i18n="kpiNet">4-Month Net Cashflow</span>
+            <span class="rf-kpi__value rf-num" id="sum-net">৳5,75,970</span>
+            <span class="rf-kpi__meta" data-i18n="kpiNetMeta">Average ৳1,43,993 net per month</span>
+          </div>
+        </section>
+
+        <!-- Multi-Month Cashflow Ledger Table -->
+        <section class="rf-stack-md" aria-label="Monthly cashflow breakdown">
+          <div class="rf-row-between">
+            <h2 class="rf-h3" data-i18n="tblTitle">Monthly Cashflow Ledger (Jannat Villa)</h2>
+            <span class="rf-chip rf-chip--info" data-i18n="tzChip">Asia/Dhaka (UTC+6)</span>
+          </div>
+
+          <div class="rf-table-wrap">
+            <table class="rf-table rf-table--sticky-first">
+              <thead>
+                <tr>
+                  <th data-i18n="colMonth">Month</th>
+                  <th class="rf-col-num" data-i18n="colBilled">Rent Billed</th>
+                  <th class="rf-col-num" data-i18n="colCollected">Collected</th>
+                  <th class="rf-col-num" data-i18n="colNonRent">Non-Rent Income</th>
+                  <th class="rf-col-num" data-i18n="colExpenses">Expenses</th>
+                  <th class="rf-col-num" data-i18n="colNet">Net Cashflow</th>
+                </tr>
+              </thead>
+              <tbody id="cashflow-tbody"></tbody>
+              <tfoot id="cashflow-tfoot"></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <!-- Toast feedback -->
+        <div id="csv-toast" class="rf-toast" role="status" hidden style="display: none;">
+          <span id="csv-toast-msg"></span>
+          <button type="button" class="rf-btn rf-btn--on-dark rf-btn--sm" id="dismiss-toast-btn" data-i18n="btnDismiss">Dismiss</button>
+        </div>
+      </main>
+    </div>
+
+    <nav class="rf-bottom-nav" aria-label="Mobile navigation">
+      <a href="dashboard.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+        <span data-i18n="bnavHome">Home</span>
+      </a>
+      <a href="bill-preview.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /></svg>
+        <span data-i18n="bnavBills">Bills</span>
+      </a>
+      <a href="tenant-list.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" /></svg>
+        <span data-i18n="bnavTenants">Tenants</span>
+      </a>
+      <a href="collection-due-list.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg>
+        <span data-i18n="bnavLedger">Ledger</span>
+      </a>
+      <a href="settings-hub.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+        <span data-i18n="bnavSettings">Settings</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Property Switcher Drawer -->
+  <div id="property-switcher-drawer" class="rf-drawer-backdrop rf-drawer-backdrop--overlay" role="dialog" aria-modal="true" aria-labelledby="switcher-title" hidden style="display: none;">
+    <aside class="rf-drawer">
+      <div class="rf-drawer__header">
+        <div>
+          <h2 id="switcher-title" class="rf-h3" data-i18n="switcherTitle">Switch Building</h2>
+          <p class="rf-help" data-i18n="switcherSub">Rokeya Begum · 2 active properties</p>
+        </div>
+        <button type="button" class="rf-btn rf-btn--ghost rf-btn--sm" data-close-switcher aria-label="Close">✕</button>
+      </div>
+      <div class="rf-drawer__body">
+        <div class="rf-list">
+          <a href="dashboard.html" class="rf-list-row">
+            <div class="rf-stack-sm">
+              <strong data-i18n="propName">Jannat Villa</strong>
+              <span class="rf-help" data-i18n="propAddr1">44/2 Shah Ali Bag, Mirpur-10 · 15/100 rooms</span>
+            </div>
+            <span class="rf-chip rf-chip--paid" data-i18n="chipActive">Active</span>
+          </a>
+          <a href="dashboard.html" class="rf-list-row">
+            <div class="rf-stack-sm">
+              <strong data-i18n="prop2Name">Shanti Nibash</strong>
+              <span class="rf-help" data-i18n="propAddr2">House 18, Joydebpur, Gazipur · 6 rooms</span>
+            </div>
+            <span class="rf-chip rf-chip--info" data-i18n="chipSwitch">Switch</span>
+          </a>
+        </div>
+        <a href="add-property.html" class="rf-btn rf-btn--secondary" data-i18n="btnAddProp">+ Add another property</a>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const bnDigits = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+      let lang = "en";
+
+      function toBn(str) {
+        return lang === "bn" ? String(str).replace(/\d/g, (d) => bnDigits[Number(d)]) : String(str);
+      }
+
+      function formatBdt(n) {
+        return "৳" + toBn(Number(n).toLocaleString("en-IN"));
+      }
+
+      const rows = [
+        { monthEn: "Aug 2026", monthBn: "আগস্ট ২০২৬", tagEn: "Current", tagBn: "চলতি", billed: 164280, collected: 138420, nonRent: 4500, expenses: 14800 },
+        { monthEn: "Jul 2026", monthBn: "জুলাই ২০২৬", tagEn: "", tagBn: "", billed: 162400, collected: 159900, nonRent: 4500, expenses: 11200 },
+        { monthEn: "Jun 2026", monthBn: "জুন ২০২৬", tagEn: "", tagBn: "", billed: 158600, collected: 158600, nonRent: 4500, expenses: 16400 },
+        { monthEn: "May 2026", monthBn: "মে ২০২৬", tagEn: "", tagBn: "", billed: 153400, collected: 153400, nonRent: 4500, expenses: 9950 }
+      ];
+
+      const i18n = {
+        en: {
+          propName: "Jannat Villa",
+          propPlanMeta: "Building · 15/100 rooms",
+          prop2Name: "Shanti Nibash",
+          propAddr1: "44/2 Shah Ali Bag, Mirpur-10 · 15/100 rooms",
+          propAddr2: "House 18, Joydebpur, Gazipur · 6 rooms",
+          navHome: "Home",
+          navBills: "Bills & Meters",
+          navTenants: "Tenants",
+          navLedger: "Collection & Ledger",
+          navFinance: "Finance",
+          navSettings: "Settings",
+          navAdmin: "Super Admin",
+          bnavHome: "Home",
+          bnavBills: "Bills",
+          bnavTenants: "Tenants",
+          bnavLedger: "Ledger",
+          bnavSettings: "Settings",
+          ownerName: "Rokeya Begum",
+          ownerMeta: "Owner · 01711-234567",
+          langLabel: "Language",
+          adminShort: "Admin",
+          pageTitle: "Cashflow Summary",
+          pageSub: "4-month rolling comparison · May 2026 – August 2026",
+          btnCsv: "Export CSV",
+          btnAddEntry: "+ Add Entry",
+          kpiTotalIn: "4-Month Collected + Misc",
+          kpiTotalInMeta: "96.8% collection efficiency across 4 months",
+          kpiTotalExp: "4-Month Building Expenses",
+          kpiTotalExpMeta: "Includes caretaker salary, pump & gate work",
+          kpiNet: "4-Month Net Cashflow",
+          kpiNetMeta: "Average ৳1,43,993 net per month",
+          tblTitle: "Monthly Cashflow Ledger (Jannat Villa)",
+          tzChip: "Asia/Dhaka (UTC+6)",
+          colMonth: "Month",
+          colBilled: "Rent Billed",
+          colCollected: "Collected",
+          colNonRent: "Non-Rent Income",
+          colExpenses: "Expenses",
+          colNet: "Net Cashflow",
+          totalLabel: "4-Month Total",
+          btnDismiss: "Dismiss",
+          switcherTitle: "Switch Building",
+          switcherSub: "Rokeya Begum · 2 active properties",
+          chipActive: "Active",
+          chipSwitch: "Switch",
+          btnAddProp: "+ Add another property"
+        },
+        bn: {
+          propName: "জান্নাত ভিলা",
+          propPlanMeta: "বিল্ডিং · ১৫/১০০ রুম",
+          prop2Name: "শান্তি নিবাস",
+          propAddr1: "৪৪/২ শাহ আলী বাগ, মিরপুর-১০ · ১৫/১০০ রুম",
+          propAddr2: "বাড়ি ১৮, জয়দেবপুর, গাজীপুর · ৬ রুম",
+          navHome: "হোম",
+          navBills: "বিল ও মিটার",
+          navTenants: "ভাড়াটে",
+          navLedger: "আদায় ও খাতা",
+          navFinance: "আয়-ব্যয়",
+          navSettings: "সেটিংস",
+          navAdmin: "সুপার অ্যাডমিন",
+          bnavHome: "হোম",
+          bnavBills: "বিল",
+          bnavTenants: "ভাড়াটে",
+          bnavLedger: "খাতা",
+          bnavSettings: "সেটিংস",
+          ownerName: "রোকেয়া বেগম",
+          ownerMeta: "মালিক · ০১৭১১-২৩৪৫৬৭",
+          langLabel: "ভাষা",
+          adminShort: "অ্যাডমিন",
+          pageTitle: "ক্যাশফ্লো সারসংক্ষেপ",
+          pageSub: "৪ মাসের তুলনামূলক হিসাব · মে ২০২৬ – আগস্ট ২০২৬",
+          btnCsv: "CSV এক্সপোর্ট",
+          btnAddEntry: "+ নতুন এন্ট্রি",
+          kpiTotalIn: "৪ মাসে আদায় + অন্যান্য আয়",
+          kpiTotalInMeta: "৪ মাসে ৯৬.৮% আদায় সফলতা",
+          kpiTotalExp: "৪ মাসের ভবন ব্যয়",
+          kpiTotalExpMeta: "বেতন, পানির পাম্প ও গেট মেরামতসহ",
+          kpiNet: "৪ মাসের নিট ক্যাশফ্লো",
+          kpiNetMeta: "মাসে গড় নিট ৳১,৪৩,৯৯৩",
+          tblTitle: "মাসিক ক্যাশফ্লো লেজার (জান্নাত ভিলা)",
+          tzChip: "Asia/Dhaka (UTC+6)",
+          colMonth: "মাস",
+          colBilled: "মোট বিল",
+          colCollected: "আদায়কৃত",
+          colNonRent: "অন্যান্য আয়",
+          colExpenses: "ব্যয়",
+          colNet: "নিট ক্যাশফ্লো",
+          totalLabel: "৪ মাসের সর্বমোট",
+          btnDismiss: "বন্ধ করুন",
+          switcherTitle: "ভবন পরিবর্তন করুন",
+          switcherSub: "রোকেয়া বেগম · ২টি সক্রিয় ভবন",
+          chipActive: "সক্রিয়",
+          chipSwitch: "পরিবর্তন",
+          btnAddProp: "+ নতুন ভবন যোগ করুন"
+        }
+      };
+
+      function renderTable() {
+        let totBilled = 0, totCol = 0, totNon = 0, totExp = 0, totNet = 0;
+        const tbody = document.getElementById("cashflow-tbody");
+        tbody.innerHTML = rows.map((r) => {
+          const net = r.collected + r.nonRent - r.expenses;
+          totBilled += r.billed;
+          totCol += r.collected;
+          totNon += r.nonRent;
+          totExp += r.expenses;
+          totNet += net;
+          const mLabel = lang === "bn" ? r.monthBn : r.monthEn;
+          const tag = lang === "bn" ? r.tagBn : r.tagEn;
+          return `
+            <tr>
+              <td>
+                <div class="rf-row-wrap">
+                  <strong>${mLabel}</strong>
+                  ${tag ? `<span class="rf-chip rf-chip--citron">${tag}</span>` : ""}
+                </div>
+              </td>
+              <td class="rf-col-num">${formatBdt(r.billed)}</td>
+              <td class="rf-col-num rf-money-in">${formatBdt(r.collected)}</td>
+              <td class="rf-col-num rf-money-in">+${formatBdt(r.nonRent)}</td>
+              <td class="rf-col-num rf-money-out">-${formatBdt(r.expenses)}</td>
+              <td class="rf-col-num"><strong>${formatBdt(net)}</strong></td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("cashflow-tfoot").innerHTML = `
+          <tr>
+            <td><strong>${i18n[lang].totalLabel}</strong></td>
+            <td class="rf-col-num"><strong>${formatBdt(totBilled)}</strong></td>
+            <td class="rf-col-num rf-money-in"><strong>${formatBdt(totCol)}</strong></td>
+            <td class="rf-col-num rf-money-in"><strong>+${formatBdt(totNon)}</strong></td>
+            <td class="rf-col-num rf-money-out"><strong>-${formatBdt(totExp)}</strong></td>
+            <td class="rf-col-num"><strong>${formatBdt(totNet)}</strong></td>
+          </tr>
+        `;
+
+        document.getElementById("sum-in").textContent = formatBdt(totCol + totNon);
+        document.getElementById("sum-exp").textContent = formatBdt(totExp);
+        document.getElementById("sum-net").textContent = formatBdt(totNet);
+      }
+
+      document.getElementById("export-csv-btn").addEventListener("click", () => {
+        const header = "Month,Rent Billed,Collected,Non-Rent Income,Expenses,Net Cashflow\n";
+        const body = rows.map((r) => `${r.monthEn},${r.billed},${r.collected},${r.nonRent},${r.expenses},${r.collected + r.nonRent - r.expenses}`).join("\n");
+        const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "jannat-villa-cashflow-may-aug-2026.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        const toast = document.getElementById("csv-toast");
+        document.getElementById("csv-toast-msg").textContent = lang === "bn"
+          ? "jannat-villa-cashflow-may-aug-2026.csv ডাউনলোড হয়েছে।"
+          : "Exported jannat-villa-cashflow-may-aug-2026.csv (4 months).";
+        toast.hidden = false;
+        toast.style.display = "";
+      });
+
+      document.getElementById("dismiss-toast-btn").addEventListener("click", () => {
+        const t = document.getElementById("csv-toast");
+        t.hidden = true;
+        t.style.display = "none";
+      });
+
+      function setLang(next) {
+        lang = next;
+        document.documentElement.lang = next;
+        document.documentElement.setAttribute("data-lang", next);
+        document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+          const active = b.getAttribute("data-lang-switch") === next;
+          b.classList.toggle("rf-lang-btn--active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (i18n[next][key]) el.textContent = i18n[next][key];
+        });
+        renderTable();
+      }
+
+      document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
+        btn.addEventListener("click", () => setLang(btn.getAttribute("data-lang-switch")));
+      });
+
+      const sw = document.getElementById("property-switcher-drawer");
+      document.querySelectorAll("[data-open-switcher]").forEach((b) => b.addEventListener("click", () => {
+        sw.hidden = false;
+        sw.style.display = "";
+      }));
+      document.querySelectorAll("[data-close-switcher]").forEach((b) => b.addEventListener("click", () => {
+        sw.hidden = true;
+        sw.style.display = "none";
+      }));
+
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentFlow — Payment Recorded · Jannat Villa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <main class="rf-auth-shell">
+    <div class="rf-auth-card rf-stack-lg">
+      <div class="rf-row-between">
+        <a href="dashboard.html" class="rf-brand">
+          <span class="rf-brand__mark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24"><path d="M4 20V7l8-4 8 4v13" /><path d="M9 20v-7h6v7" /><path d="M9 9h6" /></svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+        <div class="rf-lang-toggle" role="group" aria-label="Language switch">
+          <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+          <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+        </div>
+      </div>
+
+      <div class="rf-stack-sm">
+        <span class="rf-chip rf-chip--paid" data-i18n="statusChip">Ledger Updated · Paid</span>
+        <h1 class="rf-h2 rf-display" data-i18n="pageTitle">Payment Recorded in Ledger</h1>
+        <p class="rf-body-copy" data-i18n="subLine">Room 01 · Rahat Hossain · ৳10,456 via bKash</p>
+      </div>
+
+      <div class="rf-toolbar__group" role="group" aria-label="Balance state toggle">
+        <button type="button" class="rf-filter-chip rf-filter-chip--active" data-state-mode="settled" data-i18n="modeSettled">Full Paid (৳0 left)</button>
+        <button type="button" class="rf-filter-chip" data-state-mode="credit" data-i18n="modeCredit">Advance Credit (-৳500)</button>
+      </div>
+
+      <div class="rf-card rf-card--inset rf-stack-md">
+        <div class="rf-row-between">
+          <span class="rf-help rf-mono">RF-202608-01</span>
+          <span class="rf-chip rf-chip--paid" id="bal-chip">Paid</span>
+        </div>
+
+        <div class="rf-dashed-list">
+          <div class="rf-dashed-row">
+            <span class="rf-dashed-row__label" data-i18n="lblBilled">August 2026 Total</span>
+            <span class="rf-dashed-leader" aria-hidden="true"></span>
+            <span class="rf-dashed-row__value">৳10,456</span>
+          </div>
+          <div class="rf-dashed-row">
+            <span class="rf-dashed-row__label" data-i18n="lblPaid">Recorded via bKash</span>
+            <span class="rf-dashed-leader" aria-hidden="true"></span>
+            <span class="rf-dashed-row__value rf-money-in" id="paid-amt">৳10,456</span>
+          </div>
+        </div>
+
+        <div class="rf-dashed-total">
+          <span class="rf-dashed-total__label" id="bal-lbl">Updated Room Balance</span>
+          <span class="rf-dashed-total__value rf-money-in" id="bal-val">৳0</span>
+        </div>
+
+        <p class="rf-help" id="words-val">In words: Ten Thousand Four Hundred Fifty-Six Taka only.</p>
+      </div>
+
+      <div class="rf-alert rf-alert--info">
+        <span data-i18n="ruleNote">Print-then-collect rule: the monthly slip was already printed before collection. No new payment receipt is issued.</span>
+      </div>
+
+      <div class="rf-stack-sm">
+        <a href="collection-due-list.html" class="rf-btn rf-btn--primary" data-i18n="btnCollectMore">Collect Another Room</a>
+        <a href="single-receipt.html" class="rf-btn rf-btn--secondary" data-i18n="btnReprint">Reprint Lost Monthly Slip</a>
+        <a href="dashboard.html" class="rf-btn rf-btn--ghost" data-i18n="btnHome">Back to Dashboard</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const modes = {
+      settled: {
+        paid: "৳10,456",
+        words: "In words: Ten Thousand Four Hundred Fifty-Six Taka only.",
+        balLbl: "Updated Room Balance",
+        balVal: "৳0",
+        chip: "Paid"
+      },
+      credit: {
+        paid: "৳10,956",
+        words: "In words: Ten Thousand Nine Hundred Fifty-Six Taka only.",
+        balLbl: "Next Month Credit Carry",
+        balVal: "-৳500",
+        chip: "Paid · -৳500 credit"
+      }
+    };
+
+    document.querySelectorAll("[data-state-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = modes[btn.dataset.stateMode];
+        document.querySelectorAll("[data-state-mode]").forEach((b) => b.classList.toggle("rf-filter-chip--active", b === btn));
+        document.getElementById("paid-amt").textContent = m.paid;
+        document.getElementById("words-val").textContent = m.words;
+        document.getElementById("bal-lbl").textContent = m.balLbl;
+        document.getElementById("bal-val").textContent = m.balVal;
+        document.getElementById("bal-chip").textContent = m.chip;
+      });
+    });
+
+    const dict = {
+      en: {
+        statusChip: "Ledger Updated · Paid",
+        pageTitle: "Payment Recorded in Ledger",
+        subLine: "Room 01 · Rahat Hossain · ৳10,456 via bKash",
+        modeSettled: "Full Paid (৳0 left)",
+        modeCredit: "Advance Credit (-৳500)",
+        lblBilled: "August 2026 Total",
+        lblPaid: "Recorded via bKash",
+        lblWords: "In words",
+        ruleNote: "Print-then-collect rule: the monthly slip was already printed before collection. No new payment receipt is issued.",
+        btnCollectMore: "Collect Another Room",
+        btnReprint: "Reprint Lost Monthly Slip",
+        btnHome: "Back to Dashboard"
+      },
+      bn: {
+        statusChip: "লেজার হালনাগাদ · পরিশোধিত",
+        pageTitle: "লেজারে আদায় লেখা হয়েছে",
+        subLine: "রুম ০১ · রাহাত হোসেন · বিকাশে ৳১০,৪৫৬",
+        modeSettled: "পূর্ণ পরিশোধ (৳০ বাকি)",
+        modeCredit: "অগ্রিম ক্রেডিট (-৳৫০০)",
+        lblBilled: "আগস্ট ২০২৬ মোট বিল",
+        lblPaid: "বিকাশে প্রাপ্ত",
+        lblWords: "কথায়",
+        ruleNote: "আগে প্রিন্ট পরে আদায় নিয়ম: মাসিক কাগজ আদায়ের আগেই প্রিন্ট হয়েছে। আলাদা পেমেন্ট রিসিট দেওয়া হয় না।",
+        btnCollectMore: "আরেকটি রুম আদায় করুন",
+        btnReprint: "হারানো স্লিপ পুনরায় প্রিন্ট",
+        btnHome: "ড্যাশবোর্ডে ফিরুন"
+      }
+    };
+
+    const langBtns = document.querySelectorAll("[data-lang-switch]");
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.documentElement.setAttribute("data-lang", lang);
+      langBtns.forEach((b) => {
+        const active = b.getAttribute("data-lang-switch") === lang;
+        b.classList.toggle("rf-lang-btn--active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[lang] && dict[lang][key]) el.textContent = dict[lang][key];
+      });
+    }
+    langBtns.forEach((b) => b.addEventListener("click", () => setLang(b.getAttribute("data-lang-switch"))));
+  </script>
+</body>
+</html>

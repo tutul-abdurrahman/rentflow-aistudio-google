@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tenant Ledger History — Room 01 · Rahat Hossain · RentFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../design-system/tokens.css" />
+  <link rel="stylesheet" href="../design-system/ui.css" />
+</head>
+<body>
+  <div class="rf-app-shell">
+    <!-- Persistent Desktop Cobalt-Navy Rail -->
+    <aside class="rf-rail" aria-label="Primary navigation">
+      <div>
+        <a href="dashboard.html" class="rf-brand rf-footer__brand-text">
+          <span class="rf-brand__mark rf-brand__mark--dark" aria-hidden="true">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24">
+              <path d="M4 20V7l8-4 8 4v13" />
+              <path d="M9 20v-7h6v7" />
+              <path d="M9 9h6" />
+            </svg>
+          </span>
+          <span>RentFlow</span>
+        </a>
+
+        <button type="button" class="rf-rail__switcher rf-gallery-full-btn" aria-label="Switch active property">
+          <span>
+            <strong class="rf-gallery-block-title" data-i18n="propName">Jannat Villa</strong>
+            <span class="rf-help rf-rail__meta" data-i18n="propMeta">15 rooms · Owner</span>
+          </span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <nav class="rf-rail__nav" aria-label="Property sections">
+          <a href="dashboard.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+            <span data-i18n="navHome">Home</span>
+          </a>
+          <a href="meter-entry.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7z" /></svg>
+            <span data-i18n="navBills">Bills &amp; Meters</span>
+          </a>
+          <a href="tenant-list.html" class="rf-rail__item rf-rail__item--active" aria-current="page">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            <span data-i18n="navTenants">Tenants</span>
+          </a>
+          <a href="collection-due-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z" /><path d="M8 9h8" /><path d="M8 13h5" /></svg>
+            <span data-i18n="navLedger">Collection &amp; Ledger</span>
+          </a>
+          <a href="income-expense-list.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+            <span data-i18n="navFinance">Finance</span>
+          </a>
+          <a href="settings-hub.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+            <span data-i18n="navSettings">Settings</span>
+          </a>
+        </nav>
+
+        <div class="rf-divider-top">
+          <a href="admin-dashboard.html" class="rf-rail__item">
+            <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+            <span data-i18n="navAdmin">Super Admin</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="rf-rail__footer">
+        <div class="rf-row-between">
+          <div>
+            <strong class="rf-footer__brand-text" data-i18n="userName">Rokeya Begum</strong>
+            <div class="rf-rail__meta">01711-234567</div>
+          </div>
+          <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Language switch">
+            <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+            <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="rf-mobile-bar">
+      <a href="dashboard.html" class="rf-brand rf-footer__brand-text">
+        <span class="rf-brand__mark rf-brand__mark--dark" aria-hidden="true">R</span>
+        <span data-i18n="propName">Jannat Villa</span>
+      </a>
+      <div class="rf-lang-toggle rf-lang-toggle--dark" role="group" aria-label="Mobile language switch">
+        <button type="button" class="rf-lang-btn rf-lang-btn--active" data-lang-switch="en" aria-pressed="true">EN</button>
+        <button type="button" class="rf-lang-btn" data-lang-switch="bn" aria-pressed="false">বাংলা</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="rf-app-main">
+      <div class="rf-container rf-stack-lg">
+        <!-- Page Header -->
+        <div class="rf-page-head">
+          <div class="rf-page-head__left">
+            <a href="tenant-profile.html" class="rf-back-btn" aria-label="Back to tenant profile">←</a>
+            <div>
+              <h1 class="rf-h2" data-i18n="pageTitle">Tenant Ledger &amp; Timeline</h1>
+              <p class="rf-page-sub" data-i18n="pageSub">Room 01 · Rahat Hossain · Chronological bill &amp; payment log</p>
+            </div>
+          </div>
+          <div class="rf-row-wrap">
+            <span class="rf-chip rf-chip--paid" data-i18n="statusActive">Active · Since 01 Jan 2025</span>
+            <a href="single-receipt.html" class="rf-btn rf-btn--secondary rf-btn--sm" data-i18n="btnSlip">Print Aug slip</a>
+          </div>
+        </div>
+
+        <!-- Summary Strip -->
+        <section class="rf-kpi-strip rf-kpi-strip--3" aria-label="Tenant ledger summary">
+          <div class="rf-kpi">
+            <span class="rf-kpi__label" data-i18n="kpiTenancy">Tenancy Duration</span>
+            <span class="rf-kpi__value rf-num" data-i18n="kpiTenancyVal">20 months</span>
+            <span class="rf-kpi__meta" data-i18n="kpiTenancyMeta">Room 01 · Jannat Villa</span>
+          </div>
+          <div class="rf-kpi rf-kpi--paid">
+            <span class="rf-kpi__label" data-i18n="kpiPaidLbl">Last Payment Recorded</span>
+            <span class="rf-kpi__value rf-num" data-i18n="kpiPaidVal">৳10,120</span>
+            <span class="rf-kpi__meta" data-i18n="kpiPaidMeta">05 Jul 2026 via bKash</span>
+          </div>
+          <div class="rf-kpi rf-kpi--due">
+            <span class="rf-kpi__label" data-i18n="kpiOpenLbl">Current Open Due</span>
+            <span class="rf-kpi__value rf-num" data-i18n="kpiOpenVal">৳10,456</span>
+            <span class="rf-kpi__meta" data-i18n="kpiOpenMeta">RF-202608-01 · Aug 2026</span>
+          </div>
+        </section>
+
+        <!-- Chronological HistoryEvent Timeline -->
+        <section class="rf-card rf-stack-md" aria-labelledby="sec-timeline">
+          <div class="rf-row-between">
+            <h2 id="sec-timeline" class="rf-h3" data-i18n="secTimeline">Chronological Timeline (Newest First)</h2>
+            <span class="rf-chip rf-chip--info" data-i18n="eventCount">4 events</span>
+          </div>
+
+          <div class="rf-list">
+            <!-- Event 1: Aug 2026 Bill Generated -->
+            <article class="rf-list-row">
+              <div class="rf-list-row__main">
+                <span class="rf-room-num">01</span>
+                <div>
+                  <div class="rf-row-wrap">
+                    <strong data-i18n="ev1Title">Monthly Bill Generated — August 2026</strong>
+                    <span class="rf-chip rf-chip--due" data-i18n="ev1Badge">Due</span>
+                  </div>
+                  <div class="rf-help rf-mono" data-i18n="ev1Meta">01 Aug 2026 · RF-202608-01 · Rent ৳9,000 + Elec ৳984 + Water ৳272 + Waste ৳200</div>
+                </div>
+              </div>
+              <div class="rf-row-wrap">
+                <span class="rf-col-num rf-money-out" data-i18n="ev1Amt">৳10,456</span>
+                <a href="single-receipt.html" class="rf-btn rf-btn--ghost rf-btn--sm" data-i18n="btnViewSlip">Slip →</a>
+              </div>
+            </article>
+
+            <!-- Event 2: Jul 2026 Payment Recorded -->
+            <article class="rf-list-row">
+              <div class="rf-list-row__main">
+                <span class="rf-room-num">01</span>
+                <div>
+                  <div class="rf-row-wrap">
+                    <strong data-i18n="ev2Title">Payment Recorded — July 2026</strong>
+                    <span class="rf-chip rf-chip--paid" data-i18n="ev2Badge">Paid · bKash</span>
+                  </div>
+                  <div class="rf-help rf-mono" data-i18n="ev2Meta">05 Jul 2026 · RF-202607-01 settled in full via bKash (TrxID: BK89A21X)</div>
+                </div>
+              </div>
+              <span class="rf-col-num rf-money-in" data-i18n="ev2Amt">+৳10,120</span>
+            </article>
+
+            <!-- Event 3: Jul 2026 Bill Generated -->
+            <article class="rf-list-row">
+              <div class="rf-list-row__main">
+                <span class="rf-room-num">01</span>
+                <div>
+                  <div class="rf-row-wrap">
+                    <strong data-i18n="ev3Title">Monthly Bill Generated — July 2026</strong>
+                    <span class="rf-chip rf-chip--paid" data-i18n="ev3Badge">Settled</span>
+                  </div>
+                  <div class="rf-help rf-mono" data-i18n="ev3Meta">01 Jul 2026 · RF-202607-01 · Rent ৳9,000 + Elec ৳680 + Water ৳240 + Waste ৳200</div>
+                </div>
+              </div>
+              <span class="rf-col-num" data-i18n="ev3Amt">৳10,120</span>
+            </article>
+
+            <!-- Event 4: Jan 2025 Move-In -->
+            <article class="rf-list-row">
+              <div class="rf-list-row__main">
+                <span class="rf-room-num">01</span>
+                <div>
+                  <div class="rf-row-wrap">
+                    <strong data-i18n="ev4Title">Move-In — Assigned to Room 01</strong>
+                    <span class="rf-chip rf-chip--info" data-i18n="ev4Badge">Lease Start</span>
+                  </div>
+                  <div class="rf-help rf-mono" data-i18n="ev4Meta">01 Jan 2025 · Room 01 · Security deposit recorded: ৳18,000</div>
+                </div>
+              </div>
+              <span class="rf-col-num" data-i18n="ev4Amt">৳18,000</span>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile 5-Slot Bottom Navigation -->
+    <nav class="rf-bottom-nav" aria-label="Mobile navigation">
+      <a href="dashboard.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+        <span data-i18n="mobHome">Home</span>
+      </a>
+      <a href="meter-entry.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7z" /></svg>
+        <span data-i18n="mobBills">Bills</span>
+      </a>
+      <a href="tenant-list.html" class="rf-bottom-nav__item rf-bottom-nav__item--active" aria-current="page">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+        <span data-i18n="mobTenants">Tenants</span>
+      </a>
+      <a href="collection-due-list.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z" /><path d="M8 9h8" /><path d="M8 13h5" /></svg>
+        <span data-i18n="mobLedger">Ledger</span>
+      </a>
+      <a href="settings-hub.html" class="rf-bottom-nav__item">
+        <svg class="rf-icon rf-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v2m0 16v2m10-10h-2M4 12H2" /></svg>
+        <span data-i18n="mobSettings">Settings</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const dict = {
+        en: {
+          propName: "Jannat Villa",
+          propMeta: "15 rooms · Owner",
+          navHome: "Home",
+          navBills: "Bills & Meters",
+          navTenants: "Tenants",
+          navLedger: "Collection & Ledger",
+          navFinance: "Finance",
+          navSettings: "Settings",
+          navAdmin: "Super Admin",
+          userName: "Rokeya Begum",
+          mobHome: "Home",
+          mobBills: "Bills",
+          mobTenants: "Tenants",
+          mobLedger: "Ledger",
+          mobSettings: "Settings",
+          pageTitle: "Tenant Ledger & Timeline",
+          pageSub: "Room 01 · Rahat Hossain · Chronological bill & payment log",
+          statusActive: "Active · Since 01 Jan 2025",
+          btnSlip: "Print Aug slip",
+          kpiTenancy: "Tenancy Duration",
+          kpiTenancyVal: "20 months",
+          kpiTenancyMeta: "Room 01 · Jannat Villa",
+          kpiPaidLbl: "Last Payment Recorded",
+          kpiPaidVal: "৳10,120",
+          kpiPaidMeta: "05 Jul 2026 via bKash",
+          kpiOpenLbl: "Current Open Due",
+          kpiOpenVal: "৳10,456",
+          kpiOpenMeta: "RF-202608-01 · Aug 2026",
+          secTimeline: "Chronological Timeline (Newest First)",
+          eventCount: "4 events",
+          ev1Title: "Monthly Bill Generated — August 2026",
+          ev1Badge: "Due",
+          ev1Meta: "01 Aug 2026 · RF-202608-01 · Rent ৳9,000 + Elec ৳984 + Water ৳272 + Waste ৳200",
+          ev1Amt: "৳10,456",
+          btnViewSlip: "Slip →",
+          ev2Title: "Payment Recorded — July 2026",
+          ev2Badge: "Paid · bKash",
+          ev2Meta: "05 Jul 2026 · RF-202607-01 settled in full via bKash (TrxID: BK89A21X)",
+          ev2Amt: "+৳10,120",
+          ev3Title: "Monthly Bill Generated — July 2026",
+          ev3Badge: "Settled",
+          ev3Meta: "01 Jul 2026 · RF-202607-01 · Rent ৳9,000 + Elec ৳680 + Water ৳240 + Waste ৳200",
+          ev3Amt: "৳10,120",
+          ev4Title: "Move-In — Assigned to Room 01",
+          ev4Badge: "Lease Start",
+          ev4Meta: "01 Jan 2025 · Room 01 · Security deposit recorded: ৳18,000",
+          ev4Amt: "৳18,000"
+        },
+        bn: {
+          propName: "জান্নাত ভিলা",
+          propMeta: "১৫ রুম · মালিক",
+          navHome: "হোম",
+          navBills: "বিল ও মিটার",
+          navTenants: "ভাড়াটে",
+          navLedger: "আদায় ও খাতা",
+          navFinance: "আয়-ব্যয়",
+          navSettings: "সেটিংস",
+          navAdmin: "সুপার অ্যাডমিন",
+          userName: "রোকেয়া বেগম",
+          mobHome: "হোম",
+          mobBills: "বিল",
+          mobTenants: "ভাড়াটে",
+          mobLedger: "খাতা",
+          mobSettings: "সেটিংস",
+          pageTitle: "ভাড়াটে লেজার ও ইতিহাস",
+          pageSub: "রুম ০১ · রাহাত হোসেন · ধারাবাহিক বিবরণ",
+          statusActive: "সক্রিয় · শুরু ০১ জানু ২০২৫",
+          btnSlip: "আগস্ট স্লিপ প্রিন্ট",
+          kpiTenancy: "ভাড়ার সময়কাল",
+          kpiTenancyVal: "২০ মাস",
+          kpiTenancyMeta: "রুম ০১ · জান্নাত ভিলা",
+          kpiPaidLbl: "সর্বশেষ পরিশোধ",
+          kpiPaidVal: "৳১০,১২০",
+          kpiPaidMeta: "০৫ জুলাই ২০২৬ · বিকাশ",
+          kpiOpenLbl: "বর্তমান বকেয়া",
+          kpiOpenVal: "৳১০,৪৫৬",
+          kpiOpenMeta: "RF-202608-01 · আগস্ট ২০২৬",
+          secTimeline: "ধারাবাহিক ইতিহাস (নতুন থেকে পুরনো)",
+          eventCount: "৪টি ঘটনা",
+          ev1Title: "মাসিক বিল তৈরি — আগস্ট ২০২৬",
+          ev1Badge: "বকেয়া",
+          ev1Meta: "০১ আগস্ট ২০২৬ · RF-202608-01 · ভাড়া ৳৯,০০০ + বিদ্যুৎ ৳৯৮৪ + পানি ৳২৭২ + ময়লা ৳২০০",
+          ev1Amt: "৳১০,৪৫৬",
+          btnViewSlip: "স্লিপ →",
+          ev2Title: "পেমেন্ট সংরক্ষিত — জুলাই ২০২৬",
+          ev2Badge: "পরিশোধিত · বিকাশ",
+          ev2Meta: "০৫ জুলাই ২০২৬ · RF-202607-01 সম্পূর্ণ পরিশোধিত (TrxID: BK89A21X)",
+          ev2Amt: "+৳১০,১২০",
+          ev3Title: "মাসিক বিল তৈরি — জুলাই ২০২৬",
+          ev3Badge: "পরিশোধিত",
+          ev3Meta: "০১ জুলাই ২০২৬ · RF-202607-01 · ভাড়া ৳৯,০০০ + বিদ্যুৎ ৳৬৮০ + পানি ৳২৪০ + ময়লা ৳২০০",
+          ev3Amt: "৳১০,১২০",
+          ev4Title: "মুভ-ইন — রুম ০১-এ বরাদ্দ",
+          ev4Badge: "লিজ শুরু",
+          ev4Meta: "০১ জানুয়ারি ২০২৫ · রুম ০১ · জামানত সংরক্ষিত: ৳১৮,০০০",
+          ev4Amt: "৳১৮,০০০"
+        }
+      };
+
+      document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const lang = btn.getAttribute("data-lang-switch");
+          document.documentElement.lang = lang;
+          document.documentElement.setAttribute("data-lang", lang);
+          document.querySelectorAll("[data-lang-switch]").forEach((b) => {
+            const active = b.getAttribute("data-lang-switch") === lang;
+            b.classList.toggle("rf-lang-btn--active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.getAttribute("data-i18n");
+            if (dict[lang][key]) el.textContent = dict[lang][key];
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
