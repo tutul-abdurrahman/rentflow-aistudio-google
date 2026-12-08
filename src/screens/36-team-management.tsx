@@ -23,9 +23,9 @@ function roleLabel(role: PropertyRole, t: (bn: string, en: string) => string): s
 }
 
 function roleBadgeClass(role: PropertyRole): string {
-  if (role === 'owner') return 'bg-primary-tint text-primary';
-  if (role === 'manager') return 'bg-info-tint text-info';
-  return 'bg-surface-soft text-ink-muted';
+  if (role === 'owner') return 'border border-[#2A468E]/25 bg-[#EBF0FA] text-[#2A468E]';
+  if (role === 'manager') return 'border border-[#8CC3DD] bg-[#EDF7FC] text-[#0B6992]';
+  return 'border border-border bg-surface-soft text-ink-muted';
 }
 
 export default function TeamManagement() {
@@ -232,8 +232,8 @@ export default function TeamManagement() {
 
       <div className="mt-4 w-full space-y-5">
         {isOwner ? (
-          <section className="rounded-card border border-border bg-surface-raised p-4 sm:p-5">
-            <h2 className="text-base font-semibold text-ink">
+          <section className="rounded-[12px] border border-border bg-surface-raised p-4 sm:p-5 shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
+            <h2 className="font-display text-base font-semibold text-ink">
               {t('নতুন সদস্য ইনভাইট করুন', 'Invite team member')}
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
@@ -276,13 +276,13 @@ export default function TeamManagement() {
             </form>
 
             {inviteError ? (
-              <p className="mt-2 text-xs font-medium text-danger">
+              <p className="mt-2 text-xs font-semibold text-[#C92A2A]">
                 {inviteError}
               </p>
             ) : null}
 
             {createdInvite ? (
-              <div className="mt-4 rounded-md border border-primary/30 bg-primary-tint/40 p-3.5">
+              <div className="mt-4 rounded-[8px] border border-[#8CC3DD] bg-[#EDF7FC] p-3.5">
                 <p className="text-xs font-semibold text-ink">
                   {t(
                     'ইনভাইট লিংক তৈরি হয়েছে — এটি কপি করে পাঠান:',
@@ -290,7 +290,7 @@ export default function TeamManagement() {
                   )}
                 </p>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <code className="flex-1 overflow-x-auto rounded-sm border border-border bg-surface-raised px-3 py-2 text-xs text-ink">
+                  <code className="flex-1 overflow-x-auto rounded-[6px] border border-border bg-surface-raised px-3 py-2 text-xs text-ink">
                     {`${window.location.origin}/invite/${createdInvite.token}`}
                   </code>
                   <Button
@@ -306,7 +306,7 @@ export default function TeamManagement() {
             ) : null}
           </section>
         ) : (
-          <div className="rounded-card border border-border bg-surface-soft px-4 py-3 text-sm text-ink-muted">
+          <div className="rounded-[12px] border border-border bg-surface-soft px-4 py-3 text-sm text-ink-muted">
             {t(
               'শুধুমাত্র প্রপার্টি মালিক নতুন সদস্য যোগ বা ভূমিকা পরিবর্তন করতে পারবেন।',
               'Only the property owner can invite members or change roles.',
@@ -315,11 +315,14 @@ export default function TeamManagement() {
         )}
 
         {/* Members List */}
-        <section className="rounded-card border border-border bg-surface-raised">
-          <div className="border-b border-border px-4 py-3.5">
-            <h2 className="text-base font-semibold text-ink">
+        <section className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
+            <h2 className="font-display text-base font-semibold text-ink">
               {t('বর্তমান সদস্যরা', 'Team members')}
             </h2>
+            <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-semibold text-[#047857] tabular-nums">
+              {`${fmt.digits(members.filter((m) => m.status === 'active').length)} ${t('সক্রিয়', 'active')}`}
+            </span>
           </div>
 
           {members.length === 0 ? (
@@ -343,7 +346,7 @@ export default function TeamManagement() {
                         </p>
                         <span
                           className={cn(
-                            'rounded-pill px-2.5 py-0.5 text-xs font-medium',
+                            'rounded-full px-2.5 py-0.5 text-xs font-semibold',
                             roleBadgeClass(member.role),
                           )}
                         >
@@ -351,10 +354,10 @@ export default function TeamManagement() {
                         </span>
                         <span
                           className={cn(
-                            'rounded-pill px-2 py-0.5 text-xs font-medium',
+                            'rounded-full border px-2 py-0.5 text-xs font-semibold',
                             isDisabled
-                              ? 'bg-danger-tint text-danger'
-                              : 'bg-success-tint text-success',
+                              ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#C92A2A]'
+                              : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
                           )}
                         >
                           {isDisabled
@@ -375,7 +378,7 @@ export default function TeamManagement() {
                           type="button"
                           onClick={() => openEditMember(member)}
                           disabled={busyId === member.id}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-button border border-border bg-surface-raised px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-3.5 py-1.5 text-xs font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
                         >
                           <PencilIcon size={14} />
                           {t('আপডেট', 'Edit')}
@@ -383,9 +386,9 @@ export default function TeamManagement() {
                         {canToggle ? (
                           <Button
                             variant={isDisabled ? 'secondary' : 'danger'}
+                            size="sm"
                             disabled={busyId === member.id}
                             onClick={() => void handleToggleStatus(member)}
-                            className="px-3.5 py-2 text-xs"
                           >
                             {isDisabled
                               ? t('সক্রিয় করুন', 'Enable')
@@ -402,11 +405,14 @@ export default function TeamManagement() {
         </section>
 
         {/* Pending Invites */}
-        <section className="rounded-card border border-border bg-surface-raised">
-          <div className="border-b border-border px-4 py-3.5">
-            <h2 className="text-base font-semibold text-ink">
+        <section className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
+            <h2 className="font-display text-base font-semibold text-ink">
               {t('অপেক্ষমাণ ইনভাইট', 'Pending invites')}
             </h2>
+            <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold text-[#B45309] tabular-nums">
+              {`${fmt.digits(pendingInvites.length)} ${t('অপেক্ষমাণ', 'pending')}`}
+            </span>
           </div>
 
           {pendingInvites.length === 0 ? (
@@ -433,14 +439,14 @@ export default function TeamManagement() {
                       </p>
                       <span
                         className={cn(
-                          'rounded-pill px-2.5 py-0.5 text-xs font-medium',
+                          'rounded-full px-2.5 py-0.5 text-xs font-semibold',
                           roleBadgeClass(invite.role),
                         )}
                       >
                         {roleLabel(invite.role, t)}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-ink-faint">
+                    <p className="mt-0.5 text-xs text-ink-faint tabular-nums">
                       {t('মেয়াদ:', 'Expires:')}{' '}
                       {fmt.date(invite.expiresAt.slice(0, 10))}
                     </p>
@@ -450,8 +456,8 @@ export default function TeamManagement() {
                     <div className="flex flex-wrap gap-2">
                       <Button
                         variant="secondary"
+                        size="sm"
                         onClick={() => void copyInviteLink(invite)}
-                        className="px-3.5 py-2 text-xs"
                       >
                         {copiedId === invite.id
                           ? t('কপি হয়েছে', 'Copied')
@@ -459,9 +465,9 @@ export default function TeamManagement() {
                       </Button>
                       <Button
                         variant="danger"
+                        size="sm"
                         disabled={busyId === invite.id}
                         onClick={() => void handleRevoke(invite.id)}
-                        className="px-3.5 py-2 text-xs"
                       >
                         {t('বাতিল করুন', 'Revoke')}
                       </Button>
@@ -471,6 +477,13 @@ export default function TeamManagement() {
               ))}
             </div>
           )}
+        </section>
+
+        <section className="rounded-[12px] border border-border bg-[#EBF0FA]/40 p-4 text-xs text-ink-muted space-y-1.5" aria-label={t('অনুমতির সীমা', 'Permission boundaries')}>
+          <p className="font-semibold text-ink">{t('অনুমতির সীমা', 'Permission boundaries')}</p>
+          <p>{t('মালিক: ইউটিলিটি নিয়ম, টিম, আয়-ব্যয় ও খালি রুম মুছা সহ সম্পূর্ণ নিয়ন্ত্রণ।', 'Owner: Full access including Utility Rules, Team, Finance, and deleting vacant rooms.')}</p>
+          <p>{t('ম্যানেজার: মিটার, বিল, ভাড়াটে, আদায় ও ভবনের আয়-ব্যয় পরিচালনা করেন।', 'Manager: Manages meters, bills, tenants, collections, and building income/expenses.')}</p>
+          <p>{t('কেয়ারটেকার: মিটার লেখা, ভাড়া আদায় ও স্লিপ প্রিন্ট — আয়-ব্যয় ও ভবন সেটিংস গোপন থাকে।', 'Caretaker: Enters meter readings, collects rent, and prints slips — Finance & Property Rules stay hidden.')}</p>
         </section>
       </div>
 
@@ -482,7 +495,7 @@ export default function TeamManagement() {
         {editingMember ? (
           <form onSubmit={handleSaveMember} className="space-y-4 pt-2">
             <div>
-              <h2 className="text-lg font-semibold text-ink">
+              <h2 className="font-display text-lg font-semibold text-ink">
                 {t('সদস্যের তথ্য আপডেট করুন', 'Update member details')}
               </h2>
               {editingMember.email ? (
@@ -525,7 +538,7 @@ export default function TeamManagement() {
             </Select>
 
             {editError ? (
-              <p role="alert" className="text-xs font-medium text-danger">
+              <p role="alert" className="text-xs font-semibold text-[#C92A2A]">
                 {editError}
               </p>
             ) : null}

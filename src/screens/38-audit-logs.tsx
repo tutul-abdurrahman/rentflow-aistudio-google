@@ -82,7 +82,7 @@ export default function AuditLogs() {
             )}
           />
         ) : (
-          <div className="divide-y divide-border rounded-card border border-border bg-surface-raised">
+          <div className="divide-y divide-border rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
             {logs.map((entry) => {
               const datePart = entry.createdAt.slice(0, 10);
               const timePart = entry.createdAt.slice(11, 16);
@@ -92,7 +92,7 @@ export default function AuditLogs() {
                 <div key={entry.id} className="space-y-1 px-4 py-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-pill bg-primary-tint px-2.5 py-0.5 text-xs font-semibold text-primary">
+                      <span className="rounded-full border border-[#8CC3DD] bg-[#EDF7FC] px-2.5 py-0.5 text-xs font-semibold text-[#0B6992]">
                         {entry.action}
                       </span>
                       <span className="text-xs font-medium text-ink">
@@ -100,13 +100,13 @@ export default function AuditLogs() {
                         {entry.entityId ? ` · ${entry.entityId}` : ''}
                       </span>
                     </div>
-                    <span className="text-xs text-ink-faint">
+                    <span className="text-xs text-ink-faint tabular-nums">
                       {datePart ? fmt.date(datePart) : '—'}{' '}
                       {timePart ? fmt.digits(timePart) : ''}
                     </span>
                   </div>
                   {hasDetail ? (
-                    <p className="break-all text-xs text-ink-muted">
+                    <p className="break-all font-mono text-xs text-ink-muted">
                       {JSON.stringify(entry.detail)}
                     </p>
                   ) : null}

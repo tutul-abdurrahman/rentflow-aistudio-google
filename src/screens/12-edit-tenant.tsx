@@ -109,10 +109,10 @@ export default function EditTenant() {
       />
 
       <form className="mt-4" noValidate onSubmit={handleSubmit}>
-        <section className="rounded-card border border-border bg-surface-raised" aria-label={t('ব্যক্তিগত তথ্য', 'Personal details')}>
+        <section className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('ব্যক্তিগত তথ্য', 'Personal details')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-            <UserIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">{t('ব্যক্তিগত তথ্য', 'Personal details')}</h2>
+            <UserIcon className="shrink-0 text-[#2A468E]" />
+            <h2 className="font-display text-base font-semibold text-ink">{t('ব্যক্তিগত তথ্য', 'Personal details')}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <Input
@@ -134,13 +134,13 @@ export default function EditTenant() {
           </div>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('রুম', 'Room')}>
+        <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('রুম', 'Room')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-            <HomeIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">{t('রুম', 'Room')}</h2>
+            <HomeIcon className="shrink-0 text-[#2A468E]" />
+            <h2 className="font-display text-base font-semibold text-ink">{t('রুম', 'Room')}</h2>
           </div>
           <div className="p-5">
-            <label htmlFor="te-room" className="mb-1.5 block text-sm font-medium text-ink">
+            <label htmlFor="te-room" className="mb-1.5 block text-sm font-semibold text-ink">
               {t('রুম', 'Room')}
             </label>
             <div className="relative">
@@ -148,15 +148,15 @@ export default function EditTenant() {
                 id="te-room"
                 value={room?.id ?? ''}
                 disabled
-                className="w-full cursor-not-allowed appearance-none rounded-input border border-border bg-surface-sunken px-4 py-3 pr-10 text-md text-ink-muted"
+                className="w-full min-h-[44px] cursor-not-allowed appearance-none rounded-[8px] border border-border bg-surface-soft px-3.5 py-2.5 pr-10 text-sm sm:text-base text-ink-muted"
               >
                 <option value={room?.id ?? ''}>
                   {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} — ${tenant.name}`}
                 </option>
               </select>
-              <ChevronDownIcon size={18} className="pointer-events-none absolute inset-y-0 right-4 my-auto text-ink-faint" />
+              <ChevronDownIcon size={18} className="pointer-events-none absolute inset-y-0 right-3.5 my-auto text-ink-faint" />
             </div>
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-faint">
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
               <LockIcon size={14} />
               {t(
                 'রুম বদলাতে প্রোফাইল থেকে “রুম বদল” ব্যবহার করুন',
@@ -167,7 +167,7 @@ export default function EditTenant() {
         </section>
 
         {formError ? (
-          <p role="alert" className="mt-3 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
+          <p role="alert" className="mt-3 rounded-[12px] border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#C92A2A]">
             {formError}
           </p>
         ) : null}
@@ -175,7 +175,7 @@ export default function EditTenant() {
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
           <Link
             to={`/tenants/${tenant.id}`}
-            className="inline-flex w-full items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:flex-1"
+            className="inline-flex w-full min-h-[44px] items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7] sm:flex-1"
           >
             {t('বাতিল', 'Cancel')}
           </Link>

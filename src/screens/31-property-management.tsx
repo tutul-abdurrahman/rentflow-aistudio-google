@@ -19,9 +19,9 @@ import type { ExtraCharge, WaterSplitRule } from '../lib/types';
  * Screen 32 owns ownerName/ownerPhone too; both surfaces write the same fields.
  */
 
-const SECTION = 'mt-4 rounded-card border border-border bg-surface-raised p-4 md:mt-4';
+const SECTION = 'mt-4 rounded-[12px] border border-border bg-surface-raised p-4 sm:p-5 shadow-[0_2px_6px_rgba(22,35,71,0.04)]';
 const SAVE_BUTTON =
-  'inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint';
+  'inline-flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white shadow-[0_1px_2px_rgba(22,35,71,0.12)] transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] active:bg-[#192B5C] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90 disabled:cursor-not-allowed';
 
 const WATER_RULES: WaterSplitRule[] = [
   'occupied_plus_one',
@@ -264,9 +264,24 @@ export default function PropertyManagement() {
       />
 
       <div className="w-full">
+        <div
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs font-medium text-[#B45309]"
+          role="note"
+        >
+          <span>
+            {t(
+              'নতুন রেট শুধু পরবর্তী বিলের হিসাব থেকে কার্যকর হবে — আগের স্লিপ কখনো বদলাবে না।',
+              'Rate changes apply to the next calculation only — past slips remain untouched.',
+            )}
+          </span>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[#D7DD7E] bg-[#F6F8D4] px-2.5 py-0.5 text-[11px] font-semibold text-[#18264E]">
+            {t('সংরক্ষিত বিল অপরিবর্তিত', 'Never rewrites stored bills')}
+          </span>
+        </div>
+
         {/* বাড়ির তথ্য */}
         <section className={SECTION} aria-label={t('বাড়ির তথ্য ফর্ম', 'Property details form')}>
-          <h2 className="text-base font-semibold text-ink">{t('বাড়ির তথ্য', 'Property details')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('বাড়ির তথ্য', 'Property details')}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
             {t('বিল ও রিসিটে এই তথ্য দেখানো হবে।', 'This information will be shown on bills and receipts.')}
           </p>
@@ -283,7 +298,7 @@ export default function PropertyManagement() {
             />
 
             <div>
-              <label htmlFor="property-address" className="mb-1.5 block text-sm font-medium text-ink">
+              <label htmlFor="property-address" className="mb-1.5 block text-sm font-semibold text-ink">
                 {t('ঠিকানা', 'Address')}
               </label>
               <textarea
@@ -294,7 +309,7 @@ export default function PropertyManagement() {
                   setInfoSaved(false);
                   setAddress(event.target.value);
                 }}
-                className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                className="w-full resize-none rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 text-sm sm:text-base text-ink transition-colors hover:border-[#4B9CC2] placeholder:text-ink-faint focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
               />
             </div>
 
@@ -312,6 +327,7 @@ export default function PropertyManagement() {
               label={t('মোবাইল', 'Mobile')}
               type="tel"
               inputMode="numeric"
+              className="tabular-nums"
               value={ownerPhone}
               onChange={(event) => {
                 setInfoSaved(false);
@@ -322,24 +338,25 @@ export default function PropertyManagement() {
             <button type="button" onClick={saveInfo} disabled={!loaded || saving} className={SAVE_BUTTON}>
               {t('সেভ করুন', 'Save')}
             </button>
-            {infoSaved ? <p className="text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
-            {infoError ? <p className="text-xs text-danger">{infoError}</p> : null}
+            {infoSaved ? <p className="text-xs font-semibold text-[#047857]">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+            {infoError ? <p className="text-xs font-semibold text-[#C92A2A]">{infoError}</p> : null}
           </div>
         </section>
 
         {/* রেট ও ফি */}
         <section className={SECTION} aria-label={t('রেট ও ফি', 'Rates and fees')}>
-          <h2 className="text-base font-semibold text-ink">{t('রেট ও ফি', 'Rates and fees')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('রেট ও ফি', 'Rates and fees')}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
             {t('বিল হিসাবে এই রেট ব্যবহার হবে।', 'These rates will be used in the bill calculation.')}
           </p>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               label={t('বিদ্যুৎ রেট (৳/ইউনিট)', 'Electricity rate (৳/unit)')}
               prefix="৳"
               type="text"
               inputMode="decimal"
+              className="tabular-nums"
               value={rate}
               error={rateError}
               onChange={(event) => {
@@ -353,6 +370,7 @@ export default function PropertyManagement() {
               prefix="৳"
               type="text"
               inputMode="numeric"
+              className="tabular-nums"
               value={waste}
               error={wasteError}
               onChange={(event) => {
@@ -366,13 +384,13 @@ export default function PropertyManagement() {
           <button type="button" onClick={saveRates} disabled={!loaded || saving} className={`${SAVE_BUTTON} mt-4`}>
             {t('সেভ করুন', 'Save')}
           </button>
-          {ratesSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
-          {ratesError ? <p className="mt-2 text-xs text-danger">{ratesError}</p> : null}
+          {ratesSaved ? <p className="mt-2 text-xs font-semibold text-[#047857]">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+          {ratesError ? <p className="mt-2 text-xs font-semibold text-[#C92A2A]">{ratesError}</p> : null}
         </section>
 
         {/* পানির ভাগের নিয়ম */}
         <section className={SECTION} aria-label={t('পানির ভাগের নিয়ম', 'Water split rule')}>
-          <h2 className="text-base font-semibold text-ink">{t('পানির ভাগের নিয়ম', 'Water split rule')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('পানির ভাগের নিয়ম', 'Water split rule')}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
             {t(
               'মাসিক বিল হিসাব করার সময় পানির বিল কীভাবে ভাগ হবে।',
@@ -412,6 +430,7 @@ export default function PropertyManagement() {
                 prefix={t('৳', '৳')}
                 type="text"
                 inputMode="numeric"
+                className="tabular-nums"
                 value={waterFixedFee}
                 onChange={(event) => {
                   setWaterSaved(false);
@@ -430,13 +449,13 @@ export default function PropertyManagement() {
             </div>
           ) : null}
 
-          {waterSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
-          {waterError ? <p className="mt-2 text-xs text-danger">{waterError}</p> : null}
+          {waterSaved ? <p className="mt-2 text-xs font-semibold text-[#047857]">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+          {waterError ? <p className="mt-2 text-xs font-semibold text-[#C92A2A]">{waterError}</p> : null}
         </section>
 
         {/* অতিরিক্ত স্থায়ী চার্জ */}
         <section className={SECTION} aria-label={t('অতিরিক্ত স্থায়ী চার্জ', 'Recurring extra charges')}>
-          <h2 className="text-base font-semibold text-ink">
+          <h2 className="font-display text-base font-semibold text-ink">
             {t('অতিরিক্ত স্থায়ী চার্জ', 'Recurring extra charges')}
           </h2>
           <p className="mt-0.5 text-sm text-ink-muted">
@@ -447,18 +466,18 @@ export default function PropertyManagement() {
           </p>
 
           {extraCharges.length > 0 ? (
-            <div className="mt-3 divide-y divide-border rounded-card border border-border">
+            <div className="mt-3 divide-y divide-border rounded-[12px] border border-border">
               {extraCharges.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-ink">{item.label}</p>
-                    <p className="text-xs text-ink-muted">{fmt.taka(item.amount)}</p>
+                    <p className="text-xs text-ink-muted tabular-nums">{fmt.taka(item.amount)}</p>
                   </div>
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => removeExtraCharge(item.id)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-danger transition-colors hover:bg-danger-tint"
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#C92A2A] transition-colors hover:bg-[#FEF2F2]"
                     aria-label={t(`${item.label} মুছুন`, `Remove ${item.label}`)}
                   >
                     <TrashIcon size={16} />
@@ -488,6 +507,7 @@ export default function PropertyManagement() {
               prefix={t('৳', '৳')}
               type="text"
               inputMode="numeric"
+              className="tabular-nums"
               placeholder="300"
               value={newExtraAmount}
               onChange={(event) => {
@@ -500,21 +520,21 @@ export default function PropertyManagement() {
               type="button"
               disabled={!loaded || saving}
               onClick={addExtraCharge}
-              className="inline-flex h-12 items-center justify-center gap-1.5 rounded-button border border-secondary bg-surface-raised px-4 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover disabled:opacity-50"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-4 text-sm font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7] disabled:opacity-50"
             >
               <PlusIcon size={16} />
               {t('যোগ করুন', 'Add')}
             </button>
           </div>
-          {extraSaved ? <p className="mt-2 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
-          {extraError ? <p className="mt-2 text-xs text-danger">{extraError}</p> : null}
+          {extraSaved ? <p className="mt-2 text-xs font-semibold text-[#047857]">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+          {extraError ? <p className="mt-2 text-xs font-semibold text-[#C92A2A]">{extraError}</p> : null}
         </section>
 
         {/* পেমেন্ট রিসিট */}
         <section className={SECTION} aria-label={t('পেমেন্ট রিসিট', 'Payment receipts')}>
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-ink">
+              <h2 className="font-display text-base font-semibold text-ink">
                 {t('পেমেন্ট রিসিট চালু রাখুন', 'Enable payment receipts')}
               </h2>
               <p className="mt-0.5 text-xs text-ink-muted">
@@ -532,24 +552,24 @@ export default function PropertyManagement() {
               onClick={() => togglePaymentReceipt(!paymentReceiptEnabled)}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
                 paymentReceiptEnabled
-                  ? 'border-primary bg-primary'
+                  ? 'border-[#2A468E] bg-[#2A468E]'
                   : 'border-border-strong bg-surface-soft'
               }`}
               aria-label={t('পেমেন্ট রিসিট চালু রাখুন', 'Enable payment receipts')}
             >
               <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-surface-raised shadow transition-transform ${
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
                   paymentReceiptEnabled ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
             </button>
           </div>
-          {receiptError ? <p className="mt-2 text-xs text-danger">{receiptError}</p> : null}
+          {receiptError ? <p className="mt-2 text-xs font-semibold text-[#C92A2A]">{receiptError}</p> : null}
         </section>
 
         {/* মাসের মাঝে ভাড়ার নিয়ম */}
         <section className={SECTION} aria-label={t('মাসের মাঝে ভাড়ার নিয়ম', 'Mid-month rent rule')}>
-          <h2 className="text-base font-semibold text-ink">{t('মাসের মাঝে ভাড়া', 'Mid-month rent')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('মাসের মাঝে ভাড়া', 'Mid-month rent')}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
             {t(
               'মাসের মাঝখানে নতুন রেন্টি এলে ভাড়া কীভাবে হিসাব হবে।',
@@ -587,7 +607,7 @@ export default function PropertyManagement() {
               className="px-3.5 py-3"
             />
           </div>
-          {ruleError ? <p className="mt-2 text-xs text-danger">{ruleError}</p> : null}
+          {ruleError ? <p className="mt-2 text-xs font-semibold text-[#C92A2A]">{ruleError}</p> : null}
         </section>
       </div>
     </>

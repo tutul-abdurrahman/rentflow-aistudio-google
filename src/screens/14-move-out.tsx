@@ -154,13 +154,13 @@ export default function MoveOut() {
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised" aria-label={t('রেন্টি', 'Tenant')}>
+      <section className="mt-4 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('রেন্টি', 'Tenant')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-          <UserIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">{t('রেন্টি', 'Tenant')}</h2>
+          <UserIcon className="shrink-0 text-[#2A468E]" />
+          <h2 className="font-display text-base font-semibold text-ink">{t('রেন্টি', 'Tenant')}</h2>
         </div>
         <div className="flex items-center gap-3 px-5 py-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-sm font-bold text-[#2A468E]">
             {initials(tenant.name)}
           </span>
           <div className="min-w-0 flex-1">
@@ -168,53 +168,53 @@ export default function MoveOut() {
               <p className="truncate text-sm font-semibold text-ink">{tenant.name}</p>
               <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
             </div>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
               {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} · ${t('মাসিক ভাড়া', 'Monthly rent')} ${fmt.taka(room?.rent ?? 0)}`}
             </p>
           </div>
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('চূড়ান্ত হিসাব', 'Final calculation')}>
+      <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('চূড়ান্ত হিসাব', 'Final calculation')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-          <WalletIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">{t('চূড়ান্ত হিসাব', 'Final calculation')}</h2>
+          <WalletIcon className="shrink-0 text-[#2A468E]" />
+          <h2 className="font-display text-base font-semibold text-ink">{t('চূড়ান্ত হিসাব', 'Final calculation')}</h2>
         </div>
         <div className="divide-y divide-border">
           <div className="flex items-center justify-between gap-4 px-5 py-3.5">
             <span className="shrink-0 text-sm text-ink-muted">
               {t('মোট বকেয়া', 'Total due')}
               {openBillsCount > 0 ? (
-                <span className="ml-1.5 text-xs text-ink-faint">
+                <span className="ml-1.5 text-xs text-ink-faint tabular-nums">
                   {t(`(${fmt.digits(openBillsCount)}টি খোলা বিল)`, `(${fmt.digits(openBillsCount)} open ${openBillsCount === 1 ? 'bill' : 'bills'})`)}
                 </span>
               ) : null}
             </span>
-            <span className={outstanding > 0 ? 'text-sm font-semibold text-danger' : 'text-sm font-semibold text-success'}>
+            <span className={outstanding > 0 ? 'text-sm font-semibold text-[#C92A2A] tabular-nums' : 'text-sm font-semibold text-[#047857] tabular-nums'}>
               {fmt.taka(outstanding)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4 px-5 py-3.5">
             <span className="shrink-0 text-sm text-ink-muted">{t('জমা / নিরাপত্তা আমানত', 'Security deposit')}</span>
-            <span className="text-sm font-semibold text-ink">{fmt.taka(deposit)}</span>
+            <span className="text-sm font-semibold text-ink tabular-nums">{fmt.taka(deposit)}</span>
           </div>
-          <div className="flex items-center justify-between gap-4 bg-surface-soft px-5 py-3.5">
+          <div className="flex items-center justify-between gap-4 bg-[#EBF0FA]/50 px-5 py-3.5">
             <span className="shrink-0 text-sm font-semibold text-ink">
               {netBalance >= 0
                 ? t('ফেরতযোগ্য নিট টাকা', 'Net refundable')
                 : t('পাওনা নিট টাকা', 'Net payable')}
             </span>
-            <span className={netBalance >= 0 ? 'text-sm font-bold text-success' : 'text-sm font-bold text-danger'}>
+            <span className={netBalance >= 0 ? 'text-sm font-bold text-[#047857] tabular-nums' : 'text-sm font-bold text-[#C92A2A] tabular-nums'}>
               {fmt.taka(Math.abs(netBalance))}
             </span>
           </div>
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('জামানত কী করবেন', 'What to do with the deposit')}>
+      <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('জামানত কী করবেন', 'What to do with the deposit')}>
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-          <CheckCircleIcon className="shrink-0 text-primary" />
-          <h2 className="text-base font-semibold text-ink">{t('জামানত কী করবেন', 'What to do with the deposit')}</h2>
+          <CheckCircleIcon className="shrink-0 text-[#2A468E]" />
+          <h2 className="font-display text-base font-semibold text-ink">{t('জামানত কী করবেন', 'What to do with the deposit')}</h2>
         </div>
         <div className="space-y-2 p-4" role="radiogroup" aria-label={t('জামানতের ব্যবস্থা', 'Deposit arrangement')}>
           {RESOLUTIONS.map((option) => (
@@ -231,22 +231,22 @@ export default function MoveOut() {
         </div>
       </section>
 
-      <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('মুভ আউটের তথ্য', 'Move-out details')}>
+      <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('মুভ আউটের তথ্য', 'Move-out details')}>
         <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
           <div>
-            <label htmlFor="mo-date" className="mb-1.5 block text-sm font-medium text-ink">
-              {t('মুভ আউটের তারিখ', 'Move-out date')} <span className="text-danger">*</span>
+            <label htmlFor="mo-date" className="mb-1.5 block text-sm font-semibold text-ink">
+              {t('মুভ আউটের তারিখ', 'Move-out date')} <span className="text-[#C92A2A]">*</span>
             </label>
             <input
               id="mo-date"
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors focus:border-border-focus"
+              className="w-full min-h-[44px] rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 text-sm sm:text-base text-ink tabular-nums transition-colors hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
             />
           </div>
           <div className="md:col-span-2">
-            <label htmlFor="mo-note" className="mb-1.5 block text-sm font-medium text-ink">
+            <label htmlFor="mo-note" className="mb-1.5 block text-sm font-semibold text-ink">
               {t('নোট (ইচ্ছা হলে)', 'Note (optional)')}
             </label>
             <textarea
@@ -255,26 +255,50 @@ export default function MoveOut() {
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder={t('যেকোনো নোট লিখুন…', 'Write any note…')}
-              className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+              className="w-full resize-none rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 text-sm sm:text-base text-ink transition-colors hover:border-[#4B9CC2] placeholder:text-ink-faint focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
             />
           </div>
         </div>
       </section>
 
+      <div
+        className="mt-3 rounded-[12px] border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-sm text-[#C92A2A]"
+        role="alert"
+      >
+        <p className="font-semibold">
+          {t('মুভ-আউটের স্থায়ী প্রভাব', 'Permanent move-out consequences')}
+        </p>
+        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#991B1B]">
+          <li>
+            {t(
+              `রুম ${fmt.digits(room?.number ?? '—')} সাথে সাথে খালি হিসেবে চিহ্নিত হবে।`,
+              `Room ${fmt.digits(room?.number ?? '—')} immediately becomes vacant.`,
+            )}
+          </li>
+          <li>
+            {t(
+              `${tenant.name} ২ বছরের প্রাক্তন আর্কাইভে স্থানান্তরিত হবেন; পুরনো বিল অপরিবর্তিত থাকবে।`,
+              `${tenant.name} moves to the 2-year previous tenants archive; past bills remain intact.`,
+            )}
+          </li>
+        </ul>
+      </div>
+
       {formError ? (
-        <p role="alert" className="mt-3 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
+        <p role="alert" className="mt-3 rounded-[12px] border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#C92A2A]">
           {formError}
         </p>
       ) : null}
 
       <div className="mt-5 pb-2">
         <Button
+          variant="danger"
           fullWidth
           disabled={!date}
           onClick={() => setSheetOpen(true)}
           leadingIcon={<LogOutIcon size={18} />}
         >
-{t('মুভ আউট সম্পন্ন করুন', 'Complete move-out')}
+          {t('মুভ আউট সম্পন্ন করুন', 'Complete move-out')}
         </Button>
       </div>
 
@@ -284,11 +308,11 @@ export default function MoveOut() {
         ariaLabel={t('মুভ আউট নিশ্চিত করুন', 'Confirm move-out')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
             <LogOutIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {t('মুভ আউট নিশ্চিত করুন', 'Confirm move-out')}
             </h2>
             <p className="text-sm text-ink-muted">
@@ -307,7 +331,7 @@ export default function MoveOut() {
             type="button"
             disabled={applying}
             onClick={applyMoveOut}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
+            className="inline-flex flex-1 min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C92A2A] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
           >
             <CheckCircleIcon size={18} />
             {applying ? t('সম্পন্ন হচ্ছে…', 'Completing…') : t('সম্পন্ন করুন', 'Complete')}

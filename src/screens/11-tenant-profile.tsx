@@ -38,16 +38,29 @@ interface ActionTileProps {
   to: string;
   label: string;
   icon: ReactNode;
+  tone?: 'default' | 'danger';
 }
 
-function ActionTile({ to, label, icon }: ActionTileProps) {
+function ActionTile({ to, label, icon, tone = 'default' }: ActionTileProps) {
   return (
     <Link
       to={to}
-      className="flex flex-col items-center gap-1.5 rounded-card border border-border bg-surface-raised px-1 py-3 transition-colors hover:bg-surface-soft"
+      className={
+        tone === 'danger'
+          ? 'flex flex-col items-center gap-1.5 rounded-[12px] border border-[#FCA5A5] bg-[#FEF2F2] px-1 py-3 text-[#C92A2A] transition-colors hover:border-[#C92A2A] hover:bg-[#FEE2E2]'
+          : 'flex flex-col items-center gap-1.5 rounded-[12px] border border-border bg-surface-raised px-1 py-3 text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#EBF0FA]/60'
+      }
     >
-      <span className="shrink-0 text-ink-muted">{icon}</span>
-      <span className="text-center text-xs font-medium leading-tight text-ink-muted">{label}</span>
+      <span className="shrink-0">{icon}</span>
+      <span
+        className={
+          tone === 'danger'
+            ? 'text-center text-xs font-semibold leading-tight text-[#C92A2A]'
+            : 'text-center text-xs font-semibold leading-tight text-ink'
+        }
+      >
+        {label}
+      </span>
     </Link>
   );
 }
@@ -56,7 +69,7 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 px-5 py-3.5">
       <dt className="shrink-0 text-sm text-ink-muted">{label}</dt>
-      <dd className="text-right text-sm font-medium text-ink">{children}</dd>
+      <dd className="text-right text-sm font-medium text-ink tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -179,29 +192,29 @@ export default function TenantProfile() {
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised p-5" aria-label={t('রেন্টি পরিচিতি', 'Tenant identity')}>
+      <section className="mt-4 rounded-[12px] border border-border bg-surface-raised p-5 shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('রেন্টি পরিচিতি', 'Tenant identity')}>
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-tint text-lg font-bold text-ink">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-lg font-bold text-[#2A468E] ring-1 ring-[#2A468E]/15">
             {initials(tenant.name)}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-ink">{tenant.name}</h2>
-            <p className="mt-0.5 text-sm text-ink-muted">
+            <h2 className="font-display truncate text-lg font-bold text-ink">{tenant.name}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted tabular-nums">
               {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} · ${fmt.month(activeMonth)}`}
             </p>
           </div>
           {isActive ? (
             <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
               <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
               {t('প্রাক্তন', 'Previous')}
             </span>
           )}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-md bg-surface-sunken px-4 py-3">
+        <div className="mt-4 flex items-center justify-between rounded-[8px] bg-[#EBF0FA]/60 px-4 py-3">
           <span className="text-sm text-ink-muted">{rentLabel}</span>
-          <span className="text-sm font-semibold text-ink">{rentValue}</span>
+          <span className="text-sm font-bold text-ink tabular-nums">{rentValue}</span>
         </div>
       </section>
 
@@ -210,17 +223,17 @@ export default function TenantProfile() {
           <>
             <ActionTile to={`/tenants/${tenant.id}/shift`} label={t('রুম বদল', 'Room change')} icon={<ShuffleIcon size={20} />} />
             <ActionTile to={`/tenants/${tenant.id}/edit`} label={t('সম্পাদনা', 'Edit')} icon={<PencilIcon size={20} />} />
-            <ActionTile to={`/tenants/${tenant.id}/move-out`} label={t('মুভ আউট', 'Move-out')} icon={<LogOutIcon size={20} />} />
+            <ActionTile to={`/tenants/${tenant.id}/move-out`} label={t('মুভ আউট', 'Move-out')} tone="danger" icon={<LogOutIcon size={20} />} />
           </>
         ) : null}
         <ActionTile to={`/tenants/${tenant.id}/history`} label={t('লেজার', 'Ledger')} icon={<ClockIcon size={20} />} />
       </section>
 
       <div className="mt-3 grid md:grid-cols-2 md:gap-3 lg:gap-4">
-        <section className="rounded-card border border-border bg-surface-raised" aria-label={t('তথ্য', 'Details')}>
+        <section className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('তথ্য', 'Details')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-            <UserIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">{t('তথ্য', 'Details')}</h2>
+            <UserIcon className="shrink-0 text-[#2A468E]" />
+            <h2 className="font-display text-base font-semibold text-ink">{t('তথ্য', 'Details')}</h2>
           </div>
           <dl className="divide-y divide-border">
             <InfoRow label={t('মোবাইল', 'Mobile')}>{fmt.phone(tenant.phone)}</InfoRow>
@@ -239,10 +252,10 @@ export default function TenantProfile() {
           </dl>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised lg:mt-0" aria-label={t('আর্থিক', 'Financials')}>
+        <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)] md:mt-0" aria-label={t('আর্থিক', 'Financials')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-            <WalletIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">{t('আর্থিক', 'Financials')}</h2>
+            <WalletIcon className="shrink-0 text-[#2A468E]" />
+            <h2 className="font-display text-base font-semibold text-ink">{t('আর্থিক', 'Financials')}</h2>
           </div>
           <dl className="divide-y divide-border">
             <InfoRow label={rentLabel}>{rentValue}</InfoRow>
@@ -251,12 +264,12 @@ export default function TenantProfile() {
             </InfoRow>
             <InfoRow label={t('মোট বকেয়া', 'Total due')}>
               {outstanding > 0 ? (
-                <span className="inline-flex items-center gap-2">
-                  <span className="font-semibold text-warning">{fmt.taka(outstanding)}</span>
+                <span className="inline-flex items-center gap-2 tabular-nums">
+                  <span className="font-bold text-[#C92A2A]">{fmt.taka(outstanding)}</span>
                   <StatusChip variant={hasPrevDue ? 'overdue' : 'due'} />
                 </span>
               ) : (
-                <span className="text-success">{t('বাকি নেই', 'Nothing due')}</span>
+                <span className="font-semibold text-[#047857]">{t('বাকি নেই', 'Nothing due')}</span>
               )}
             </InfoRow>
             <div className="flex items-center justify-between gap-4 px-5 py-3.5">
@@ -265,7 +278,7 @@ export default function TenantProfile() {
                 {isActive ? (
                   <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
                     <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
                     {t('প্রাক্তন', 'Previous')}
                   </span>
@@ -277,13 +290,13 @@ export default function TenantProfile() {
       </div>
 
       {billRows.length > 0 ? (
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('বিলের ইতিহাস', 'Bill history')}>
+        <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('বিলের ইতিহাস', 'Bill history')}>
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-              <FileTextIcon className="shrink-0 text-primary" />
+            <h2 className="font-display flex items-center gap-2 text-base font-semibold text-ink">
+              <FileTextIcon className="shrink-0 text-[#2A468E]" />
               {t('বিলের ইতিহাস', 'Bill history')}
             </h2>
-            <Link to={`/tenants/${tenant.id}/history`} className="text-sm font-medium text-primary">
+            <Link to={`/tenants/${tenant.id}/history`} className="text-sm font-semibold text-[#2A468E] hover:text-[#1E3570]">
               {t('পুরো লেজার', 'Full ledger')}
             </Link>
           </div>
@@ -292,7 +305,7 @@ export default function TenantProfile() {
               <div key={row.month} className="flex items-center justify-between gap-3 px-5 py-3.5">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">{fmt.month(row.month)}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
+                  <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                     {`${t('মোট', 'Total')} ${fmt.taka(row.total)}`}
                   </p>
                 </div>

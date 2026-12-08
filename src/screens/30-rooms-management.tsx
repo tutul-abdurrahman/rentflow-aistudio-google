@@ -8,7 +8,7 @@ import Sheet from '../components/Sheet';
 import { TrashIcon } from '../components/Icons';
 import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { Property, Room, Tenant } from '../lib/types';
+import type { Property, PropertyPlanName, Room, Tenant } from '../lib/types';
 
 /**
  * Screen 30 — রুম ব্যবস্থাপনা (design-output/screens/30-rooms-management.html).
@@ -20,12 +20,36 @@ import type { Property, Room, Tenant } from '../lib/types';
 const GRID = 'mt-4 grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-3 md:gap-4 xl:grid-cols-4';
 
 const CHIP_OCCUPIED =
-  'inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-success-tint px-2.5 py-1 text-xs font-medium text-success';
+  'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-semibold text-[#047857]';
 const CHIP_VACANT =
-  'inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink-muted';
+  'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted';
 
 const EDIT_BUTTON =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-soft hover:text-ink';
+  'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#2A468E] transition-colors hover:bg-[#EBF0FA]';
+
+function planLabel(planName: PropertyPlanName | undefined, t: (bn: string, en: string) => string): string {
+  switch (planName) {
+    case 'free':
+      return t('ফ্রি প্ল্যান', 'Free Plan');
+    case 'building':
+      return t('বিল্ডিং প্ল্যান', 'Building Plan');
+    case 'starter':
+      return t('স্টার্টার প্ল্যান', 'Starter Plan');
+    case 'pro':
+      return t('প্রো প্ল্যান', 'Pro Plan');
+    case 'enterprise':
+      return t('এন্টারপ্রাইজ প্ল্যান', 'Enterprise Plan');
+    default:
+      return t('রুম প্ল্যান', 'Room Plan');
+  }
+}
+
+function compareRooms(a: Room, b: Room): number {
+  return asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  });
+}
 
 type SheetMode = { mode: 'add' } | { mode: 'edit'; room: Room };
 
@@ -97,7 +121,7 @@ export default function RoomsManagement() {
       repo.listTenants('active'),
     ]);
     setProperty(prop);
-    setRooms(roomRows);
+    setRooms(roomRows.slice().sort(compareRooms));
     setTenants(activeTenants);
     setLoading(false);
   };
@@ -114,7 +138,7 @@ export default function RoomsManagement() {
       ]);
       if (!alive) return;
       setProperty(prop);
-      setRooms(roomRows);
+      setRooms(roomRows.slice().sort(compareRooms));
       setTenants(activeTenants);
       setLoading(false);
     })().catch(() => {
@@ -240,6 +264,7 @@ export default function RoomsManagement() {
 
   const roomLimit = property?.roomLimit ?? 5;
   const atLimit = rooms.length >= roomLimit;
+  const capacityPct = roomLimit > 0 ? Math.min(100, Math.round((rooms.length / roomLimit) * 100)) : 0;
 
   const tenantNameFor = (roomId: string): string | undefined =>
     tenants.find((tenant) => tenant.roomId === roomId)?.name;
@@ -266,7 +291,7 @@ export default function RoomsManagement() {
         <div className="flex items-center gap-2.5">
           <Link
             to="/more"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-all hover:border-[#4B9CC2] hover:bg-[#DFF0F7]"
             aria-label={t('পেছনে', 'Back')}
           >
             <svg
@@ -284,19 +309,19 @@ export default function RoomsManagement() {
             </svg>
           </Link>
           <div>
-            <h1 className="text-lg font-bold leading-tight text-ink">{t('রুম', 'Rooms')}</h1>
-            <p className="text-sm text-ink-muted">{subtitle}</p>
+            <h1 className="font-display text-xl font-bold leading-tight tracking-tight text-ink sm:text-2xl">{t('রুম', 'Rooms')}</h1>
+            <p className="text-sm text-ink-muted tabular-nums">{subtitle}</p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-0">
-          <span className="inline-flex items-center rounded-pill border border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-ink-muted">
-            {`${fmt.digits(rooms.length)} / ${fmt.digits(roomLimit)} ${t('রুম', 'rooms')}`}
+          <span className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#EDF7FC] px-3 py-1.5 text-xs font-semibold text-[#0B6992] tabular-nums">
+            {`${fmt.digits(rooms.length)} / ${fmt.digits(roomLimit)} ${t('রুম', 'rooms')} · ${planLabel(property?.planName, t)}`}
           </span>
           <button
             type="button"
             onClick={openAdd}
             disabled={atLimit}
-            className="inline-flex items-center justify-center gap-2 rounded-button border border-secondary bg-transparent px-4 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(22,35,71,0.12)] transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90"
           >
             <svg
               width="16"
@@ -316,8 +341,45 @@ export default function RoomsManagement() {
         </div>
       </header>
 
+      {property && !loading ? (
+        <section
+          className="mt-4 rounded-[12px] border border-border bg-surface-raised p-4 shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
+          aria-label={t('প্ল্যানের রুম ধারণক্ষমতা', 'Plan room capacity')}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-ink tabular-nums">
+              {t(
+                `${fmt.digits(roomLimit)}টির মধ্যে ${fmt.digits(rooms.length)}টি রুম ব্যবহৃত · ${planLabel(property.planName, t)}`,
+                `${fmt.digits(rooms.length)} of ${fmt.digits(roomLimit)} rooms used · ${planLabel(property.planName, t)}`,
+              )}
+            </p>
+            <span className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#EDF7FC] px-2.5 py-0.5 text-xs font-semibold text-[#0B6992] tabular-nums">
+              {`${fmt.digits(capacityPct)}%`}
+            </span>
+          </div>
+          <div
+            className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface-soft"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={capacityPct}
+          >
+            <div
+              className="h-full rounded-full bg-[#2A468E] transition-all"
+              style={{ width: `${capacityPct}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">
+            {t(
+              'নতুন ভাড়া শুধু ভবিষ্যতের চক্রে প্রযোজ্য — আগের সংরক্ষিত বিল অপরিবর্তিত থাকে।',
+              'Rent edits apply to future cycles only — stored bills remain untouched.',
+            )}
+          </p>
+        </section>
+      ) : null}
+
       {atLimit ? (
-        <p className="mt-3 rounded-card border border-warning bg-warning-tint px-4 py-2.5 text-xs font-medium text-ink">
+        <p className="mt-3 rounded-[12px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-xs font-semibold text-[#B45309]">
           {t(
             `আপনার প্ল্যানের সর্বোচ্চ ${fmt.digits(roomLimit)}টি রুম পূর্ণ হয়েছে।`,
             `You have reached your plan limit of ${fmt.digits(roomLimit)} rooms.`,
@@ -326,7 +388,7 @@ export default function RoomsManagement() {
       ) : null}
 
       {saved ? (
-        <p className="mt-3 text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p>
+        <p className="mt-3 text-xs font-semibold text-[#047857]">{t('সেভ হয়েছে।', 'Saved.')}</p>
       ) : null}
 
       {loadError ? (
@@ -338,10 +400,10 @@ export default function RoomsManagement() {
         </div>
       ) : loading ? (
         <div className={GRID} aria-hidden="true">
-          <div className="skeleton h-32 rounded-card" />
-          <div className="skeleton h-32 rounded-card" />
-          <div className="skeleton h-32 rounded-card" />
-          <div className="skeleton h-32 rounded-card" />
+          <div className="skeleton h-32 rounded-[12px]" />
+          <div className="skeleton h-32 rounded-[12px]" />
+          <div className="skeleton h-32 rounded-[12px]" />
+          <div className="skeleton h-32 rounded-[12px]" />
         </div>
       ) : rooms.length === 0 ? (
         <div className="mt-4">
@@ -364,16 +426,16 @@ export default function RoomsManagement() {
             return (
               <div
                 key={room.id}
-                className="rounded-card border border-border bg-surface-raised p-4"
+                className="rounded-[12px] border border-border bg-surface-raised p-4 shadow-[0_2px_6px_rgba(22,35,71,0.04)] transition-colors hover:border-[#4B9CC2]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-2xl font-bold leading-none tracking-tight text-ink">
+                  <span className="font-display text-2xl font-bold leading-none tracking-tight text-ink tabular-nums">
                     {fmt.digits(room.number)}
                   </span>
                   <span className={occupied ? CHIP_OCCUPIED : CHIP_VACANT}>
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        occupied ? 'bg-success' : 'bg-ink-faint'
+                        occupied ? 'bg-[#047857]' : 'bg-ink-faint'
                       }`}
                       aria-hidden="true"
                     />
@@ -388,14 +450,14 @@ export default function RoomsManagement() {
                 ) : (
                   <Link
                     to={`/tenants/add?roomId=${encodeURIComponent(room.id)}`}
-                    className="mt-3 block truncate text-sm font-semibold text-primary"
+                    className="mt-3 block truncate text-sm font-semibold text-[#2A468E] hover:text-[#1E3570]"
                   >
                     {t('খালি — রেন্টি যোগ করুন', 'Vacant — add a tenant')}
                   </Link>
                 )}
 
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-ink">
+                  <p className="text-sm font-bold text-ink tabular-nums">
                     {fmt.taka(room.rent)}
                     <span className="ml-0.5 text-xs font-medium text-ink-faint">
                       {t('/মাস', '/month')}
@@ -409,7 +471,7 @@ export default function RoomsManagement() {
                           setDeleteError(null);
                           setDeleteTarget(room);
                         }}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-danger transition-colors hover:bg-danger-tint"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#C92A2A] transition-colors hover:bg-[#FEF2F2]"
                         aria-label={t(
                           `রুম ${fmt.digits(room.number)} মুছুন`,
                           `Delete room ${fmt.digits(room.number)}`,
@@ -445,14 +507,14 @@ export default function RoomsManagement() {
         }
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-[#2A468E]">
             <PencilIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {sheet?.mode === 'edit' ? t('রুম সম্পাদনা', 'Edit room') : t('নতুন রুম', 'New room')}
             </h2>
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted tabular-nums">
               {sheet?.mode === 'edit'
                 ? `${t('রুম', 'Room')} ${fmt.digits(sheet.room.number)}`
                 : t('রুম নম্বর ও মাসিক ভাড়া দিন', 'Enter the room number and monthly rent')}
@@ -460,11 +522,21 @@ export default function RoomsManagement() {
           </div>
         </div>
 
+        {sheet?.mode === 'edit' ? (
+          <p className="mt-3 rounded-[8px] border border-[#D7DD7E] bg-[#F6F8D4] px-3 py-2 text-xs font-medium text-[#18264E]">
+            {t(
+              'নতুন ভাড়া পরের মাস থেকে কার্যকর হবে — পুরনো বিল কখনো বদলাবে না।',
+              'Rent applies to future cycles — stored bills never change.',
+            )}
+          </p>
+        ) : null}
+
         <div className="mt-4 space-y-4">
           <Input
             label={t('রুম নম্বর', 'Room number')}
             type="text"
             inputMode="numeric"
+            className="tabular-nums"
             value={roomNumber}
             error={numberError}
             onChange={(event) => {
@@ -477,6 +549,7 @@ export default function RoomsManagement() {
             prefix="৳"
             type="text"
             inputMode="numeric"
+            className="tabular-nums"
             value={rent}
             error={rentError}
             onChange={(event) => {
@@ -490,7 +563,7 @@ export default function RoomsManagement() {
           <button
             type="button"
             onClick={() => setSheet(null)}
-            className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
           >
             {t('বাতিল', 'Cancel')}
           </button>
@@ -498,7 +571,7 @@ export default function RoomsManagement() {
             type="button"
             onClick={save}
             disabled={saving}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90"
           >
             <svg
               width="18"
@@ -517,7 +590,7 @@ export default function RoomsManagement() {
           </button>
         </div>
         {saveError ? (
-          <p className="mt-3 text-sm text-danger">{saveError}</p>
+          <p className="mt-3 text-sm font-semibold text-[#C92A2A]">{saveError}</p>
         ) : null}
       </Sheet>
 
@@ -527,11 +600,11 @@ export default function RoomsManagement() {
         ariaLabel={t('রুম মুছুন', 'Delete room')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
             <TrashIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {deleteTarget
                 ? t(
                     `রুম ${fmt.digits(deleteTarget.number)} মুছবেন?`,
@@ -548,13 +621,13 @@ export default function RoomsManagement() {
           </div>
         </div>
         {deleteError ? (
-          <p className="mt-3 text-sm text-danger">{deleteError}</p>
+          <p className="mt-3 text-sm font-semibold text-[#C92A2A]">{deleteError}</p>
         ) : null}
         <div className="mt-5 flex gap-3">
           <button
             type="button"
             onClick={() => setDeleteTarget(null)}
-            className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
           >
             {t('বাতিল', 'Cancel')}
           </button>
@@ -562,7 +635,7 @@ export default function RoomsManagement() {
             type="button"
             disabled={deleting}
             onClick={confirmDeleteRoom}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#C92A2A] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60"
           >
             <TrashIcon size={18} />
             {deleting ? t('মুছা হচ্ছে…', 'Deleting…') : t('মুছুন', 'Delete')}
