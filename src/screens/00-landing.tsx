@@ -253,16 +253,17 @@ export default function Landing() {
               </Link>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className={buttonClass({
-                    variant: 'ghost',
-                    size: 'sm',
-                    className: 'hidden md:inline-flex',
-                  })}
-                >
-                  {t('লগ ইন', 'Log in')}
-                </Link>
+                <span className="hidden md:inline-flex">
+                  <Link
+                    to="/login"
+                    className={buttonClass({
+                      variant: 'ghost',
+                      size: 'sm',
+                    })}
+                  >
+                    {t('লগ ইন', 'Log in')}
+                  </Link>
+                </span>
                 <Link
                   to="/signup"
                   className={buttonClass({ variant: 'primary', size: 'sm' })}
