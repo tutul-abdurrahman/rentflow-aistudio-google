@@ -383,6 +383,105 @@ describe('enterprise capabilities — memory repository', () => {
     expect((await repo.adminListUsers()).length).toBeGreaterThan(0);
     expect((await repo.adminListAuditLogs()).length).toBeGreaterThan(0);
   });
+
+  it('supports admin user management, membership management, building plan, and owner invites', async () => {
+    const repo = createMemoryRepository();
+    await repo.seedDemo();
+
+    const createdResult = await repo.adminCreateOrInviteUser({
+      mode: 'create',
+      email: 'building-owner@example.com',
+      password: 'Password123!',
+      ownerName: 'নাদিম হাসান',
+      phone: '01711223344',
+      language: 'en',
+      isAdmin: false,
+      newProperty: {
+        name: 'শ্যামলী টাওয়ার',
+        address: 'শ্যামলী, ঢাকা',
+        planName: 'building',
+        roomLimit: 12,
+        approvalStatus: 'approved',
+        subscriptionStatus: 'active',
+      },
+    });
+    expect(createdResult.userId).toBeTruthy();
+    expect(createdResult.propertyId).toBeTruthy();
+
+    let users = await repo.adminListUsers();
+    const nadim = users.find((u) => u.id === createdResult.userId)!;
+    expect(nadim.isAdmin).toBe(false);
+    expect(nadim.language).toBe('en');
+    expect(nadim.memberships).toHaveLength(1);
+    expect(nadim.memberships[0]).toMatchObject({
+      propertyId: createdResult.propertyId,
+      propertyName: 'শ্যামলী টাওয়ার',
+      role: 'owner',
+      status: 'active',
+    });
+
+    // Cannot remove the last platform admin
+    const primaryAdmin = users.find((u) => u.isAdmin)!;
+    await expect(
+      repo.adminUpdateUser({
+        userId: primaryAdmin.id,
+        ownerName: primaryAdmin.ownerName,
+        phone: primaryAdmin.phone,
+        language: 'en',
+        isAdmin: false,
+      }),
+    ).rejects.toThrow('LAST_ADMIN_REQUIRED');
+
+    // Promote Nadim to admin, then demote is allowed
+    await repo.adminUpdateUser({
+      userId: nadim.id,
+      ownerName: 'নাদিম চৌধুরী',
+      phone: '01711000000',
+      language: 'bn',
+      isAdmin: true,
+    });
+    users = await repo.adminListUsers();
+    expect(users.find((u) => u.id === nadim.id)?.isAdmin).toBe(true);
+    expect(users.find((u) => u.id === nadim.id)?.ownerName).toBe('নাদিম চৌধুরী');
+
+    // Cannot demote sole owner of a property
+    await expect(
+      repo.adminManageMembership({
+        userId: nadim.id,
+        propertyId: createdResult.propertyId!,
+        role: 'manager',
+        status: 'active',
+      }),
+    ).rejects.toThrow('LAST_OWNER_REQUIRED');
+
+    // Assign primaryAdmin as manager, then add another property via adminCreateProperty
+    await repo.adminManageMembership({
+      userId: primaryAdmin.id,
+      propertyId: createdResult.propertyId!,
+      role: 'manager',
+      status: 'active',
+    });
+    const extraProp = await repo.adminCreateProperty({
+      ownerId: nadim.id,
+      name: 'বনানী হাইটস',
+      address: 'বনানী',
+      planName: 'building',
+      roomLimit: 8,
+      approvalStatus: 'approved',
+      subscriptionStatus: 'active',
+    });
+    expect(extraProp.planName).toBe('building');
+
+    // Invite with 'owner' role directly
+    const invited = await repo.adminCreateOrInviteUser({
+      mode: 'invite',
+      email: 'co-owner@example.com',
+      role: 'owner',
+      existingPropertyId: extraProp.id,
+    });
+    expect(invited.invite?.role).toBe('owner');
+    expect(invited.propertyId).toBe(extraProp.id);
+  });
 });
 
 describe('bill cycle acceptance — fresh repository', () => {

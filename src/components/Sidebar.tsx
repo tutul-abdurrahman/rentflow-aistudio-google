@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '../lib/cn';
-import { useI18n, type I18n } from '../lib/i18n';
+import { useI18n, type I18n, type Lang } from '../lib/i18n';
 import type { Property, PropertyRole } from '../lib/types';
 
 export type PropertyWithRole = Property & { role: PropertyRole };
@@ -16,6 +16,7 @@ export interface SidebarProps {
   role?: PropertyRole | null;
   isAdmin?: boolean;
   onSwitchProperty?: (id: string) => void;
+  onChangeLang?: (lang: Lang) => void;
 }
 
 interface NavItem {
@@ -139,10 +140,10 @@ function statusDotClass(prop: Property): string {
     prop.subscriptionStatus !== 'expired' &&
     prop.subscriptionStatus !== 'suspended'
   ) {
-    return 'bg-success';
+    return 'bg-[#047857]';
   }
-  if (prop.approvalStatus === 'pending') return 'bg-warning';
-  return 'bg-danger';
+  if (prop.approvalStatus === 'pending') return 'bg-[#C7CE5B]';
+  return 'bg-[#DC2626]';
 }
 
 export default function Sidebar({
@@ -154,9 +155,10 @@ export default function Sidebar({
   role,
   isAdmin = false,
   onSwitchProperty,
+  onChangeLang,
 }: SidebarProps) {
   const { pathname } = useLocation();
-  const { t } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const visibleItems = ITEMS.filter((item) => {
@@ -166,50 +168,56 @@ export default function Sidebar({
 
   const currentName = activeProperty?.name || propertyName || '—';
   const currentRole = activeProperty?.role ?? role;
+  const switchLang = (next: Lang) => {
+    if (onChangeLang) onChangeLang(next);
+    else setLang(next);
+  };
 
   return (
     <aside
-      className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-white/10 bg-[#12202A] text-white lg:flex"
+      className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-[#F8FBE2]/[0.13] bg-[#18264E] text-[#F8FBE2] lg:flex"
       aria-label={t('সাইডবার', 'Sidebar')}
     >
-      <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#149A89] to-[#0B6A5F] text-white shadow-[0_4px_12px_rgba(13,122,109,0.45)]">
+      <div className="flex items-center gap-3 border-b border-[#F8FBE2]/[0.13] px-5 py-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#4B9CC2]/40 bg-[#213364] text-[#C7CE5B] shadow-[0_4px_12px_rgba(22,35,71,0.35)]">
           <StrokeIcon size={20}>
             <path d="M3 10.5 12 3l9 7.5" />
             <path d="M5 9.5V21h14V9.5" />
           </StrokeIcon>
         </span>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold tracking-tight text-white">RentFlow</p>
-          <p className="truncate text-xs text-slate-400">
+          <p className="font-display truncate text-base font-bold tracking-tight text-[#F8FBE2]">
+            RentFlow
+          </p>
+          <p className="truncate text-xs text-[#B8D4E6]">
             {t('ভাড়া ও বিল ব্যবস্থাপনা', 'Rent and bill management')}
           </p>
         </div>
       </div>
 
       {/* Property Switcher */}
-      <div className="border-b border-white/10 px-3 py-3">
+      <div className="border-b border-[#F8FBE2]/[0.13] px-3 py-3">
         {loading ? (
-          <div className="h-12 w-full animate-pulse rounded-lg bg-white/10" aria-hidden="true" />
+          <div className="h-12 w-full animate-pulse rounded-[8px] bg-[#F8FBE2]/10" aria-hidden="true" />
         ) : (
           <div className="relative">
             <button
               type="button"
               onClick={() => setSwitcherOpen((v) => !v)}
               aria-expanded={switcherOpen}
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-2.5 text-left transition-colors hover:border-white/25 hover:bg-white/[0.1]"
+              className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-[#F8FBE2]/15 bg-[#213364] px-3 py-2.5 text-left transition-colors hover:border-[#4B9CC2]/60 hover:bg-[#253668]"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">
+                <p className="truncate text-xs font-semibold text-[#F8FBE2]">
                   {currentName}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-emerald-300/90">
+                <p className="mt-0.5 text-[11px] font-medium text-[#C7CE5B]">
                   {roleLabel(currentRole, t)}
                 </p>
               </div>
               <svg
                 className={cn(
-                  'shrink-0 text-slate-400 transition-transform',
+                  'shrink-0 text-[#B8D4E6] transition-transform',
                   switcherOpen && 'rotate-180',
                 )}
                 width="16"
@@ -227,7 +235,7 @@ export default function Sidebar({
             </button>
 
             {switcherOpen ? (
-              <div className="mt-1.5 rounded-lg border border-white/12 bg-[#1A2D3B] p-1.5 shadow-pop">
+              <div className="mt-1.5 rounded-[8px] border border-[#F8FBE2]/15 bg-[#213364] p-1.5 shadow-pop">
                 <div className="max-h-48 space-y-0.5 overflow-y-auto">
                   {properties.map((prop) => {
                     const selected = activeProperty?.id === prop.id;
@@ -240,10 +248,10 @@ export default function Sidebar({
                           if (!selected) onSwitchProperty?.(prop.id);
                         }}
                         className={cn(
-                          'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
+                          'flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-xs transition-colors',
                           selected
-                            ? 'bg-[#0D7A6D] font-semibold text-white'
-                            : 'text-slate-200 hover:bg-white/10',
+                            ? 'bg-[#2A468E] font-semibold text-white ring-1 ring-[#C7CE5B]/60'
+                            : 'text-[#F8FBE2]/85 hover:bg-[#F8FBE2]/[0.08]',
                         )}
                       >
                         <span
@@ -254,7 +262,12 @@ export default function Sidebar({
                           aria-hidden="true"
                         />
                         <span className="min-w-0 flex-1 truncate">{prop.name}</span>
-                        <span className={cn('shrink-0 text-[10px]', selected ? 'text-white/80' : 'text-slate-400')}>
+                        <span
+                          className={cn(
+                            'shrink-0 text-[10px]',
+                            selected ? 'text-[#C7CE5B]' : 'text-[#B8D4E6]',
+                          )}
+                        >
                           {roleLabel(prop.role, t)}
                         </span>
                       </button>
@@ -264,7 +277,7 @@ export default function Sidebar({
                 <Link
                   to="/properties/new"
                   onClick={() => setSwitcherOpen(false)}
-                  className="mt-1 flex items-center gap-1.5 border-t border-white/10 px-2.5 pt-2 pb-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200"
+                  className="mt-1 flex items-center gap-1.5 border-t border-[#F8FBE2]/[0.13] px-2.5 pt-2 pb-1 text-xs font-semibold text-[#C7CE5B] hover:text-[#FAFBE8]"
                 >
                   <span>{t('+ নতুন প্রপার্টি', '+ Add property')}</span>
                 </Link>
@@ -282,10 +295,10 @@ export default function Sidebar({
               key={item.to}
               to={item.to}
               className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all',
+                'flex items-center gap-3 rounded-[8px] px-3 py-2.5 text-sm transition-all',
                 active
-                  ? 'bg-gradient-to-r from-[#118B7C] to-[#0D7A6D] font-semibold text-white shadow-[0_4px_12px_-2px_rgba(13,122,109,0.5)]'
-                  : 'text-slate-300 hover:bg-white/[0.07] hover:text-white',
+                  ? 'bg-[#2A468E] font-semibold text-white shadow-[inset_3px_0_0_#C7CE5B]'
+                  : 'text-[#B8D4E6] hover:bg-[#F8FBE2]/[0.08] hover:text-[#F8FBE2]',
               )}
               aria-current={active ? 'page' : undefined}
             >
@@ -298,7 +311,7 @@ export default function Sidebar({
         {isAdmin ? (
           <Link
             to="/admin"
-            className="mt-3 flex items-center gap-3 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-400/20"
+            className="mt-3 flex items-center gap-3 rounded-[8px] border border-[#C7CE5B]/35 bg-[#C7CE5B]/12 px-3 py-2.5 text-sm font-semibold text-[#C7CE5B] transition-colors hover:bg-[#C7CE5B]/20"
           >
             <StrokeIcon>
               <path d="M12 2 3 7v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V7l-9-5z" />
@@ -308,23 +321,63 @@ export default function Sidebar({
         ) : null}
       </nav>
 
-      <div className="border-t border-white/10 px-5 py-4">
+      <div className="space-y-3 border-t border-[#F8FBE2]/[0.13] px-4 py-4">
+        <div
+          className="flex items-center justify-between gap-2"
+          role="group"
+          aria-label={t('ভাষা পরিবর্তন', 'Language switch')}
+        >
+          <span className="text-xs font-medium text-[#B8D4E6]">
+            {t('ভাষা', 'Language')}
+          </span>
+          <div className="inline-flex items-center rounded-full border border-[#F8FBE2]/15 bg-[#213364] p-0.5">
+            <button
+              type="button"
+              aria-pressed={lang === 'en'}
+              onClick={() => switchLang('en')}
+              className={cn(
+                'min-h-[28px] rounded-full px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+                lang === 'en'
+                  ? 'bg-[#C7CE5B] text-[#18264E]'
+                  : 'text-[#B8D4E6] hover:text-[#F8FBE2]',
+              )}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              aria-pressed={lang === 'bn'}
+              onClick={() => switchLang('bn')}
+              className={cn(
+                'min-h-[28px] rounded-full px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+                lang === 'bn'
+                  ? 'bg-[#C7CE5B] text-[#18264E]'
+                  : 'text-[#B8D4E6] hover:text-[#F8FBE2]',
+              )}
+            >
+              {t('বাংলা', 'বাংলা')}
+            </button>
+          </div>
+        </div>
+
         {loading ? (
           <div className="flex items-center gap-3" aria-hidden="true">
-            <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-white/10" />
+            <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-[#F8FBE2]/10" />
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-3.5 w-24 animate-pulse rounded bg-white/10" />
-              <div className="h-3 w-32 animate-pulse rounded bg-white/10" />
+              <div className="h-3.5 w-24 animate-pulse rounded bg-[#F8FBE2]/10" />
+              <div className="h-3 w-32 animate-pulse rounded bg-[#F8FBE2]/10" />
             </div>
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/12 text-sm font-bold text-emerald-300 ring-1 ring-white/15">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#213364] text-sm font-bold text-[#C7CE5B] ring-1 ring-[#4B9CC2]/40">
               {ownerName ? ownerName.charAt(0) : '—'}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{ownerName || '—'}</p>
-              <p className="truncate text-xs text-slate-400">{currentName}</p>
+              <p className="truncate text-sm font-semibold text-[#F8FBE2]">
+                {ownerName || '—'}
+              </p>
+              <p className="truncate text-xs text-[#B8D4E6]">{currentName}</p>
             </div>
           </div>
         )}

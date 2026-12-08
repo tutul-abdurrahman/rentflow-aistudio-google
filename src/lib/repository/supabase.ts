@@ -15,6 +15,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
   Adjustment,
+  AdminUserMembership,
   AdminUserSummary,
   AuditLogEntry,
   Bill,
@@ -46,7 +47,12 @@ import type {
 import type {
   AddFinanceInput,
   AddTenantInput,
+  AdminCreateOrInviteUserInput,
+  AdminCreateOrInviteUserResult,
+  AdminCreatePropertyInput,
+  AdminManageMembershipInput,
   AdminReviewPropertyInput,
+  AdminUpdateUserInput,
   CreatePropertyInput,
   MoveOutInput,
   PaymentInput,
@@ -110,8 +116,16 @@ function mapRpcError(error: { code?: string; message?: string }): Error {
     'PROPERTY_NOT_FOUND',
     'PROPERTY_NOT_APPROVED',
     'LAST_OWNER_REQUIRED',
+    'LAST_ADMIN_REQUIRED',
     'INVALID_ROLE',
+    'INVALID_STATUS',
+    'INVALID_LANGUAGE',
     'MEMBER_NOT_FOUND',
+    'USER_NOT_FOUND',
+    'USER_EXISTS',
+    'WEAK_PASSWORD',
+    'EMAIL_REQUIRED',
+    'ADMIN_EDGE_FN_UNAVAILABLE',
   ]) {
     if (msg.includes(code)) return new Error(code)
   }
@@ -327,7 +341,12 @@ function mapApprovalStatus(value: string | undefined): PropertyApprovalStatus {
 }
 
 function mapPlanName(value: string | undefined): PropertyPlanName {
-  if (value === 'starter' || value === 'pro' || value === 'enterprise') {
+  if (
+    value === 'building' ||
+    value === 'starter' ||
+    value === 'pro' ||
+    value === 'enterprise'
+  ) {
     return value
   }
   return 'free'
@@ -382,11 +401,13 @@ function mapMember(row: PropertyMemberRow): PropertyMember {
 }
 
 function mapInvite(row: PropertyInviteRow): PropertyInvite {
+  const role: PropertyRole =
+    row.role === 'owner' || row.role === 'caretaker' ? row.role : 'manager'
   return {
     id: row.id,
     propertyId: row.property_id,
     email: row.email,
-    role: row.role === 'caretaker' ? 'caretaker' : 'manager',
+    role,
     token: row.token,
     invitedBy: row.invited_by,
     status:
@@ -395,6 +416,123 @@ function mapInvite(row: PropertyInviteRow): PropertyInvite {
         : 'pending',
     createdAt: row.created_at,
     expiresAt: row.expires_at,
+  }
+}
+
+interface AdminListUserRow {
+  id: string
+  email: string | null
+  owner_name: string | null
+  phone: string | null
+  language: string | null
+  created_at: string
+  is_admin: boolean
+  property_count: Num
+  memberships: unknown
+}
+
+function mapAdminMemberships(value: unknown): AdminUserMembership[] {
+  if (!Array.isArray(value)) return []
+  return value.map((raw) => {
+    const item = (raw ?? {}) as {
+      member_id?: unknown
+      property_id?: unknown
+      property_name?: unknown
+      role?: unknown
+      status?: unknown
+    }
+    const role: PropertyRole =
+      item.role === 'owner' || item.role === 'caretaker'
+        ? item.role
+        : 'manager'
+    return {
+      memberId: String(item.member_id ?? ''),
+      propertyId: String(item.property_id ?? ''),
+      propertyName: String(item.property_name ?? ''),
+      role,
+      status: item.status === 'disabled' ? 'disabled' : 'active',
+    }
+  })
+}
+
+async function invokeAdminCreateUser(
+  client: SupabaseClient,
+  input: AdminCreateOrInviteUserInput,
+): Promise<AdminCreateOrInviteUserResult> {
+  const fnApi = (
+    client as unknown as {
+      functions?: {
+        invoke: (
+          name: string,
+          opts: { body: unknown },
+        ) => Promise<{ data: unknown; error: unknown }>
+      }
+    }
+  ).functions
+  if (!fnApi || typeof fnApi.invoke !== 'function') {
+    throw new Error('ADMIN_EDGE_FN_UNAVAILABLE')
+  }
+
+  let data: unknown
+  let error: unknown
+  try {
+    const res = await fnApi.invoke('admin-create-user', { body: input })
+    data = res.data
+    error = res.error
+  } catch {
+    throw new Error('ADMIN_EDGE_FN_UNAVAILABLE')
+  }
+
+  if (error) {
+    const errObj = error as {
+      message?: string
+      context?: { json?: () => Promise<unknown> }
+    }
+    if (errObj.context && typeof errObj.context.json === 'function') {
+      try {
+        const body = (await errObj.context.json()) as { error?: string } | null
+        if (body?.error) throw mapRpcError({ message: body.error })
+      } catch (inner) {
+        if (
+          inner instanceof Error &&
+          [
+            'FORBIDDEN',
+            'USER_EXISTS',
+            'WEAK_PASSWORD',
+            'EMAIL_REQUIRED',
+            'INVALID_ROLE',
+            'PROPERTY_NOT_FOUND',
+          ].includes(inner.message)
+        ) {
+          throw inner
+        }
+      }
+    }
+    const msg = errObj.message ?? ''
+    if (
+      msg.includes('USER_EXISTS') ||
+      msg.includes('WEAK_PASSWORD') ||
+      msg.includes('FORBIDDEN') ||
+      msg.includes('EMAIL_REQUIRED')
+    ) {
+      throw mapRpcError({ message: msg })
+    }
+    throw new Error('ADMIN_EDGE_FN_UNAVAILABLE')
+  }
+
+  const payload = (data ?? {}) as {
+    userId?: string
+    propertyId?: string
+    invite?: PropertyInviteRow
+    emailSent?: boolean
+    error?: string
+  }
+  if (payload.error) throw mapRpcError({ message: payload.error })
+  return {
+    ...(payload.userId ? { userId: payload.userId } : {}),
+    ...(payload.propertyId ? { propertyId: payload.propertyId } : {}),
+    ...(payload.invite ? { invite: mapInvite(payload.invite) } : {}),
+    ...(payload.emailSent !== undefined ? { emailSent: payload.emailSent } : {}),
   }
 }
 
@@ -2046,9 +2184,9 @@ export function createSupabaseRepository(
         .eq('id', userId)
         .maybeSingle()
       if (error) throw error
-      return (data as { language?: string } | null)?.language === 'en'
-        ? 'en'
-        : 'bn'
+      return (data as { language?: string } | null)?.language === 'bn'
+        ? 'bn'
+        : 'en'
     },
 
     async updateProfileLanguage(lang: 'bn' | 'en'): Promise<void> {
@@ -2132,30 +2270,115 @@ export function createSupabaseRepository(
     },
 
     async adminListUsers(): Promise<AdminUserSummary[]> {
-      const [profilesRes, propsRes] = await Promise.all([
-        client
-          .from('profiles')
-          .select('*')
-          .order('created_at', { ascending: false }),
-        client.from('properties').select('owner_id'),
-      ])
-      if (profilesRes.error) throw profilesRes.error
-      if (propsRes.error) throw propsRes.error
+      const { data, error } = await client.rpc('rpc_admin_list_users')
+      if (error) throw mapRpcError(error)
 
-      const propCount = new Map<string, number>()
-      for (const p of (propsRes.data ?? []) as { owner_id: string }[]) {
-        propCount.set(p.owner_id, (propCount.get(p.owner_id) ?? 0) + 1)
-      }
-
-      return ((profilesRes.data ?? []) as ProfileRow[]).map((row) => ({
+      return ((data ?? []) as AdminListUserRow[]).map((row) => ({
         id: row.id,
         email: row.email ?? '',
-        ownerName: row.owner_name,
-        phone: row.phone,
-        language: row.language === 'en' ? 'en' : 'bn',
-        propertyCount: propCount.get(row.id) ?? 0,
+        ownerName: row.owner_name ?? '',
+        phone: row.phone ?? '',
+        language: row.language === 'bn' ? 'bn' : 'en',
+        propertyCount: num(row.property_count),
+        isAdmin: Boolean(row.is_admin),
+        memberships: mapAdminMemberships(row.memberships),
         createdAt: row.created_at,
       }))
+    },
+
+    async adminUpdateUser(input: AdminUpdateUserInput): Promise<void> {
+      const { error } = await client.rpc('rpc_admin_update_user', {
+        p_user_id: input.userId,
+        p_owner_name: input.ownerName,
+        p_phone: input.phone,
+        p_language: input.language,
+        p_is_admin: input.isAdmin,
+      })
+      if (error) throw mapRpcError(error)
+    },
+
+    async adminManageMembership(
+      input: AdminManageMembershipInput,
+    ): Promise<void> {
+      const { error } = await client.rpc('rpc_admin_manage_membership', {
+        p_user_id: input.userId,
+        p_property_id: input.propertyId,
+        p_role: input.role,
+        p_status: input.status,
+        p_remove: input.remove ?? false,
+      })
+      if (error) throw mapRpcError(error)
+    },
+
+    async adminCreateProperty(
+      input: AdminCreatePropertyInput,
+    ): Promise<Property> {
+      const { data, error } = await client.rpc('rpc_admin_create_property', {
+        p_owner_id: input.ownerId,
+        p_name: input.name,
+        p_address: input.address ?? '',
+        p_owner_phone: input.ownerPhone ?? '',
+        p_plan_name: input.planName,
+        p_room_limit: input.roomLimit,
+        p_approval_status: input.approvalStatus,
+        p_subscription_status: input.subscriptionStatus,
+        p_subscription_ends_at: input.subscriptionEndsAt ?? null,
+      })
+      if (error) throw mapRpcError(error)
+      return mapProperty(data as PropertyRow)
+    },
+
+    async adminCreateOrInviteUser(
+      input: AdminCreateOrInviteUserInput,
+    ): Promise<AdminCreateOrInviteUserResult> {
+      const email = input.email.trim().toLowerCase()
+      if (!email) throw new Error('EMAIL_REQUIRED')
+
+      if (input.mode === 'invite') {
+        const adminId = await authUserId()
+        let targetPropertyId = input.existingPropertyId
+        if (input.newProperty) {
+          const created = await this.adminCreateProperty({
+            ownerId: adminId,
+            name: input.newProperty.name,
+            address: input.newProperty.address ?? '',
+            ownerPhone: input.phone ?? '',
+            planName: input.newProperty.planName ?? 'free',
+            roomLimit: input.newProperty.roomLimit ?? 5,
+            approvalStatus: input.newProperty.approvalStatus ?? 'approved',
+            subscriptionStatus: input.newProperty.subscriptionStatus ?? 'trial',
+          })
+          targetPropertyId = created.id
+        }
+
+        if (targetPropertyId) {
+          const token =
+            typeof crypto !== 'undefined' &&
+            typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+          const { data, error } = await client
+            .from('property_invites')
+            .insert({
+              property_id: targetPropertyId,
+              email,
+              role: input.role ?? 'owner',
+              token,
+              invited_by: adminId,
+              status: 'pending',
+            })
+            .select()
+            .single()
+          if (error) throw mapRpcError(error)
+          return {
+            propertyId: targetPropertyId,
+            invite: mapInvite(data as PropertyInviteRow),
+            emailSent: false,
+          }
+        }
+      }
+
+      return invokeAdminCreateUser(client, { ...input, email })
     },
 
     async adminListAuditLogs(limit = 100): Promise<AuditLogEntry[]> {

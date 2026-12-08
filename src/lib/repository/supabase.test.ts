@@ -511,6 +511,175 @@ class FakeDatabase {
       return { data: null, error: null };
     }
 
+    if (fn === 'rpc_admin_list_users') {
+      const profiles = this.table('profiles').rows;
+      const admins = new Set(
+        this.table('platform_admins').rows.map((r) => String(r.user_id)),
+      );
+      const props = this.table('properties').rows;
+      const members = this.table('property_members').rows;
+      const rows = profiles.map((p) => {
+        const uid = String(p.id);
+        const userMembers = members.filter((m) => m.user_id === uid);
+        const memberships = userMembers.map((m) => {
+          const prop = props.find((pr) => pr.id === m.property_id);
+          return {
+            member_id: m.id,
+            property_id: m.property_id,
+            property_name: prop?.name ?? '',
+            role: m.role,
+            status: m.status,
+          };
+        });
+        const activePropIds = new Set<string>();
+        for (const pr of props) {
+          if (pr.owner_id === uid) activePropIds.add(String(pr.id));
+        }
+        for (const m of userMembers) {
+          if (m.status === 'active') activePropIds.add(String(m.property_id));
+        }
+        return {
+          id: uid,
+          email: p.email ?? '',
+          owner_name: p.owner_name ?? '',
+          phone: p.phone ?? '',
+          language: p.language ?? 'en',
+          created_at: p.created_at,
+          is_admin: admins.has(uid),
+          property_count: activePropIds.size,
+          memberships,
+        };
+      });
+      return { data: rows, error: null };
+    }
+
+    if (fn === 'rpc_admin_update_user') {
+      const uid = String(args.p_user_id);
+      const profile = this.table('profiles').rows.find((p) => p.id === uid);
+      if (!profile) return { data: null, error: { message: 'USER_NOT_FOUND' } };
+      const admins = this.table('platform_admins');
+      const currentlyAdmin = admins.rows.some((a) => a.user_id === uid);
+      if (!args.p_is_admin && currentlyAdmin) {
+        const otherAdmins = admins.rows.filter((a) => a.user_id !== uid);
+        if (otherAdmins.length === 0) {
+          return { data: null, error: { message: 'LAST_ADMIN_REQUIRED' } };
+        }
+      }
+      profile.owner_name = String(args.p_owner_name ?? profile.owner_name);
+      profile.phone = String(args.p_phone ?? profile.phone);
+      profile.language = String(args.p_language ?? profile.language);
+      if (args.p_is_admin) {
+        if (!currentlyAdmin) {
+          admins.rows.push({
+            user_id: uid,
+            email: profile.email,
+            created_at: new Date().toISOString(),
+          });
+        }
+      } else {
+        admins.rows = admins.rows.filter((a) => a.user_id !== uid);
+      }
+      return { data: null, error: null };
+    }
+
+    if (fn === 'rpc_admin_manage_membership') {
+      const uid = String(args.p_user_id);
+      const pid = String(args.p_property_id);
+      const role = String(args.p_role);
+      const status = String(args.p_status);
+      const remove = Boolean(args.p_remove);
+      const prop = this.table('properties').rows.find((p) => p.id === pid);
+      if (!prop) return { data: null, error: { message: 'PROPERTY_NOT_FOUND' } };
+      const profile = this.table('profiles').rows.find((p) => p.id === uid);
+      if (!profile) return { data: null, error: { message: 'USER_NOT_FOUND' } };
+
+      const members = this.table('property_members');
+      const existing = members.rows.find(
+        (m) => m.property_id === pid && m.user_id === uid,
+      );
+      const losingOwner =
+        ((existing && existing.role === 'owner' && existing.status === 'active') ||
+          prop.owner_id === uid) &&
+        (remove || role !== 'owner' || status !== 'active');
+
+      if (losingOwner) {
+        const otherOwner = members.rows.find(
+          (m) =>
+            m.property_id === pid &&
+            m.user_id !== uid &&
+            m.role === 'owner' &&
+            m.status === 'active',
+        );
+        if (!otherOwner) {
+          return { data: null, error: { message: 'LAST_OWNER_REQUIRED' } };
+        }
+        if (prop.owner_id === uid) {
+          prop.owner_id = otherOwner.user_id;
+        }
+      }
+
+      if (remove) {
+        members.rows = members.rows.filter(
+          (m) => !(m.property_id === pid && m.user_id === uid),
+        );
+      } else if (existing) {
+        existing.role = role;
+        existing.status = status;
+      } else {
+        members.rows.push({
+          id: `pm-${pid}-${uid}`,
+          property_id: pid,
+          user_id: uid,
+          role,
+          display_name: profile.owner_name ?? '',
+          status,
+          created_at: new Date().toISOString(),
+        });
+      }
+      return { data: null, error: null };
+    }
+
+    if (fn === 'rpc_admin_create_property') {
+      const ownerId = String(args.p_owner_id);
+      const profile = this.table('profiles').rows.find((p) => p.id === ownerId);
+      if (!profile) return { data: null, error: { message: 'USER_NOT_FOUND' } };
+      const propsState = this.table('properties');
+      const createdAt = new Date().toISOString();
+      const id = `properties-${(propsState.counter += 1)}`;
+      const prop: Row = {
+        id,
+        owner_id: ownerId,
+        name: args.p_name,
+        address: args.p_address ?? '',
+        owner_name: profile.owner_name ?? '',
+        owner_phone: args.p_owner_phone || profile.phone || '',
+        electricity_rate: 0,
+        waste_fee: 0,
+        water_split_rule: 'occupied_plus_one',
+        water_fixed_fee: 0,
+        extra_charges: [],
+        payment_receipt_enabled: true,
+        mid_month_rule: 'day_wise',
+        plan_name: args.p_plan_name,
+        room_limit: args.p_room_limit,
+        approval_status: args.p_approval_status,
+        subscription_status: args.p_subscription_status,
+        subscription_ends_at: args.p_subscription_ends_at ?? null,
+        created_at: createdAt,
+      };
+      propsState.rows.push(prop);
+      this.table('property_members').rows.push({
+        id: `pm-${id}-${ownerId}`,
+        property_id: id,
+        user_id: ownerId,
+        role: 'owner',
+        display_name: profile.owner_name ?? '',
+        status: 'active',
+        created_at: createdAt,
+      });
+      return { data: prop, error: null };
+    }
+
     return { data: null, error: { message: `UNKNOWN_RPC:${fn}` } };
   }
 }
@@ -887,5 +1056,103 @@ describe('Supabase repository — Enterprise RPCs, multi-property, RBAC & admin'
     ).rejects.toThrow('LAST_OWNER_REQUIRED');
     await repo.updateMember(members[0].id, { name: 'রোকেয়া বেগম', role: 'owner' });
     expect((await repo.listMembers())[0].name).toBe('রোকেয়া বেগম');
+  });
+
+  it('routes admin user/membership/property RPCs, building plan, owner invites, and surfaces ADMIN_EDGE_FN_UNAVAILABLE', async () => {
+    const { db, repo } = fakeSupabase();
+
+    // Seed a second user profile in FakeDatabase
+    db.table('profiles').rows.push({
+      id: 'user-2',
+      email: 'staff@example.com',
+      owner_name: 'কামাল উদ্দিন',
+      phone: '01712000111',
+      language: 'en',
+      created_at: '2026-08-01T00:00:00.000Z',
+    });
+
+    const listed = await repo.adminListUsers();
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_admin_list_users');
+    expect(listed).toHaveLength(2);
+    const ownerSummary = listed.find((u) => u.id === OWNER_ID)!;
+    expect(ownerSummary.isAdmin).toBe(true);
+    expect(ownerSummary.memberships).toHaveLength(1);
+    expect(ownerSummary.memberships[0].role).toBe('owner');
+
+    // LAST_ADMIN_REQUIRED when removing last admin
+    await expect(
+      repo.adminUpdateUser({
+        userId: OWNER_ID,
+        ownerName: ownerSummary.ownerName,
+        phone: ownerSummary.phone,
+        language: 'en',
+        isAdmin: false,
+      }),
+    ).rejects.toThrow('LAST_ADMIN_REQUIRED');
+
+    // Update second user and promote to admin
+    await repo.adminUpdateUser({
+      userId: 'user-2',
+      ownerName: 'কামাল হোসেন',
+      phone: '01712999888',
+      language: 'bn',
+      isAdmin: true,
+    });
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_admin_update_user');
+
+    // Create property for user-2 with building plan
+    const createdProp = await repo.adminCreateProperty({
+      ownerId: 'user-2',
+      name: 'গুলশান ভবন',
+      address: 'গুলশান-২',
+      planName: 'building',
+      roomLimit: 15,
+      approvalStatus: 'approved',
+      subscriptionStatus: 'active',
+    });
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_admin_create_property');
+    expect(createdProp.planName).toBe('building');
+
+    // Manage membership: add OWNER_ID as manager, then remove
+    await repo.adminManageMembership({
+      userId: OWNER_ID,
+      propertyId: createdProp.id,
+      role: 'manager',
+      status: 'active',
+    });
+    expect(db.rpcCalls.at(-1)?.fn).toBe('rpc_admin_manage_membership');
+
+    await expect(
+      repo.adminManageMembership({
+        userId: 'user-2',
+        propertyId: createdProp.id,
+        role: 'manager',
+        status: 'active',
+      }),
+    ).rejects.toThrow('LAST_OWNER_REQUIRED');
+
+    // Invite with 'owner' role directly via property_invites without Edge Function
+    const inviteRes = await repo.adminCreateOrInviteUser({
+      mode: 'invite',
+      email: 'new-owner@example.com',
+      role: 'owner',
+      newProperty: {
+        name: 'উত্তরা অ্যাপার্টমেন্ট',
+        planName: 'building',
+        roomLimit: 10,
+      },
+    });
+    expect(inviteRes.propertyId).toBeTruthy();
+    expect(inviteRes.invite?.role).toBe('owner');
+    expect(inviteRes.emailSent).toBe(false);
+
+    // mode: 'create' without Edge Function surfaces ADMIN_EDGE_FN_UNAVAILABLE
+    await expect(
+      repo.adminCreateOrInviteUser({
+        mode: 'create',
+        email: 'direct@example.com',
+        password: 'Password123!',
+      }),
+    ).rejects.toThrow('ADMIN_EDGE_FN_UNAVAILABLE');
   });
 });

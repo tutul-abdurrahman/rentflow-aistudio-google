@@ -128,18 +128,18 @@ describe('i18n foundation', () => {
   });
 
   describe('t() — inline string picker', () => {
-    it('returns the Bangla string in Bangla and the English string in English', () => {
+    it('returns the English string by default and the Bangla string when Bangla is stored', () => {
       installStorage(memoryStorage());
-      const bangla = renderProbe();
-      expect(bangla).toContain('bn|বাংলা');
-      expect(bangla).not.toContain('Bangla');
-
-      const storage = memoryStorage();
-      storage.setItem(LANG_STORAGE_KEY, 'en');
-      installStorage(storage);
       const english = renderProbe();
       expect(english).toContain('en|Bangla');
       expect(english).not.toContain('বাংলা');
+
+      const storage = memoryStorage();
+      storage.setItem(LANG_STORAGE_KEY, 'bn');
+      installStorage(storage);
+      const bangla = renderProbe();
+      expect(bangla).toContain('bn|বাংলা');
+      expect(bangla).not.toContain('Bangla');
     });
   });
 
@@ -219,12 +219,12 @@ describe('i18n foundation', () => {
 
     it('is bound to the provider language', () => {
       installStorage(memoryStorage());
-      expect(renderProbe()).toContain('৳১২,৩৪৫|আগস্ট ২০২৬|১৪ আগস্ট ২০২৬|২/৫ কিস্তি');
+      expect(renderProbe()).toContain('৳12,345|August 2026|14 August 2026|2/5 installments');
 
       const storage = memoryStorage();
-      storage.setItem(LANG_STORAGE_KEY, 'en');
+      storage.setItem(LANG_STORAGE_KEY, 'bn');
       installStorage(storage);
-      expect(renderProbe()).toContain('৳12,345|August 2026|14 August 2026|2/5 installments');
+      expect(renderProbe()).toContain('৳১২,৩৪৫|আগস্ট ২০২৬|১৪ আগস্ট ২০২৬|২/৫ কিস্তি');
     });
   });
 
@@ -234,28 +234,28 @@ describe('i18n foundation', () => {
       installStorage(storage);
 
       const store = createLanguageStore();
-      expect(store.get()).toBe('bn');
+      expect(store.get()).toBe('en');
 
-      store.set('en');
-      expect(storage.getItem(LANG_STORAGE_KEY)).toBe('en');
+      store.set('bn');
+      expect(storage.getItem(LANG_STORAGE_KEY)).toBe('bn');
 
       // A fresh store = a page reload.
       const reloaded = createLanguageStore();
-      expect(reloaded.get()).toBe('en');
+      expect(reloaded.get()).toBe('bn');
     });
 
-    it('defaults to Bangla when the stored value is missing or invalid', () => {
+    it('defaults to English when the stored value is missing or invalid', () => {
       const storage = memoryStorage();
       installStorage(storage);
 
-      expect(readStoredLang()).toBe('bn');
-      expect(DEFAULT_LANG).toBe('bn');
+      expect(readStoredLang()).toBe('en');
+      expect(DEFAULT_LANG).toBe('en');
 
       storage.setItem(LANG_STORAGE_KEY, 'fr');
-      expect(readStoredLang()).toBe('bn');
+      expect(readStoredLang()).toBe('en');
 
       storage.setItem(LANG_STORAGE_KEY, '');
-      expect(readStoredLang()).toBe('bn');
+      expect(readStoredLang()).toBe('en');
     });
 
     it('notifies subscribers when the language changes', () => {
@@ -265,11 +265,11 @@ describe('i18n foundation', () => {
       const unsubscribe = store.subscribe(() => {
         hits += 1;
       });
-      store.set('en');
-      unsubscribe();
       store.set('bn');
+      unsubscribe();
+      store.set('en');
       expect(hits).toBe(1);
-      expect(store.get()).toBe('bn');
+      expect(store.get()).toBe('en');
     });
   });
 
@@ -277,29 +277,29 @@ describe('i18n foundation', () => {
     it('never throws when reading or writing localStorage', () => {
       installThrowingStorage();
       expect(() => readStoredLang()).not.toThrow();
-      expect(readStoredLang()).toBe('bn');
-      expect(() => writeStoredLang('en')).not.toThrow();
+      expect(readStoredLang()).toBe('en');
+      expect(() => writeStoredLang('bn')).not.toThrow();
     });
 
     it('never throws when the storage methods themselves throw', () => {
       installStorage(blockedStorage());
       expect(() => readStoredLang()).not.toThrow();
-      expect(readStoredLang()).toBe('bn');
-      expect(() => writeStoredLang('en')).not.toThrow();
+      expect(readStoredLang()).toBe('en');
+      expect(() => writeStoredLang('bn')).not.toThrow();
     });
 
     it('keeps the language in memory when storage is unavailable', () => {
       installThrowingStorage();
       const store = createLanguageStore();
-      expect(store.get()).toBe('bn');
-      expect(() => store.set('en')).not.toThrow();
       expect(store.get()).toBe('en');
+      expect(() => store.set('bn')).not.toThrow();
+      expect(store.get()).toBe('bn');
     });
 
     it('still renders the provider when storage is unavailable', () => {
       installThrowingStorage();
       expect(() => renderProbe()).not.toThrow();
-      expect(renderProbe()).toContain('bn|বাংলা|৳১২,৩৪৫');
+      expect(renderProbe()).toContain('en|Bangla|৳12,345');
     });
   });
 

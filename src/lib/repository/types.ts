@@ -98,6 +98,61 @@ export interface AdminReviewPropertyInput {
   rejectionReason?: string | null;
 }
 
+export interface AdminUpdateUserInput {
+  userId: string;
+  ownerName: string;
+  phone: string;
+  language: 'bn' | 'en';
+  isAdmin: boolean;
+}
+
+export interface AdminManageMembershipInput {
+  userId: string;
+  propertyId: string;
+  role: PropertyRole;
+  status: 'active' | 'disabled';
+  remove?: boolean;
+}
+
+export interface AdminCreatePropertyInput {
+  ownerId: string;
+  name: string;
+  address?: string;
+  ownerPhone?: string;
+  planName: PropertyPlanName;
+  roomLimit: number;
+  approvalStatus: PropertyApprovalStatus;
+  subscriptionStatus: SubscriptionStatus;
+  subscriptionEndsAt?: string | null;
+}
+
+export interface AdminCreateOrInviteUserInput {
+  mode: 'create' | 'invite';
+  email: string;
+  password?: string;
+  ownerName?: string;
+  phone?: string;
+  language?: 'bn' | 'en';
+  isAdmin?: boolean;
+  role?: PropertyRole;
+  existingPropertyId?: string;
+  newProperty?: {
+    name: string;
+    address?: string;
+    planName?: PropertyPlanName;
+    roomLimit?: number;
+    approvalStatus?: PropertyApprovalStatus;
+    subscriptionStatus?: SubscriptionStatus;
+  };
+}
+
+export interface AdminCreateOrInviteUserResult {
+  userId?: string;
+  propertyId?: string;
+  invite?: PropertyInvite;
+  emailSent?: boolean;
+}
+
 export interface RentFlowRepository {
   // ---- multi-property context & lifecycle ----
   listMyProperties(): Promise<(Property & { role: PropertyRole })[]>;
@@ -129,7 +184,7 @@ export interface RentFlowRepository {
   listMembers(): Promise<PropertyMember[]>;
   inviteMember(input: {
     email: string;
-    role: 'manager' | 'caretaker';
+    role: PropertyRole;
   }): Promise<PropertyInvite>;
   listInvites(): Promise<PropertyInvite[]>;
   revokeInvite(inviteId: string): Promise<void>;
@@ -247,6 +302,12 @@ export interface RentFlowRepository {
   >;
   adminReviewProperty(input: AdminReviewPropertyInput): Promise<Property>;
   adminListUsers(): Promise<AdminUserSummary[]>;
+  adminUpdateUser(input: AdminUpdateUserInput): Promise<void>;
+  adminManageMembership(input: AdminManageMembershipInput): Promise<void>;
+  adminCreateProperty(input: AdminCreatePropertyInput): Promise<Property>;
+  adminCreateOrInviteUser(
+    input: AdminCreateOrInviteUserInput,
+  ): Promise<AdminCreateOrInviteUserResult>;
   adminListAuditLogs(limit?: number): Promise<AuditLogEntry[]>;
 
   // ---- demo ----

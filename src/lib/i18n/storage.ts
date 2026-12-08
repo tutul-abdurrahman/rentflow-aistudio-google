@@ -1,7 +1,7 @@
 /**
  * RentFlow — language persistence.
  *
- * One key: `rentflow.lang`, values 'bn' | 'en'. Bangla is the default when
+ * One key: `rentflow.lang`, values 'bn' | 'en'. English is the default when
  * the key is absent, empty or holds an unknown value.
  *
  * `localStorage` is unavailable in Safari private mode, in sandboxed iframes
@@ -15,8 +15,8 @@ import type { Lang } from './types';
 /** localStorage key holding the chosen UI language. */
 export const LANG_STORAGE_KEY = 'rentflow.lang';
 
-/** Bangla is the product's primary language — the default when nothing is stored. */
-export const DEFAULT_LANG: Lang = 'bn';
+/** English is the default when nothing is stored; Bangla is one click away. */
+export const DEFAULT_LANG: Lang = 'en';
 
 /** The storage object, or null when it is missing or the property access throws. */
 function getStorage(): Storage | null {
@@ -31,7 +31,7 @@ function getStorage(): Storage | null {
   }
 }
 
-/** The stored language, or 'bn' when absent/invalid/unavailable. Never throws. */
+/** The stored language, or DEFAULT_LANG ('en') when absent/invalid/unavailable. Never throws. */
 export function readStoredLang(): Lang {
   try {
     const store = getStorage();

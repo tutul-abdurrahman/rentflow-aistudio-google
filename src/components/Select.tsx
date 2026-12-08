@@ -30,7 +30,7 @@ export default function Select({
       {label ? (
         <label
           htmlFor={selectId}
-          className="mb-1.5 block text-sm font-medium text-ink"
+          className="mb-1.5 block text-sm font-semibold text-ink"
         >
           {label}
         </label>
@@ -40,11 +40,13 @@ export default function Select({
         <select
           id={selectId}
           className={cn(
-            'w-full appearance-none rounded-input border bg-surface-raised leading-normal text-ink shadow-[0_1px_2px_rgba(18,32,42,0.03)] transition-colors hover:border-border-strong focus:border-border-focus disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-faint',
+            'w-full appearance-none rounded-[8px] border bg-surface-raised leading-normal text-ink shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] focus:outline-none focus:ring-3 disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-ink-faint',
             compact
-              ? 'py-2 pl-3.5 pr-9 text-xs font-medium'
-              : 'py-3 pl-4 pr-10 text-sm font-medium',
-            error ? 'border-danger' : 'border-border',
+              ? 'min-h-[36px] py-1.5 pl-3 pr-9 text-xs font-medium'
+              : 'min-h-[44px] py-2.5 pl-3.5 pr-10 text-sm font-medium',
+            error
+              ? 'border-[#DC2626] bg-[#FEF2F2] focus:border-[#C92A2A] focus:ring-[#FCA5A5]/45'
+              : 'border-border-strong focus:border-[#2A468E] focus:ring-[#C2D1EE]',
             className,
           )}
           aria-invalid={error ? true : undefined}
@@ -56,7 +58,7 @@ export default function Select({
         <span
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-y-0 flex items-center justify-center text-ink-faint',
+            'pointer-events-none absolute inset-y-0 flex items-center justify-center text-ink-muted',
             compact ? 'right-2.5' : 'right-3.5',
           )}
         >
@@ -65,11 +67,11 @@ export default function Select({
       </div>
 
       {error ? (
-        <p id={messageId} className="mt-1.5 text-xs text-danger">
+        <p id={messageId} className="mt-1.5 text-xs font-semibold text-[#C92A2A]">
           {error}
         </p>
       ) : helper ? (
-        <p id={messageId} className="mt-1.5 text-xs text-ink-faint">
+        <p id={messageId} className="mt-1.5 text-xs text-ink-muted">
           {helper}
         </p>
       ) : null}

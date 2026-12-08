@@ -8,6 +8,7 @@
 
 import type {
   Adjustment,
+  AdminUserMembership,
   AdminUserSummary,
   AuditLogEntry,
   Bill,
@@ -31,7 +32,12 @@ import type {
 import type {
   AddFinanceInput,
   AddTenantInput,
+  AdminCreateOrInviteUserInput,
+  AdminCreateOrInviteUserResult,
+  AdminCreatePropertyInput,
+  AdminManageMembershipInput,
   AdminReviewPropertyInput,
+  AdminUpdateUserInput,
   CreatePropertyInput,
   MoveOutInput,
   PaymentInput,
@@ -89,19 +95,42 @@ interface PropertyStore {
   ownerEmail: string
 }
 
+interface MemoryUserRecord {
+  id: string
+  email: string
+  ownerName: string
+  phone: string
+  language: 'bn' | 'en'
+  isAdmin: boolean
+  createdAt: string
+}
+
 export function createMemoryRepository(
   options: MemoryRepositoryOptions = {},
 ): RentFlowRepository {
   const seed = options.seed ?? true
   const currentUserId = 'user-owner-1'
   const currentUserEmail = 'owner@rentflow.local'
-  let platformAdmin = true
-  let profileLanguage: 'bn' | 'en' = 'bn'
+  let profileLanguage: 'bn' | 'en' = 'en'
   let sequence = 1
 
   let stores: Map<string, PropertyStore> | null = null
   let activePropertyId: string | null = null
   let auditLogs: AuditLogEntry[] = []
+  const users = new Map<string, MemoryUserRecord>([
+    [
+      currentUserId,
+      {
+        id: currentUserId,
+        email: currentUserEmail,
+        ownerName: DEMO_PROPERTY.ownerName,
+        phone: DEMO_PROPERTY.ownerPhone,
+        language: profileLanguage,
+        isAdmin: true,
+        createdAt: DEMO_PROPERTY.createdAt,
+      },
+    ],
+  ])
 
   const nextId = (prefix: string): string => `${prefix}-${sequence++}`
   const nowIso = (): string => new Date().toISOString()
@@ -1056,11 +1085,13 @@ export function createMemoryRepository(
 
     async updateProfileLanguage(lang: 'bn' | 'en'): Promise<void> {
       profileLanguage = lang
+      const current = users.get(currentUserId)
+      if (current) current.language = lang
     },
 
     // ---- super-admin (/admin) ----
     async isPlatformAdmin(): Promise<boolean> {
-      return platformAdmin
+      return users.get(currentUserId)?.isAdmin ?? false
     },
 
     async adminListAllProperties(): Promise<
@@ -1098,17 +1129,292 @@ export function createMemoryRepository(
 
     async adminListUsers(): Promise<AdminUserSummary[]> {
       const map = ensureStores()
-      return [
+      const result: AdminUserSummary[] = []
+
+      for (const user of users.values()) {
+        const memberships: AdminUserMembership[] = []
+        const propertyIds = new Set<string>()
+        for (const store of map.values()) {
+          const prop = store.state.property
+          const member = store.members.find((m) => m.userId === user.id)
+          if (member) {
+            memberships.push({
+              memberId: member.id,
+              propertyId: prop.id,
+              propertyName: prop.name,
+              role: member.role,
+              status: member.status,
+            })
+            if (member.status === 'active') {
+              propertyIds.add(prop.id)
+            }
+          }
+        }
+        result.push({
+          id: user.id,
+          email: user.email,
+          ownerName: user.ownerName,
+          phone: user.phone,
+          language: user.language,
+          propertyCount: propertyIds.size,
+          isAdmin: user.isAdmin,
+          memberships,
+          createdAt: user.createdAt,
+        })
+      }
+
+      return result.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    },
+
+    async adminUpdateUser(input: AdminUpdateUserInput): Promise<void> {
+      const user = users.get(input.userId)
+      if (!user) throw new Error('USER_NOT_FOUND')
+      if (!input.isAdmin && user.isAdmin) {
+        const hasOtherAdmin = [...users.values()].some(
+          (u) => u.id !== input.userId && u.isAdmin,
+        )
+        if (!hasOtherAdmin) throw new Error('LAST_ADMIN_REQUIRED')
+      }
+      user.ownerName = input.ownerName.trim()
+      user.phone = input.phone.trim()
+      user.language = input.language
+      user.isAdmin = input.isAdmin
+      if (input.userId === currentUserId) {
+        profileLanguage = input.language
+      }
+      recordAudit(null, 'admin.update_user', 'profile', input.userId, {
+        ownerName: user.ownerName,
+        phone: user.phone,
+        language: user.language,
+        isAdmin: user.isAdmin,
+      })
+    },
+
+    async adminManageMembership(
+      input: AdminManageMembershipInput,
+    ): Promise<void> {
+      const map = ensureStores()
+      const store = map.get(input.propertyId)
+      if (!store) throw new Error('PROPERTY_NOT_FOUND')
+      const user = users.get(input.userId)
+      if (!user) throw new Error('USER_NOT_FOUND')
+
+      const existing = store.members.find((m) => m.userId === input.userId)
+      const losingOwner =
+        existing?.role === 'owner' &&
+        existing.status === 'active' &&
+        (input.remove || input.role !== 'owner' || input.status !== 'active')
+
+      if (losingOwner) {
+        const otherOwner = store.members.find(
+          (m) =>
+            m.userId !== input.userId &&
+            m.role === 'owner' &&
+            m.status === 'active',
+        )
+        if (!otherOwner) throw new Error('LAST_OWNER_REQUIRED')
+        const otherUser = users.get(otherOwner.userId)
+        if (otherUser) {
+          store.ownerEmail = otherUser.email
+          store.state.property.ownerName = otherUser.ownerName
+        }
+      }
+
+      if (input.remove) {
+        store.members = store.members.filter((m) => m.userId !== input.userId)
+      } else if (existing) {
+        existing.role = input.role
+        existing.status = input.status
+      } else {
+        store.members.push({
+          id: `mem-${store.state.property.id}-${user.id}`,
+          propertyId: store.state.property.id,
+          userId: user.id,
+          email: user.email,
+          name: user.ownerName,
+          role: input.role,
+          status: input.status,
+          createdAt: nowIso(),
+        })
+      }
+
+      recordAudit(
+        input.propertyId,
+        'admin.manage_membership',
+        'property_member',
+        input.userId,
         {
-          id: currentUserId,
-          email: currentUserEmail,
-          ownerName: DEMO_PROPERTY.ownerName,
-          phone: DEMO_PROPERTY.ownerPhone,
-          language: profileLanguage,
-          propertyCount: map.size,
-          createdAt: DEMO_PROPERTY.createdAt,
+          userId: input.userId,
+          propertyId: input.propertyId,
+          role: input.role,
+          status: input.status,
+          remove: Boolean(input.remove),
         },
-      ]
+      )
+    },
+
+    async adminCreateProperty(
+      input: AdminCreatePropertyInput,
+    ): Promise<Property> {
+      const map = ensureStores()
+      const owner = users.get(input.ownerId)
+      if (!owner) throw new Error('USER_NOT_FOUND')
+
+      const id = nextId('prop')
+      const createdAt = nowIso()
+      const property: Property = {
+        ...DEMO_PROPERTY,
+        id,
+        name: input.name.trim(),
+        address: input.address?.trim() ?? '',
+        ownerName: owner.ownerName,
+        ownerPhone: input.ownerPhone?.trim() || owner.phone,
+        electricityRate: 0,
+        wasteFee: 0,
+        waterSplitRule: 'occupied_plus_one',
+        waterFixedFee: 0,
+        extraCharges: [],
+        paymentReceiptEnabled: true,
+        midMonthRule: 'day_wise',
+        approvalStatus: input.approvalStatus,
+        rejectionReason: undefined,
+        planName: input.planName,
+        roomLimit: input.roomLimit,
+        subscriptionStatus: input.subscriptionStatus,
+        subscriptionEndsAt: input.subscriptionEndsAt ?? undefined,
+        createdAt,
+      }
+      const empty = buildEmptyState()
+      empty.property = property
+      const store: PropertyStore = {
+        state: empty,
+        ownerEmail: owner.email,
+        members: [
+          {
+            id: `mem-${id}-${owner.id}`,
+            propertyId: id,
+            userId: owner.id,
+            email: owner.email,
+            name: owner.ownerName,
+            role: 'owner',
+            status: 'active',
+            createdAt,
+          },
+        ],
+        invites: [],
+      }
+      map.set(id, store)
+      recordAudit(id, 'admin.create_property', 'property', id, {
+        ownerId: owner.id,
+        name: property.name,
+        planName: property.planName,
+        roomLimit: property.roomLimit,
+        approvalStatus: property.approvalStatus,
+      })
+      return cloneProperty(property)
+    },
+
+    async adminCreateOrInviteUser(
+      input: AdminCreateOrInviteUserInput,
+    ): Promise<AdminCreateOrInviteUserResult> {
+      const email = input.email.trim().toLowerCase()
+      if (!email) throw new Error('EMAIL_REQUIRED')
+      const map = ensureStores()
+
+      if (input.mode === 'create') {
+        const duplicate = [...users.values()].some(
+          (u) => u.email.toLowerCase() === email,
+        )
+        if (duplicate) throw new Error('USER_EXISTS')
+        if (!input.password || input.password.length < 6) {
+          throw new Error('WEAK_PASSWORD')
+        }
+
+        const userId = nextId('user')
+        const createdAt = nowIso()
+        users.set(userId, {
+          id: userId,
+          email,
+          ownerName: input.ownerName?.trim() || '',
+          phone: input.phone?.trim() || '',
+          language: input.language ?? 'en',
+          isAdmin: Boolean(input.isAdmin),
+          createdAt,
+        })
+
+        let propertyId: string | undefined
+        if (input.newProperty) {
+          const created = await this.adminCreateProperty({
+            ownerId: userId,
+            name: input.newProperty.name,
+            address: input.newProperty.address,
+            ownerPhone: input.phone,
+            planName: input.newProperty.planName ?? 'free',
+            roomLimit: input.newProperty.roomLimit ?? 5,
+            approvalStatus: input.newProperty.approvalStatus ?? 'approved',
+            subscriptionStatus: input.newProperty.subscriptionStatus ?? 'trial',
+          })
+          propertyId = created.id
+        } else if (input.existingPropertyId) {
+          await this.adminManageMembership({
+            userId,
+            propertyId: input.existingPropertyId,
+            role: input.role ?? 'manager',
+            status: 'active',
+          })
+          propertyId = input.existingPropertyId
+        }
+
+        recordAudit(propertyId ?? null, 'admin.create_user', 'profile', userId, {
+          email,
+          isAdmin: Boolean(input.isAdmin),
+        })
+        return { userId, propertyId, emailSent: false }
+      }
+
+      // mode === 'invite'
+      let targetPropertyId = input.existingPropertyId
+      if (input.newProperty) {
+        const created = await this.adminCreateProperty({
+          ownerId: currentUserId,
+          name: input.newProperty.name,
+          address: input.newProperty.address,
+          ownerPhone: input.phone,
+          planName: input.newProperty.planName ?? 'free',
+          roomLimit: input.newProperty.roomLimit ?? 5,
+          approvalStatus: input.newProperty.approvalStatus ?? 'approved',
+          subscriptionStatus: input.newProperty.subscriptionStatus ?? 'trial',
+        })
+        targetPropertyId = created.id
+      }
+
+      if (targetPropertyId) {
+        const store = map.get(targetPropertyId)
+        if (!store) throw new Error('PROPERTY_NOT_FOUND')
+        const invite: PropertyInvite = {
+          id: nextId('inv'),
+          propertyId: targetPropertyId,
+          email,
+          role: input.role ?? 'owner',
+          token: nextId('tok'),
+          invitedBy: currentUserId,
+          status: 'pending',
+          createdAt: nowIso(),
+          expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+        }
+        store.invites.push(invite)
+        recordAudit(
+          targetPropertyId,
+          'admin.invite_user',
+          'property_invite',
+          invite.id,
+          { email, role: invite.role },
+        )
+        return { propertyId: targetPropertyId, invite: { ...invite }, emailSent: false }
+      }
+
+      recordAudit(null, 'admin.invite_user', 'profile', email, { email })
+      return { emailSent: true }
     },
 
     async adminListAuditLogs(limit = 100): Promise<AuditLogEntry[]> {
@@ -1125,6 +1431,16 @@ export function createMemoryRepository(
       activePropertyId = demo.property.id
       auditLogs = []
       sequence = 1
+      users.clear()
+      users.set(currentUserId, {
+        id: currentUserId,
+        email: currentUserEmail,
+        ownerName: DEMO_PROPERTY.ownerName,
+        phone: DEMO_PROPERTY.ownerPhone,
+        language: profileLanguage,
+        isAdmin: true,
+        createdAt: DEMO_PROPERTY.createdAt,
+      })
     },
   }
 }
