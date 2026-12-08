@@ -31,7 +31,12 @@ export type PropertyApprovalStatus =
   | 'rejected'
   | 'suspended'
 
-export type PropertyPlanName = 'free' | 'starter' | 'pro' | 'enterprise'
+export type PropertyPlanName =
+  | 'free'
+  | 'building'
+  | 'starter'
+  | 'pro'
+  | 'enterprise'
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expired' | 'suspended'
 
@@ -84,7 +89,7 @@ export interface PropertyInvite {
   id: string
   propertyId: string
   email: string
-  role: 'manager' | 'caretaker'
+  role: 'owner' | 'manager' | 'caretaker'
   token: string
   invitedBy: string
   status: 'pending' | 'accepted' | 'revoked'
@@ -103,6 +108,14 @@ export interface AuditLogEntry {
   createdAt: string
 }
 
+export interface AdminUserMembership {
+  memberId: string
+  propertyId: string
+  propertyName: string
+  role: PropertyRole
+  status: 'active' | 'disabled'
+}
+
 export interface AdminUserSummary {
   id: string
   email: string
@@ -110,6 +123,8 @@ export interface AdminUserSummary {
   phone: string
   language: 'bn' | 'en'
   propertyCount: number
+  isAdmin: boolean
+  memberships: AdminUserMembership[]
   createdAt: string
 }
 

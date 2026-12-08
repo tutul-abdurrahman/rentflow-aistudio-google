@@ -3,8 +3,8 @@ import Button from './Button';
 import { cn } from '../lib/cn';
 
 /**
- * RentFlow empty state — port of design-output/components/empty-state.html.
- * Tinted icon disc + title + one caption + a single CTA. Illustration-less.
+ * RentFlow empty state — Cobalt-Ivory Design System.
+ * Cerulean dashed border, Cobalt-tinted icon disc + title + caption + CTA.
  */
 export interface EmptyStateProps {
   title: string;
@@ -13,7 +13,7 @@ export interface EmptyStateProps {
   icon?: ReactNode;
   /** pass a full node for custom CTAs */
   action?: ReactNode;
-  /** convenience: renders a primary Button with a add icon */
+  /** convenience: renders a primary Button with an add icon */
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
@@ -50,16 +50,16 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center rounded-card border border-border bg-surface-raised px-6 py-12 text-center',
+        'flex flex-col items-center rounded-[12px] border border-dashed border-[#4B9CC2] bg-surface-raised px-6 py-12 text-center',
         className,
       )}
     >
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-tint text-primary">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EBF0FA] text-[#2A468E]">
         {icon ?? <DefaultIcon />}
       </span>
-      <h2 className="mt-4 text-lg font-semibold text-ink">{title}</h2>
+      <h2 className="font-display mt-4 text-lg font-semibold text-ink">{title}</h2>
       {caption ? (
-        <p className="mt-1.5 max-w-60 text-sm text-ink-muted">{caption}</p>
+        <p className="mt-1.5 max-w-64 text-sm text-ink-muted">{caption}</p>
       ) : null}
       {action ??
         (actionLabel && onAction ? (

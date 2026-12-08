@@ -4,8 +4,8 @@ import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
 
 /**
- * RentFlow page header — port of design-output/components/page-header.html.
- * Back is a 40×40 ghost circle (never a bordered chip), 22px stroke icon.
+ * RentFlow page header — Cobalt-Ivory Design System.
+ * Back is a 40×40 ghost circle, 22px stroke icon.
  * Hub screens omit the back control. Real screens use `pt-5 lg:pt-8`.
  */
 export interface PageHeaderProps {
@@ -41,7 +41,7 @@ function BackIcon() {
 }
 
 const BACK_CLASS =
-  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/80 bg-surface-raised/90 text-ink-muted shadow-[0_1px_2px_rgba(18,32,42,0.05)] transition-all hover:border-border-strong hover:bg-surface-raised hover:text-ink';
+  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-all hover:border-[#4B9CC2] hover:bg-[#DFF0F7]';
 
 export default function PageHeader({
   title,
@@ -54,8 +54,6 @@ export default function PageHeader({
 }: PageHeaderProps) {
   const { t } = useI18n();
   const hasBack = Boolean(backTo || onBack);
-  // The caller may pass its own back label; otherwise the default one follows
-  // the language.
   const backAriaLabel = backLabel ?? t('পেছনে যান', 'Go back');
 
   return (
@@ -67,7 +65,7 @@ export default function PageHeader({
             : 'flex flex-wrap items-center justify-between gap-3',
         )}
       >
-        <div className={cn('flex min-w-0 items-center gap-2.5')}>
+        <div className="flex min-w-0 items-center gap-2.5">
           {hasBack ? (
             backTo ? (
               <Link to={backTo} className={BACK_CLASS} aria-label={backAriaLabel}>
@@ -83,7 +81,7 @@ export default function PageHeader({
           <div className="min-w-0">
             <h1
               className={cn(
-                'text-xl font-bold tracking-tight text-ink sm:text-2xl',
+                'font-display text-xl font-bold tracking-tight text-ink sm:text-2xl',
                 !hasBack && 'leading-tight',
               )}
             >

@@ -95,6 +95,7 @@ export function I18nProvider(props: { children: ReactNode }): JSX.Element {
   useEffect(() => {
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.lang = lang;
+      document.documentElement.dataset.lang = lang;
     }
   }, [lang]);
 

@@ -1,45 +1,53 @@
 /* ============================================================
-   RentFlow — Tailwind v4 theme ("Emerald Ink & Warm Alabaster")
-   Tactile, crisp, high-contrast financial workspace.
-   Bangla-first UI (Noto Sans Bengali), ৳ + Bengali numerals.
+   RentFlow — Tailwind v4 theme ("Cobalt-Ivory Architectural")
+   Cream-Ivory grounds, Deep Cobalt-Navy ink & primary CTAs,
+   Citron-Olive accent, Cerulean info.
+   Bilingual UI (English-first + Bangla), ৳ + tabular numerals.
    ============================================================ */
 
 @import 'tailwindcss';
 
 /* ---------- PRIMITIVES (raw core values) ---------- */
 :root {
-  /* Color palette */
-  --paper: #f4f5f2;
-  --paper-soft: #eaece6;
+  /* Color palette — Cream-Ivory surfaces & Cobalt-Navy ink */
+  --paper: #f8fbe2;
+  --paper-soft: #eef2d4;
+  --hero-paper: #fafcee;
   --white: #ffffff;
 
-  --ink: #12202a;
-  --ink-muted: #50606c;
-  --ink-faint: #81909b;
+  --ink: #18264e;
+  --ink-muted: #4b5c82;
+  --ink-faint: #6b7a9d;
 
-  /* Primary brand ink: Deep Emerald-Teal */
-  --saffron: #0d7a6d;
-  --saffron-deep: #095e54;
-  --saffron-tint: #e2f3f0;
-  --saffron-disabled: #95cac3;
+  /* Primary brand ink: Deep Cobalt-Navy */
+  --saffron: #2a468e;
+  --saffron-deep: #1e3570;
+  --saffron-tint: #ebf0fa;
+  --saffron-disabled: #93a3cc;
 
-  /* Semantic statuses */
-  --green: #15803d;
-  --green-tint: #dcfce7;
-  --amber: #c97a16;
-  --amber-tint: #fef3c7;
-  --vermillion: #c8372d;
-  --vermillion-tint: #fde8e6;
-  --teal: #0f6a8b;
-  --teal-tint: #e0f2fe;
+  /* Citron-Olive Accent */
+  --citron: #c7ce5b;
+  --citron-tint: #f6f8d4;
+  --citron-ink: #18264e;
+
+  /* Semantic statuses (Paid-only Emerald, Due/Danger True Red, Pending Amber, Cerulean Info) */
+  --green: #047857;
+  --green-tint: #ecfdf5;
+  --amber: #b45309;
+  --amber-tint: #fffbeb;
+  --vermillion: #c92a2a;
+  --vermillion-tint: #fef2f2;
+  --teal: #0b6992;
+  --teal-tint: #edf7fc;
+  --cerulean: #4b9cc2;
 
   /* Dark architectural sidebar */
-  --sidebar-bg: #12202a;
-  --sidebar-surface: #1b2d3a;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-bg: #18264e;
+  --sidebar-surface: #213364;
+  --sidebar-border: rgba(248, 251, 226, 0.13);
 
-  --line: #e2e5dd;
-  --line-strong: #cbd1c4;
+  --line: rgba(22, 35, 71, 0.11);
+  --line-strong: rgba(22, 35, 71, 0.24);
 
   /* Radii (raw) */
   --radius-4: 4px;
@@ -50,11 +58,15 @@
   --radius-16: 16px;
   --radius-pill-raw: 999px;
 
-  /* Shadows (raw) */
-  --shadow-card-raw: 0 1px 2px rgba(18, 32, 42, 0.04), 0 8px 22px -8px rgba(18, 32, 42, 0.08);
-  --shadow-overlay-raw: 0 12px 32px rgba(18, 32, 42, 0.18);
-  --shadow-float-raw: 0 8px 20px rgba(18, 32, 42, 0.18);
-  --shadow-pop-raw: 0 10px 26px rgba(18, 32, 42, 0.14);
+  /* Shadows (raw — Cobalt-tinted, zero pure black) */
+  --shadow-card-raw:
+    0 2px 6px rgba(22, 35, 71, 0.04),
+    0 10px 26px -12px rgba(24, 38, 78, 0.11);
+  --shadow-overlay-raw:
+    0 6px 16px -4px rgba(22, 35, 71, 0.09),
+    0 24px 48px -18px rgba(24, 38, 78, 0.2);
+  --shadow-float-raw: 0 8px 20px rgba(24, 38, 78, 0.18);
+  --shadow-pop-raw: 0 10px 26px -6px rgba(22, 35, 71, 0.16);
 
   /* Motion (raw) */
   --motion-fast-raw: 120ms;
@@ -70,6 +82,7 @@
   --color-surface-soft: var(--paper-soft);
   --color-surface-raised: var(--white);
   --color-surface-sunken: var(--paper-soft);
+  --color-hero: var(--hero-paper);
 
   /* Text */
   --color-ink: var(--ink);
@@ -82,7 +95,7 @@
   --color-border-strong: var(--line-strong);
   --color-border-focus: var(--saffron);
 
-  /* Brand (primary = Emerald-Teal) */
+  /* Brand (primary = Deep Cobalt-Navy) */
   --color-primary: var(--saffron);
   --color-primary-hover: var(--saffron-deep);
   --color-primary-active: var(--saffron-deep);
@@ -90,7 +103,12 @@
   --color-primary-disabled: var(--saffron-disabled);
   --color-primary-tint: var(--saffron-tint);
 
-  /* Secondary (ink outline) */
+  /* Accent (Citron-Olive) */
+  --color-accent: var(--citron);
+  --color-accent-tint: var(--citron-tint);
+  --color-accent-ink: var(--citron-ink);
+
+  /* Secondary (Cobalt-Navy ink outline / soft ivory hover) */
   --color-secondary: var(--ink);
   --color-secondary-hover: var(--paper-soft);
   --color-secondary-active: var(--line);
@@ -106,6 +124,7 @@
   --color-danger-tint: var(--vermillion-tint);
   --color-info: var(--teal);
   --color-info-tint: var(--teal-tint);
+  --color-info-accent: var(--cerulean);
 
   /* Spacing primitives */
   --space-2: 2px;
@@ -135,46 +154,48 @@
   --space-6xl: var(--space-64);
 
   /* Radius */
-  --radius-sm: var(--radius-6);
+  --radius-sm: var(--radius-4);
   --radius-md: var(--radius-8);
-  --radius-lg: var(--radius-10);
-  --radius-card: var(--radius-16);
+  --radius-lg: var(--radius-12);
+  --radius-card: var(--radius-12);
   --radius-pill: var(--radius-pill-raw);
-  --radius-input: var(--radius-10);
-  --radius-button: var(--radius-10);
+  --radius-input: var(--radius-8);
+  --radius-button: var(--radius-8);
 
   /* Shadows */
   --shadow-overlay: var(--shadow-overlay-raw);
   --shadow-float: var(--shadow-float-raw);
   --shadow-pop: var(--shadow-pop-raw);
 
-  /* Typography — single family, no second typeface */
-  --font-sans: 'Noto Sans Bengali', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
   --text-xs: 12px;
-  --text-xs--line-height: 1.6;
+  --text-xs--line-height: 1.5;
   --text-sm: 13px;
-  --text-sm--line-height: 1.6;
+  --text-sm--line-height: 1.5;
   --text-base: 14px;
-  --text-base--line-height: 1.6;
+  --text-base--line-height: 1.5;
   --text-md: 16px;
-  --text-md--line-height: 1.6;
+  --text-md--line-height: 1.55;
   --text-lg: 18px;
   --text-lg--line-height: 1.3;
   --text-xl: 20px;
-  --text-xl--line-height: 1.3;
+  --text-xl--line-height: 1.25;
   --text-2xl: 24px;
-  --text-2xl--line-height: 1.3;
+  --text-2xl--line-height: 1.2;
   --text-3xl: 28px;
-  --text-3xl--line-height: 1.3;
+  --text-3xl--line-height: 1.2;
   --text-display: 32px;
-  --text-display--line-height: 1.3;
+  --text-display--line-height: 1.15;
 
   /* Motion */
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
-  --motion-slow: 280ms;
+  --ease-standard: var(--ease-standard-raw);
+  --motion-fast: var(--motion-fast-raw);
+  --motion-base: var(--motion-base-raw);
+  --motion-slow: var(--motion-slow-raw);
 }
 
 /* ---------- Semantic aliases ---------- */
@@ -198,14 +219,14 @@
     background: linear-gradient(
       90deg,
       var(--paper-soft) 25%,
-      var(--paper) 50%,
+      var(--hero-paper) 50%,
       var(--paper-soft) 75%
     );
     background-size: 200% 100%;
     animation: skeleton-shimmer 1.4s linear infinite;
   }
 
-  /* Subtle architectural depth on every card surface */
+  /* Subtle Cobalt-tinted architectural depth on every card surface */
   .rounded-card {
     box-shadow: var(--shadow-card-raw);
   }
@@ -223,17 +244,21 @@
     font-family: var(--font-sans);
   }
 
+  [data-lang='bn'],
+  :lang(bn) {
+    font-family: 'Noto Sans Bengali', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+
   body {
     background-color: var(--color-surface);
-    background-image: radial-gradient(
-      ellipse 80% 42% at 50% -10%,
-      rgba(13, 122, 109, 0.08),
-      transparent 70%
-    );
+    background-image:
+      radial-gradient(56% 52% at 85% 0%, rgba(75, 156, 194, 0.11), transparent 70%),
+      radial-gradient(42% 45% at 8% 12%, rgba(199, 206, 91, 0.12), transparent 68%);
     background-repeat: no-repeat;
     color: var(--color-ink);
     font-size: var(--text-md);
-    line-height: 1.6;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
 

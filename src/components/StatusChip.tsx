@@ -3,15 +3,21 @@ import { cn } from '../lib/cn'
 import { useI18n, type I18n } from '../lib/i18n'
 
 /**
- * RentFlow status chip — port of design-output/components/status-chip.html.
- * Tint background + small dot + label. Semantic mapping:
- * paid=green · partial=amber · due=amber tin+ink · overdue=vermillion · loan=teal.
- *
- * The default label comes from the variant (both languages live here). A
- * `label` prop or children override it — the caller owns that string, so it is
- * never translated twice.
+ * RentFlow status chip — Cobalt-Ivory Design System.
+ * Semantic mapping:
+ * - paid: Emerald (#047857 / #ECFDF5) — paid / collected money ONLY
+ * - partial: Warm Amber (#B45309 / #FFFBEB)
+ * - due: Warm Amber (#B45309 / #FFFBEB)
+ * - overdue: True Red (#C92A2A / #FEF2F2)
+ * - loan / info: Cerulean (#0B6992 / #EDF7FC)
  */
-export type StatusChipVariant = 'paid' | 'partial' | 'due' | 'overdue' | 'loan'
+export type StatusChipVariant =
+  | 'paid'
+  | 'partial'
+  | 'due'
+  | 'overdue'
+  | 'loan'
+  | 'info'
 
 export interface StatusChipProps {
   variant: StatusChipVariant
@@ -22,19 +28,21 @@ export interface StatusChipProps {
 }
 
 const STYLES: Record<StatusChipVariant, string> = {
-  paid: 'bg-success-tint text-success',
-  partial: 'bg-warning-tint text-warning',
-  due: 'bg-warning-tint text-ink',
-  overdue: 'bg-danger-tint text-danger',
-  loan: 'bg-info-tint text-info',
+  paid: 'border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+  partial: 'border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+  due: 'border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+  overdue: 'border border-[#FCA5A5] bg-[#FEF2F2] text-[#C92A2A]',
+  loan: 'border border-[#8CC3DD] bg-[#EDF7FC] text-[#0B6992]',
+  info: 'border border-[#8CC3DD] bg-[#EDF7FC] text-[#0B6992]',
 }
 
 const DOTS: Record<StatusChipVariant, string> = {
-  paid: 'bg-success',
-  partial: 'bg-warning',
-  due: 'bg-warning',
-  overdue: 'bg-danger',
-  loan: 'bg-info',
+  paid: 'bg-[#047857]',
+  partial: 'bg-[#B45309]',
+  due: 'bg-[#B45309]',
+  overdue: 'bg-[#C92A2A]',
+  loan: 'bg-[#0B6992]',
+  info: 'bg-[#0B6992]',
 }
 
 const LABELS: Record<StatusChipVariant, (t: I18n['t']) => string> = {
@@ -43,6 +51,7 @@ const LABELS: Record<StatusChipVariant, (t: I18n['t']) => string> = {
   due: (t) => t('বাকি', 'Due'),
   overdue: (t) => t('বকেয়া', 'Overdue'),
   loan: (t) => t('লোন', 'Loan'),
+  info: (t) => t('তথ্য', 'Info'),
 }
 
 export default function StatusChip({
@@ -56,7 +65,7 @@ export default function StatusChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold',
         STYLES[variant],
         className,
       )}

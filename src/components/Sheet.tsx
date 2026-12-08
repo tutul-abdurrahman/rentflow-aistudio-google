@@ -3,23 +3,19 @@ import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
 
 /**
- * RentFlow bottom sheet / modal — EXACT recipe from handoff §7 and
- * design-output/components/sheet.html.
- *
- * Phone: bottom sheet. md+: vertically centered card. The panel class below is
- * the locked one-liner (never `md:bottom-auto`). `hidden` is toggled at runtime
- * so the DOM keeps the same element the design uses.
+ * RentFlow bottom sheet / modal — Cobalt-Ivory Design System.
+ * Phone: bottom sheet. md+: vertically centered card.
  */
 const PANEL_CLASS =
-  'fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[28rem] rounded-t-(--radius-card) border-t border-border/80 bg-(--color-surface-raised) px-6 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-(--shadow-overlay) md:inset-0 md:my-auto md:h-fit md:max-h-[90vh] md:overflow-y-auto md:rounded-(--radius-card) md:border md:border-border md:pb-6';
+  'fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[28rem] rounded-t-[12px] border-t border-border bg-(--color-surface-raised) px-6 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-(--shadow-overlay) md:inset-0 md:my-auto md:h-fit md:max-h-[90vh] md:overflow-y-auto md:rounded-[12px] md:border md:border-border md:pb-6';
 
-const SCRIM_CLASS = 'fixed inset-0 z-40 bg-(--color-ink)/50 backdrop-blur-[2px]';
+const SCRIM_CLASS = 'fixed inset-0 z-40 bg-[#162347]/48 backdrop-blur-[2px]';
 
 export interface SheetProps {
   open: boolean;
-  /** called by scrim click, Esc, or the caller's বাতিল button */
+  /** called by scrim click, Esc, or the caller's cancel button */
   onClose: () => void;
-  /** aria-label for the dialog (the design labels sheets in Bangla) */
+  /** aria-label for the dialog */
   ariaLabel?: string;
   /** panel extras (e.g. a wider max width) */
   className?: string;
@@ -105,7 +101,7 @@ export default function Sheet({
         aria-label={ariaLabel ?? t('শিট', 'Sheet')}
         tabIndex={-1}
       >
-        <div className="mx-auto h-1.5 w-12 rounded-(--radius-pill) bg-(--color-border) md:hidden" />
+        <div className="mx-auto h-1.5 w-12 rounded-full bg-border-strong md:hidden" />
         {children}
       </div>
     </>

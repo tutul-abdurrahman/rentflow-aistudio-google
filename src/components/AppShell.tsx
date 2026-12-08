@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useRepository } from '../app/repository'
 import { cn } from '../lib/cn'
-import { useI18n } from '../lib/i18n'
+import { useI18n, type Lang } from '../lib/i18n'
 import { useAsync } from '../lib/useAsync'
 import type { Property } from '../lib/types'
 import BottomNav, { type BottomNavVariant } from './BottomNav'
@@ -10,9 +10,8 @@ import Sheet from './Sheet'
 import Sidebar, { type PropertyWithRole } from './Sidebar'
 
 /**
- * App shell — sidebar at lg+, compact property switcher bar + bottom nav below lg.
- * Content wrapper is handoff §6 verbatim (gutter px-3 / sm:px-5 / lg:px-8,
- * tablet column max-w-3xl, desktop 6xl → 7xl).
+ * App shell — sidebar at lg+, compact Cobalt-Navy mobile top bar + bottom nav below lg.
+ * Content wrapper keeps handoff §6 gutter & column geometry.
  */
 export interface AppShellProps {
   children: ReactNode
@@ -26,15 +25,15 @@ function statusDotClass(prop: Property): string {
     prop.subscriptionStatus !== 'expired' &&
     prop.subscriptionStatus !== 'suspended'
   ) {
-    return 'bg-success'
+    return 'bg-[#047857]'
   }
-  if (prop.approvalStatus === 'pending') return 'bg-warning'
-  return 'bg-danger'
+  if (prop.approvalStatus === 'pending') return 'bg-[#C7CE5B]'
+  return 'bg-[#DC2626]'
 }
 
 export function AppShell({ children, navVariant }: AppShellProps) {
   const repository = useRepository()
-  const { t } = useI18n()
+  const { lang, setLang, t } = useI18n()
   const [mobileSwitcherOpen, setMobileSwitcherOpen] = useState(false)
 
   const { data: shellData, loading } = useAsync(async () => {
@@ -56,6 +55,11 @@ export function AppShell({ children, navVariant }: AppShellProps) {
     window.location.assign('/')
   }
 
+  const handleChangeLang = (next: Lang) => {
+    setLang(next)
+    void repository.updateProfileLanguage(next).catch(() => {})
+  }
+
   const property = shellData?.property
   const properties = shellData?.properties ?? []
   const activeProperty = shellData?.activeProperty ?? null
@@ -74,16 +78,17 @@ export function AppShell({ children, navVariant }: AppShellProps) {
         role={role}
         isAdmin={isAdmin}
         onSwitchProperty={handleSwitchProperty}
+        onChangeLang={handleChangeLang}
       />
 
       <div className="min-h-dvh overflow-x-hidden lg:pl-[264px]">
-        {/* Mobile top bar (lg:hidden) — active property switcher + admin badge */}
-        <div className="sticky top-0 z-30 border-b border-border bg-surface-raised/95 px-3 py-2.5 backdrop-blur-sm sm:px-5 lg:hidden">
+        {/* Mobile top bar (lg:hidden) — active property switcher + EN/বাংলা + Admin badge */}
+        <div className="sticky top-0 z-30 min-h-[56px] border-b border-[#F8FBE2]/[0.13] bg-[#18264E] px-3 py-2 text-[#F8FBE2] sm:px-5 lg:hidden">
           <div className="mx-auto flex max-w-[48rem] items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setMobileSwitcherOpen(true)}
-              className="flex min-w-0 items-center gap-2 rounded-pill border border-border bg-surface-soft px-3 py-1.5 text-left transition-colors hover:border-border-strong"
+              className="flex min-h-[36px] min-w-0 items-center gap-2 rounded-full border border-[#F8FBE2]/20 bg-[#213364] px-3 py-1.5 text-left transition-colors hover:border-[#4B9CC2]"
             >
               {activeProperty ? (
                 <span
@@ -94,11 +99,11 @@ export function AppShell({ children, navVariant }: AppShellProps) {
                   aria-hidden="true"
                 />
               ) : null}
-              <span className="truncate text-xs font-semibold text-ink">
+              <span className="truncate text-xs font-semibold text-[#F8FBE2]">
                 {loading ? t('লোড হচ্ছে…', 'Loading…') : currentName}
               </span>
               <svg
-                className="shrink-0 text-ink-faint"
+                className="shrink-0 text-[#B8D4E6]"
                 width="14"
                 height="14"
                 viewBox="0 0 24 24"
@@ -114,10 +119,43 @@ export function AppShell({ children, navVariant }: AppShellProps) {
             </button>
 
             <div className="flex shrink-0 items-center gap-2">
+              <div
+                className="inline-flex items-center rounded-full border border-[#F8FBE2]/20 bg-[#213364] p-0.5"
+                role="group"
+                aria-label={t('ভাষা পরিবর্তন', 'Language switch')}
+              >
+                <button
+                  type="button"
+                  aria-pressed={lang === 'en'}
+                  onClick={() => handleChangeLang('en')}
+                  className={cn(
+                    'min-h-[26px] rounded-full px-2 text-[11px] font-semibold transition-colors cursor-pointer',
+                    lang === 'en'
+                      ? 'bg-[#C7CE5B] text-[#18264E]'
+                      : 'text-[#B8D4E6] hover:text-[#F8FBE2]',
+                  )}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={lang === 'bn'}
+                  onClick={() => handleChangeLang('bn')}
+                  className={cn(
+                    'min-h-[26px] rounded-full px-2 text-[11px] font-semibold transition-colors cursor-pointer',
+                    lang === 'bn'
+                      ? 'bg-[#C7CE5B] text-[#18264E]'
+                      : 'text-[#B8D4E6] hover:text-[#F8FBE2]',
+                  )}
+                >
+                  {t('বাংলা', 'বাংলা')}
+                </button>
+              </div>
+
               {isAdmin ? (
                 <Link
                   to="/admin"
-                  className="rounded-pill bg-primary-tint px-2.5 py-1 text-xs font-semibold text-primary"
+                  className="rounded-full border border-[#C7CE5B]/40 bg-[#C7CE5B]/15 px-2.5 py-1 text-xs font-semibold text-[#C7CE5B] hover:bg-[#C7CE5B]/25"
                 >
                   {t('অ্যাডমিন', 'Admin')}
                 </Link>
@@ -140,19 +178,19 @@ export function AppShell({ children, navVariant }: AppShellProps) {
       >
         <div className="mt-3 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-ink">
+            <h2 className="font-display text-base font-bold text-ink">
               {t('প্রপার্টি নির্বাচন করুন', 'Select property')}
             </h2>
             <Link
               to="/properties/new"
               onClick={() => setMobileSwitcherOpen(false)}
-              className="text-xs font-semibold text-primary hover:text-primary-hover"
+              className="text-xs font-semibold text-[#2A468E] hover:text-[#1E3570]"
             >
               {t('+ নতুন প্রপার্টি', '+ Add property')}
             </Link>
           </div>
 
-          <div className="divide-y divide-border rounded-md border border-border">
+          <div className="divide-y divide-border rounded-[8px] border border-border">
             {properties.map((prop) => {
               const selected = activeProperty?.id === prop.id
               return (
@@ -165,7 +203,7 @@ export function AppShell({ children, navVariant }: AppShellProps) {
                   }}
                   className={cn(
                     'flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors',
-                    selected ? 'bg-primary-tint/50' : 'hover:bg-surface-soft',
+                    selected ? 'bg-[#EBF0FA]' : 'hover:bg-surface-soft',
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -190,7 +228,7 @@ export function AppShell({ children, navVariant }: AppShellProps) {
                     </div>
                   </div>
                   {selected ? (
-                    <span className="shrink-0 text-xs font-semibold text-primary">
+                    <span className="shrink-0 text-xs font-semibold text-[#2A468E]">
                       {t('সক্রিয়', 'Active')}
                     </span>
                   ) : null}

@@ -4,14 +4,14 @@ import { cn } from '../lib/cn';
 import { useI18n, type I18n } from '../lib/i18n';
 
 /**
- * RentFlow bottom navigation — 5-tab mobile bar (হোম · বিল · রেন্টি · খাতা · আরও).
+ * RentFlow bottom navigation — 5-tab mobile bar (Home · Bills · Tenants · Ledger · Settings).
  * Visible below lg only, centered at max-w-md (md:max-w-3xl so it matches the tablet column).
  */
 export type BottomNavVariant = 'default' | 'no-bills' | 'no-more';
 
 export interface BottomNavProps {
   /**
-   * 'no-bills' drops the বিল tab, 'no-more' drops the আরও tab (handoff §14).
+   * 'no-bills' drops the Bills tab, 'no-more' drops the Settings tab (handoff §14).
    * Kept as an opt-in for shells that need the narrower bar.
    */
   variant?: BottomNavVariant;
@@ -153,23 +153,23 @@ export default function BottomNav({ variant = 'default' }: BottomNavProps) {
               key={tab.key}
               to={tab.to}
               className={cn(
-                'flex flex-col items-center gap-1 py-1',
+                'flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[8px] py-1 transition-colors',
                 isCurrent
-                  ? 'text-primary'
-                  : 'text-ink-faint transition-colors hover:text-ink-muted',
+                  ? 'text-[#2A468E]'
+                  : 'text-ink-muted hover:text-ink',
               )}
               aria-label={label}
               aria-current={isCurrent ? 'page' : undefined}
             >
               <span
                 className={cn(
-                  'flex h-8 w-12 items-center justify-center rounded-pill',
-                  isCurrent ? 'bg-primary-tint' : 'bg-transparent',
+                  'flex h-7 w-12 items-center justify-center rounded-full',
+                  isCurrent ? 'bg-[#ECF6FB]' : 'bg-transparent',
                 )}
               >
                 {tab.icon}
               </span>
-              <span className={cn('text-xs', isCurrent && 'font-semibold')}>
+              <span className={cn('text-[11px]', isCurrent && 'font-bold')}>
                 {label}
               </span>
             </Link>

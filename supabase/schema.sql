@@ -19,7 +19,7 @@ create table if not exists public.profiles (
   email text not null default '',
   owner_name text not null default '',
   phone text not null default '',
-  language text not null default 'bn',
+  language text not null default 'en',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -53,7 +53,7 @@ create table if not exists public.properties (
   approved_at timestamptz,
   approved_by uuid references auth.users (id) on delete set null,
   plan_name text not null default 'free'
-    check (plan_name in ('free', 'starter', 'pro', 'enterprise')),
+    check (plan_name in ('free', 'building', 'starter', 'pro', 'enterprise')),
   room_limit integer not null default 5,
   subscription_status text not null default 'trial'
     check (subscription_status in ('trial', 'active', 'expired', 'suspended')),
@@ -80,7 +80,7 @@ create table if not exists public.property_invites (
   id uuid primary key default gen_random_uuid(),
   property_id uuid not null references public.properties (id) on delete cascade,
   email text not null,
-  role text not null check (role in ('manager', 'caretaker')),
+  role text not null check (role in ('owner', 'manager', 'caretaker')),
   token text not null unique,
   invited_by uuid not null references auth.users (id) on delete cascade,
   status text not null default 'pending' check (status in ('pending', 'accepted', 'revoked')),
@@ -367,8 +367,21 @@ begin
   ) then
     alter table public.properties
       add column plan_name text not null default 'free'
-      check (plan_name in ('free', 'starter', 'pro', 'enterprise'));
+      check (plan_name in ('free', 'building', 'starter', 'pro', 'enterprise'));
   end if;
+
+  -- Idempotent default & constraint upgrades (Brief 33)
+  alter table public.profiles alter column language set default 'en';
+
+  alter table public.properties drop constraint if exists properties_plan_name_check;
+  alter table public.properties
+    add constraint properties_plan_name_check
+    check (plan_name in ('free', 'building', 'starter', 'pro', 'enterprise'));
+
+  alter table public.property_invites drop constraint if exists property_invites_role_check;
+  alter table public.property_invites
+    add constraint property_invites_role_check
+    check (role in ('owner', 'manager', 'caretaker'));
   if not exists (
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'properties' and column_name = 'room_limit'
@@ -1123,6 +1136,348 @@ begin
     p_member_id::text,
     jsonb_build_object('role', v_next_role, 'name', v_next_name)
   );
+end;
+$$;
+
+-- ============================================================
+-- Super Admin Users, Memberships & Property RPCs (Brief 33)
+-- ============================================================
+create or replace function public.rpc_admin_list_users()
+returns table (
+  id uuid,
+  email text,
+  owner_name text,
+  phone text,
+  language text,
+  created_at timestamptz,
+  is_admin boolean,
+  property_count integer,
+  memberships jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_platform_admin() then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  return query
+  select
+    p.id,
+    p.email,
+    p.owner_name,
+    p.phone,
+    p.language,
+    p.created_at,
+    exists (
+      select 1 from public.platform_admins pa where pa.user_id = p.id
+    ) as is_admin,
+    (
+      select count(distinct pr.id)::integer
+      from public.properties pr
+      left join public.property_members pm
+        on pm.property_id = pr.id and pm.user_id = p.id and pm.status = 'active'
+      where pr.owner_id = p.id or pm.id is not null
+    ) as property_count,
+    coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'member_id', pm.id,
+            'property_id', pm.property_id,
+            'property_name', pr.name,
+            'role', pm.role,
+            'status', pm.status
+          )
+          order by pr.created_at asc, pm.created_at asc
+        )
+        from public.property_members pm
+        join public.properties pr on pr.id = pm.property_id
+        where pm.user_id = p.id
+      ),
+      '[]'::jsonb
+    ) as memberships
+  from public.profiles p
+  order by p.created_at desc;
+end;
+$$;
+
+create or replace function public.rpc_admin_update_user(
+  p_user_id uuid,
+  p_owner_name text,
+  p_phone text,
+  p_language text,
+  p_is_admin boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile public.profiles;
+  v_other_admins integer;
+  v_lang text;
+begin
+  if not public.is_platform_admin() then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  select * into v_profile
+  from public.profiles
+  where id = p_user_id
+  for update;
+
+  if not found then
+    raise exception 'USER_NOT_FOUND';
+  end if;
+
+  v_lang := coalesce(nullif(trim(coalesce(p_language, '')), ''), v_profile.language);
+  if v_lang not in ('bn', 'en') then
+    raise exception 'INVALID_LANGUAGE';
+  end if;
+
+  if not p_is_admin and exists (
+    select 1 from public.platform_admins where user_id = p_user_id
+  ) then
+    select count(*)::integer into v_other_admins
+    from public.platform_admins
+    where user_id <> p_user_id;
+
+    if v_other_admins = 0 then
+      raise exception 'LAST_ADMIN_REQUIRED';
+    end if;
+  end if;
+
+  update public.profiles
+  set owner_name = coalesce(trim(p_owner_name), owner_name),
+      phone = coalesce(trim(p_phone), phone),
+      language = v_lang,
+      updated_at = now()
+  where id = p_user_id;
+
+  if p_is_admin then
+    insert into public.platform_admins (user_id, email)
+    values (p_user_id, v_profile.email)
+    on conflict (user_id) do update
+      set email = excluded.email;
+  else
+    delete from public.platform_admins where user_id = p_user_id;
+  end if;
+
+  insert into public.audit_logs (property_id, actor_id, action, entity_type, entity_id, detail)
+  values (
+    null,
+    auth.uid(),
+    'admin.update_user',
+    'profile',
+    p_user_id::text,
+    jsonb_build_object(
+      'owner_name', coalesce(trim(p_owner_name), v_profile.owner_name),
+      'phone', coalesce(trim(p_phone), v_profile.phone),
+      'language', v_lang,
+      'is_admin', p_is_admin
+    )
+  );
+end;
+$$;
+
+create or replace function public.rpc_admin_manage_membership(
+  p_user_id uuid,
+  p_property_id uuid,
+  p_role text,
+  p_status text,
+  p_remove boolean default false
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_prop public.properties;
+  v_profile public.profiles;
+  v_member public.property_members;
+  v_other_owner_id uuid;
+  v_other_owner_name text;
+begin
+  if not public.is_platform_admin() then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  if p_role not in ('owner', 'manager', 'caretaker') then
+    raise exception 'INVALID_ROLE';
+  end if;
+
+  if p_status not in ('active', 'disabled') then
+    raise exception 'INVALID_STATUS';
+  end if;
+
+  select * into v_prop
+  from public.properties
+  where id = p_property_id
+  for update;
+
+  if not found then
+    raise exception 'PROPERTY_NOT_FOUND';
+  end if;
+
+  select * into v_profile
+  from public.profiles
+  where id = p_user_id;
+
+  if not found then
+    raise exception 'USER_NOT_FOUND';
+  end if;
+
+  select * into v_member
+  from public.property_members
+  where property_id = p_property_id and user_id = p_user_id
+  for update;
+
+  if (found and v_member.role = 'owner' and v_member.status = 'active')
+     or v_prop.owner_id = p_user_id then
+    if p_remove or p_role <> 'owner' or p_status <> 'active' then
+      select pm.user_id, coalesce(nullif(pm.display_name, ''), pr.owner_name, '')
+      into v_other_owner_id, v_other_owner_name
+      from public.property_members pm
+      left join public.profiles pr on pr.id = pm.user_id
+      where pm.property_id = p_property_id
+        and pm.role = 'owner'
+        and pm.status = 'active'
+        and pm.user_id <> p_user_id
+      order by pm.created_at asc
+      limit 1;
+
+      if v_other_owner_id is null then
+        raise exception 'LAST_OWNER_REQUIRED';
+      end if;
+
+      if v_prop.owner_id = p_user_id then
+        update public.properties
+        set owner_id = v_other_owner_id,
+            owner_name = case when v_other_owner_name <> '' then v_other_owner_name else owner_name end
+        where id = p_property_id;
+      end if;
+    end if;
+  end if;
+
+  if p_remove then
+    delete from public.property_members
+    where property_id = p_property_id and user_id = p_user_id;
+  else
+    insert into public.property_members (property_id, user_id, role, display_name, status)
+    values (p_property_id, p_user_id, p_role, coalesce(v_profile.owner_name, ''), p_status)
+    on conflict (property_id, user_id) do update
+      set role = excluded.role,
+          status = excluded.status;
+  end if;
+
+  insert into public.audit_logs (property_id, actor_id, action, entity_type, entity_id, detail)
+  values (
+    p_property_id,
+    auth.uid(),
+    'admin.manage_membership',
+    'property_member',
+    p_user_id::text,
+    jsonb_build_object(
+      'user_id', p_user_id,
+      'property_id', p_property_id,
+      'role', p_role,
+      'status', p_status,
+      'remove', p_remove
+    )
+  );
+end;
+$$;
+
+create or replace function public.rpc_admin_create_property(
+  p_owner_id uuid,
+  p_name text,
+  p_address text,
+  p_owner_phone text,
+  p_plan_name text,
+  p_room_limit integer,
+  p_approval_status text,
+  p_subscription_status text,
+  p_subscription_ends_at timestamptz default null
+)
+returns public.properties
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile public.profiles;
+  v_prop public.properties;
+begin
+  if not public.is_platform_admin() then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  select * into v_profile
+  from public.profiles
+  where id = p_owner_id;
+
+  if not found then
+    raise exception 'USER_NOT_FOUND';
+  end if;
+
+  insert into public.properties (
+    owner_id,
+    name,
+    address,
+    owner_name,
+    owner_phone,
+    plan_name,
+    room_limit,
+    approval_status,
+    approved_at,
+    approved_by,
+    subscription_status,
+    subscription_ends_at
+  ) values (
+    p_owner_id,
+    trim(p_name),
+    coalesce(trim(p_address), ''),
+    coalesce(nullif(trim(v_profile.owner_name), ''), ''),
+    coalesce(nullif(trim(p_owner_phone), ''), v_profile.phone, ''),
+    p_plan_name,
+    p_room_limit,
+    p_approval_status,
+    case when p_approval_status = 'approved' then now() else null end,
+    case when p_approval_status = 'approved' then auth.uid() else null end,
+    p_subscription_status,
+    p_subscription_ends_at
+  )
+  returning * into v_prop;
+
+  insert into public.property_members (property_id, user_id, role, display_name, status)
+  values (v_prop.id, p_owner_id, 'owner', coalesce(v_profile.owner_name, ''), 'active')
+  on conflict (property_id, user_id) do update
+    set role = 'owner', status = 'active';
+
+  insert into public.audit_logs (property_id, actor_id, action, entity_type, entity_id, detail)
+  values (
+    v_prop.id,
+    auth.uid(),
+    'admin.create_property',
+    'property',
+    v_prop.id::text,
+    jsonb_build_object(
+      'owner_id', p_owner_id,
+      'name', v_prop.name,
+      'plan_name', p_plan_name,
+      'room_limit', p_room_limit,
+      'approval_status', p_approval_status,
+      'subscription_status', p_subscription_status
+    )
+  );
+
+  return v_prop;
 end;
 $$;
 

@@ -4,10 +4,7 @@ import { useI18n } from '../lib/i18n'
 import { CalendarIcon, CheckIcon, ChevronDownIcon } from './Icons'
 
 /**
- * RentFlow month dropdown — a compact alternative to the old month-picker
- * sheet. Trigger is styled exactly like the dashboard month pill; the panel is
- * a listbox anchored left/right. Not a modal: closes on option, Esc, or an
- * outside click and returns focus to the trigger.
+ * RentFlow month dropdown — Cobalt-Ivory Design System.
  */
 export interface MonthSelectProps {
   /** currently viewed month, 'YYYY-MM' */
@@ -21,10 +18,10 @@ export interface MonthSelectProps {
 }
 
 const TRIGGER_CLASS =
-  'inline-flex items-center justify-center gap-2 rounded-pill border border-border bg-surface-raised px-3.5 py-2 text-sm font-semibold leading-none text-ink transition-colors hover:bg-surface-soft active:bg-primary-tint'
+  'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[8px] border border-[#8CC3DD] bg-[#ECF6FB] px-3.5 py-2 text-sm font-semibold leading-none text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DFF0F7] active:bg-[#C2D1EE]'
 
 const PANEL_CLASS =
-  'absolute z-30 mt-1 max-h-72 w-[min(16rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card border border-border bg-surface-raised p-1.5 shadow-pop'
+  'absolute z-30 mt-1 max-h-72 w-[min(16rem,calc(100vw-1.5rem))] overflow-y-auto rounded-[12px] border border-border bg-surface-raised p-1.5 shadow-pop'
 
 export default function MonthSelect({
   value,
@@ -78,11 +75,11 @@ export default function MonthSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="flex items-center justify-center text-ink-muted">
+        <span className="flex items-center justify-center text-[#2A468E]">
           <CalendarIcon size={16} />
         </span>
         <span className="leading-snug">{fmt.month(value)}</span>
-        <span className="flex items-center justify-center text-ink-muted">
+        <span className="flex items-center justify-center text-[#2A468E]">
           <ChevronDownIcon size={16} />
         </span>
       </button>
@@ -114,15 +111,15 @@ export default function MonthSelect({
                   aria-selected={isCurrent}
                   onClick={() => choose(month)}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-button px-3 py-2 text-left text-sm',
+                    'flex w-full items-center justify-between gap-2 rounded-[8px] px-3 py-2 text-left text-sm transition-colors',
                     isCurrent
-                      ? 'bg-primary-tint font-semibold text-ink'
-                      : 'font-medium text-ink-muted hover:bg-surface-soft',
+                      ? 'bg-[#EBF0FA] font-semibold text-[#2A468E]'
+                      : 'font-medium text-ink-muted hover:bg-[#F2F5FC] hover:text-ink',
                   )}
                 >
                   <span>{fmt.month(month)}</span>
                   {isCurrent ? (
-                    <CheckIcon size={14} className="shrink-0 text-primary" />
+                    <CheckIcon size={14} className="shrink-0 text-[#2A468E]" />
                   ) : null}
                 </button>
               )
