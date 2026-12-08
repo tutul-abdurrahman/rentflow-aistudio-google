@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
+import { buttonClass } from '../components/Button';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { useI18n } from '../lib/i18n';
 import { asciiDigits } from '../lib/format';
@@ -220,18 +221,18 @@ export default function SingleReceipt() {
 
   return (
     <div className="print-21 min-h-dvh bg-surface text-ink">
-      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface px-5 py-3">
+      <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-[#18264E] px-5 py-3 text-[#F8FBE2] shadow-sm">
         <div className="mx-auto flex max-w-[48rem] items-center justify-between gap-3">
           <Link
             to={previewBackTo}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-button px-2 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-soft"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/10 px-3 py-2 text-sm font-semibold text-[#F8FBE2] transition-colors hover:bg-white/20"
           >
             <BackIcon />
             {t('পেছনে', 'Back')}
           </Link>
           <div className="min-w-0 text-center">
-            <h1 className="truncate text-base font-bold text-ink">{toolbarTitle}</h1>
-            <p className="text-xs text-ink-muted">
+            <h1 className="font-display truncate text-base font-bold text-[#F8FBE2]">{toolbarTitle}</h1>
+            <p className="text-xs text-[#C7CE5B]">
               {t(
                 'মাসিক কাগজ আবার প্রিন্ট করুন · Margin: None',
                 'Reprint the monthly slip · Margin: None',
@@ -243,7 +244,7 @@ export default function SingleReceipt() {
               type="button"
               onClick={shareOnWhatsApp}
               disabled={!bill}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-secondary bg-surface-raised px-3 py-2.5 text-sm font-semibold text-secondary transition-colors hover:bg-secondary-hover disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-white/20 bg-white/10 px-3 py-2 text-sm font-semibold text-[#F8FBE2] transition-colors hover:bg-white/20 disabled:opacity-50"
             >
               <ShareIcon />
               <span className="hidden sm:inline">{t('WhatsApp শেয়ার', 'Share on WhatsApp')}</span>
@@ -252,7 +253,10 @@ export default function SingleReceipt() {
               type="button"
               onClick={() => window.print()}
               disabled={!bill}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
+              className={buttonClass({
+                variant: 'primary',
+                className: 'shrink-0 border-[#C7CE5B] bg-[#C7CE5B] px-4 py-2 text-sm text-[#18264E] hover:border-[#D7DD7E] hover:bg-[#D7DD7E] disabled:opacity-50',
+              })}
             >
               <PrintIcon />
               {t('প্রিন্ট', 'Print')}
@@ -296,7 +300,7 @@ export default function SingleReceipt() {
                 </div>
 
                 <div className="mt-8 flex items-baseline justify-between border-t border-border pt-4 text-base">
-                  <span className="font-bold text-ink">
+                  <span className="font-mono font-bold text-[#2A468E]">
                     {t(`রিসিট নং ${bill.paperRef}`, `Receipt no. ${bill.paperRef}`)}
                   </span>
                   <span className="text-ink-muted">

@@ -8,6 +8,7 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { cn } from '../lib/cn';
 import { cycleTotal } from '../lib/engine';
+import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
@@ -162,23 +163,30 @@ export default function BillPreview() {
 
   const views = useMemo<BillView[]>(
     () =>
-      bills.map((bill) => {
-        const utilities = bill.utilitiesTotal;
-        const electricity = bill.lines.find((line) => line.kind === 'electricity');
-        const water = bill.lines.find((line) => line.kind === 'water');
-        return {
-          bill,
-          roomNumber: roomNumber(bill.roomId),
-          tenantName: tenantName(bill.tenantId),
-          rent: sumKind(bill, 'rent'),
-          utilities,
-          waste: sumKind(bill, 'waste'),
-          adjustments: sumKind(bill, 'adjustment'),
-          adjustmentLines: bill.lines.filter((line) => line.kind === 'adjustment'),
-          prevDue: sumKind(bill, 'prev_due'),
-          utilityUnits: lineUnits(electricity) + lineUnits(water),
-        };
-      }),
+      bills
+        .map((bill) => {
+          const utilities = bill.utilitiesTotal;
+          const electricity = bill.lines.find((line) => line.kind === 'electricity');
+          const water = bill.lines.find((line) => line.kind === 'water');
+          return {
+            bill,
+            roomNumber: roomNumber(bill.roomId),
+            tenantName: tenantName(bill.tenantId),
+            rent: sumKind(bill, 'rent'),
+            utilities,
+            waste: sumKind(bill, 'waste'),
+            adjustments: sumKind(bill, 'adjustment'),
+            adjustmentLines: bill.lines.filter((line) => line.kind === 'adjustment'),
+            prevDue: sumKind(bill, 'prev_due'),
+            utilityUnits: lineUnits(electricity) + lineUnits(water),
+          };
+        })
+        .sort((a, b) =>
+          asciiDigits(a.roomNumber).localeCompare(asciiDigits(b.roomNumber), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          }),
+        ),
     [bills, roomNumber, tenantName],
   );
 
@@ -191,7 +199,16 @@ export default function BillPreview() {
   }, [bills]);
 
   const vacantNumbers = useMemo(
-    () => rooms.filter((room) => room.status === 'vacant').map((room) => fmt.digits(room.number)),
+    () =>
+      rooms
+        .filter((room) => room.status === 'vacant')
+        .sort((a, b) =>
+          asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          }),
+        )
+        .map((room) => fmt.digits(room.number)),
     [rooms, fmt],
   );
 
@@ -343,29 +360,35 @@ export default function BillPreview() {
             className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
             aria-label={t(`${fmt.month(month)} বিলের সারসংক্ষেপ`, `${fmt.month(month)} bill summary`)}
           >
+            <div className="h-1 w-full bg-gradient-to-r from-[#2A468E] to-[#4B9CC2]" aria-hidden="true" />
             <div className="grid grid-cols-3 divide-x divide-border">
               <div className="px-3 py-4 text-center sm:px-4">
-                <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total bill')}</p>
-                <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('মোট বিল', 'Total bill')}</p>
+                <p className="font-display mt-1 text-lg font-bold leading-none tabular-nums text-ink sm:text-xl">
                   {fmt.taka(totals.billed)}
                 </p>
               </div>
-              <div className="px-3 py-4 text-center sm:px-4">
-                <p className="text-xs text-ink-faint">{t('আদায় হয়েছে', 'Collected')}</p>
-                <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
+              <div className="bg-[#ECFDF5]/40 px-3 py-4 text-center sm:px-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#047857]">{t('আদায় হয়েছে', 'Collected')}</p>
+                <p className="font-display mt-1 text-lg font-bold leading-none tabular-nums text-[#047857] sm:text-xl">
                   {fmt.taka(totals.paid)}
                 </p>
               </div>
-              <div className="px-3 py-4 text-center sm:px-4">
-                <p className="text-xs text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
-                <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
+              <div className="bg-[#FEF2F2]/40 px-3 py-4 text-center sm:px-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#C92A2A]">{t('নিট বাকি', 'Net due')}</p>
+                <p
+                  className={cn(
+                    'font-display mt-1 text-lg font-bold leading-none tabular-nums sm:text-xl',
+                    totals.due > 0 ? 'text-[#C92A2A]' : 'text-[#047857]',
+                  )}
+                >
                   {fmt.taka(totals.due)}
                 </p>
               </div>
             </div>
-            <div className="flex items-center justify-between border-t border-border bg-surface-soft px-4 py-2 text-xs text-ink-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[#EDF7FC]/60 px-4 py-2 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2A468E]" />
                 {t(`${fmt.digits(bills.length)}টি কাগজ তৈরি`, `${fmt.digits(bills.length)} slips created`)}
                 {vacantNumbers.length > 0
                   ? ` · ${t(`${vacantNumbers.join(', ')} খালি`, `${vacantNumbers.join(', ')} vacant`)}`
@@ -387,15 +410,15 @@ export default function BillPreview() {
                   key={view.bill.id}
                   type="button"
                   onClick={() => setSelectedId(view.bill.id)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-soft"
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[#ECF6FB]/50"
                 >
-                  <span className="w-10 shrink-0 text-sm font-bold text-ink">
+                  <span className="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-md border border-[#8CC3DD]/60 bg-[#EBF0FA] text-xs font-bold tabular-nums text-[#2A468E]">
                     {fmt.digits(view.roomNumber)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
                     {view.tenantName}
                   </span>
-                  <span className="shrink-0 text-base font-bold text-ink">
+                  <span className="shrink-0 text-base font-bold tabular-nums text-ink">
                     {fmt.taka(view.bill.total)}
                   </span>
                 </button>
@@ -442,17 +465,17 @@ export default function BillPreview() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {views.map((view) => (
-                    <tr key={view.bill.id}>
-                      <td className="border-b border-border px-3 py-2.5 font-bold whitespace-nowrap text-ink">
+                    <tr key={view.bill.id} className="transition-colors hover:bg-[#ECF6FB]/40">
+                      <td className="border-b border-border px-3 py-2.5 font-bold tabular-nums whitespace-nowrap text-[#2A468E]">
                         {fmt.digits(view.roomNumber)}
                       </td>
                       <td className="border-b border-border px-3 py-2.5 whitespace-nowrap text-ink">
                         {view.tenantName}
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap text-ink">
+                      <td className="border-b border-border px-3 py-2.5 text-right tabular-nums whitespace-nowrap text-ink">
                         {fmt.taka(view.rent)}
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
+                      <td className="border-b border-border px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
                         <span className="block text-ink">{fmt.taka(view.utilities)}</span>
                         <span className="block text-[10px] text-ink-faint">
                           {t(
@@ -461,21 +484,21 @@ export default function BillPreview() {
                           )}
                         </span>
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap text-ink-muted">
+                      <td className="border-b border-border px-3 py-2.5 text-right tabular-nums whitespace-nowrap text-ink-muted">
                         {fmt.taka(view.waste)}
                       </td>
                       <td
                         className={cn(
-                          'border-b border-border px-3 py-2.5 text-right whitespace-nowrap',
-                          view.prevDue > 0 ? 'font-semibold text-danger' : 'text-ink-faint',
+                          'border-b border-border px-3 py-2.5 text-right tabular-nums whitespace-nowrap',
+                          view.prevDue > 0 ? 'font-semibold text-[#C92A2A]' : 'text-ink-faint',
                         )}
                       >
                         {fmt.taka(view.prevDue)}
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
+                      <td className="border-b border-border px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
                         <span className="block font-bold text-ink">{fmt.taka(view.bill.total)}</span>
                         {view.adjustments !== 0 ? (
-                          <span className="block text-[10px] text-ink-faint">
+                          <span className="block text-[10px] text-[#0B6992]">
                             {t(
                               `${fmt.taka(view.adjustments)} সমন্বয়`,
                               `${fmt.taka(view.adjustments)} adjustment`,
@@ -486,7 +509,7 @@ export default function BillPreview() {
                       <td className="border-b border-border px-3 py-2.5 text-right whitespace-nowrap">
                         <Link
                           to={`/bills/reprint/${view.bill.tenantId}?month=${month}`}
-                          className="text-xs font-semibold text-ink-muted underline-offset-2 transition-colors hover:text-ink hover:underline"
+                          className="text-xs font-semibold text-[#2A468E] underline-offset-2 transition-colors hover:text-[#1E3570] hover:underline"
                         >
                           {t('রিপ্রিন্ট', 'Reprint')}
                         </Link>
@@ -604,7 +627,11 @@ export default function BillPreview() {
 
             <Link
               to={`/bills/reprint/${selected.bill.tenantId}?month=${month}`}
-              className="mt-5 inline-flex w-full items-center justify-center rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+              className={buttonClass({
+                variant: 'secondary',
+                fullWidth: true,
+                className: 'mt-5',
+              })}
             >
               {t('কাগজ আবার প্রিন্ট করুন', 'Reprint the slip')}
             </Link>
