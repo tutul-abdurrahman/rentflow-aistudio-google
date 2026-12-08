@@ -26,9 +26,9 @@ function matches(
   );
 }
 
-const CHIP_BASE = 'inline-flex items-center gap-1 rounded-pill border px-3.5 py-1.5 text-sm transition-colors';
-const CHIP_IDLE = 'border-border bg-surface-raised font-medium text-ink-muted hover:bg-surface-soft';
-const CHIP_ACTIVE = 'border-primary bg-primary-tint font-semibold text-ink';
+const CHIP_BASE = 'inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-sm transition-colors cursor-pointer tabular-nums';
+const CHIP_IDLE = 'border-border bg-surface-raised font-medium text-ink-muted hover:border-[#4B9CC2] hover:bg-[#EBF0FA]/50 hover:text-[#2A468E]';
+const CHIP_ACTIVE = 'border-[#2A468E] bg-[#2A468E] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(24,38,78,0.28)]';
 
 export default function VacatedArchive() {
   const repository = useRepository();
@@ -100,7 +100,7 @@ export default function VacatedArchive() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('নাম বা মোবাইল খুঁজুন…', 'Search by name or mobile…')}
             aria-label={t('প্রাক্তন রেন্টি খুঁজুন', 'Search previous tenants')}
-            className="w-full rounded-input border border-border bg-surface-raised py-3 pl-11 pr-4 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+            className="w-full rounded-[8px] border border-border-strong bg-surface-raised py-3 pl-11 pr-4 text-sm sm:text-base text-ink shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] placeholder:text-ink-faint focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
           />
         </div>
 
@@ -168,25 +168,25 @@ export default function VacatedArchive() {
           {filtered.map((tenant) => (
             <div
               key={tenant.id}
-              className="relative rounded-card border border-border bg-surface-raised transition-colors hover:bg-surface-soft"
+              className="relative rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)] transition-colors hover:border-[#4B9CC2]"
             >
               <Link
                 to={`/tenants/${tenant.id}/history`}
-                className="flex items-center gap-3 rounded-card p-4 pr-14"
+                className="flex items-center gap-3 rounded-[12px] p-4 pr-14"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-bold text-ink-muted">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-sm font-bold text-[#2A468E]">
                   {initials(tenant.name)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{tenant.name}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
+                  <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                     {tenant.moveOutDate
                       ? `${t('মুভ আউট', 'Move-out')} ${fmt.date(tenant.moveOutDate)}`
                       : t('মুভ আউটের তারিখ নেই', 'No move-out date')}
                   </p>
-                  <p className="mt-0.5 text-xs text-ink-faint">{fmt.phone(tenant.phone)}</p>
+                  <p className="mt-0.5 text-xs text-ink-faint tabular-nums">{fmt.phone(tenant.phone)}</p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-muted">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted">
                   <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
                   {tenant.moveOutResolution
                     ? resolutionLabel(lang, tenant.moveOutResolution)
@@ -197,7 +197,7 @@ export default function VacatedArchive() {
                 type="button"
                 aria-label={t(`${tenant.name} এর রেকর্ড মুছুন`, `Delete ${tenant.name}'s record`)}
                 onClick={() => setPendingDelete(tenant)}
-                className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-danger transition-colors hover:bg-danger-tint"
+                className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#C92A2A] transition-colors hover:bg-[#FEF2F2]"
               >
                 <TrashIcon size={18} />
               </button>
@@ -215,11 +215,11 @@ export default function VacatedArchive() {
         ariaLabel={t('রেকর্ড মুছুন নিশ্চিত করুন', 'Confirm deleting the record')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
             <TrashIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {t(`${pendingDelete?.name}র রেকর্ড মুছবেন?`, `Delete ${pendingDelete?.name}'s record?`)}
             </h2>
             <p className="text-sm text-ink-muted">
@@ -238,7 +238,7 @@ export default function VacatedArchive() {
             type="button"
             disabled={deleting}
             onClick={confirmDelete}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#C92A2A] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60"
           >
             <TrashIcon size={18} />
             {deleting ? t('মুছা হচ্ছে…', 'Deleting…') : t('মুছে ফেলুন', 'Delete')}

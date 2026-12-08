@@ -40,13 +40,13 @@ function matches(
 function MiniChip({ tone, children }: { tone: 'active' | 'due' | 'overdue'; children: ReactNode }) {
   const styles =
     tone === 'active'
-      ? 'bg-success-tint text-success'
+      ? 'border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
       : tone === 'due'
-        ? 'bg-warning-tint text-ink'
-        : 'bg-danger-tint text-danger';
-  const dot = tone === 'active' ? 'bg-success' : tone === 'due' ? 'bg-warning' : 'bg-danger';
+        ? 'border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+        : 'border border-[#FCA5A5] bg-[#FEF2F2] text-[#C92A2A]';
+  const dot = tone === 'active' ? 'bg-[#047857]' : tone === 'due' ? 'bg-[#B45309]' : 'bg-[#C92A2A]';
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-pill px-2 py-0.5 text-xs font-medium', styles)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums', styles)}>
       <span className={cn('h-1.5 w-1.5 rounded-full', dot)} aria-hidden="true" />
       {children}
     </span>
@@ -60,9 +60,9 @@ function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?
   return (
     <Link
       to={`/tenants/${tenant.id}`}
-      className="flex items-center gap-3 rounded-card border border-border bg-surface-raised p-4 transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md"
+      className="flex items-center gap-3 rounded-[12px] border border-border bg-surface-raised p-4 shadow-[0_2px_6px_rgba(22,35,71,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#4B9CC2] hover:shadow-md"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-tint to-[#CBEAE5] text-sm font-bold text-primary ring-1 ring-primary/15">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-sm font-bold text-[#2A468E] ring-1 ring-[#2A468E]/15">
         {initials(tenant.name)}
       </span>
       <div className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ function TenantCard({ tenant, room, bill }: { tenant: Tenant; room?: Room; bill?
           <MiniChip tone="active">{t('সক্রিয়', 'Active')}</MiniChip>
         </div>
         <div className="mt-1 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-ink-muted">
+          <p className="truncate text-xs text-ink-muted tabular-nums">
             {`${t('রুম', 'Room')} ${fmt.digits(room?.number ?? '—')} · ${t('ভাড়া', 'Rent')} ${fmt.taka(room?.rent ?? 0)}`}
           </p>
           {outstanding > 0 ? (
@@ -91,18 +91,20 @@ function VacantCard({ room }: { room: Room }) {
   return (
     <Link
       to={`/tenants/add?roomId=${encodeURIComponent(room.id)}`}
-      className="flex items-center gap-3 rounded-card border border-dashed border-border-strong bg-surface-raised p-4 transition-all hover:border-primary/45 hover:bg-primary-tint/20"
+      className="flex items-center gap-3 rounded-[12px] border border-dashed border-[#4B9CC2] bg-surface-raised p-4 transition-all hover:border-[#2A468E] hover:bg-[#EBF0FA]/40"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-bold text-ink-faint">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft text-sm font-bold text-ink-muted tabular-nums">
         {fmt.digits(room.number)}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ink-muted">
+        <p className="text-sm font-semibold text-ink-muted tabular-nums">
           {`${t('খালি রুম', 'Vacant room')} ${fmt.digits(room.number)}`}
         </p>
-        <p className="mt-0.5 text-xs text-ink-faint">{t('রেন্টি যোগ করুন', 'Add tenant')}</p>
+        <p className="mt-0.5 text-xs text-ink-faint tabular-nums">
+          {`${t('ভাড়া', 'Rent')} ${fmt.taka(room.rent)} · ${t('রেন্টি যোগ করুন', 'Add tenant')}`}
+        </p>
       </div>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-[#2A468E]">
         <PlusIcon size={16} />
       </span>
     </Link>
@@ -111,7 +113,7 @@ function VacantCard({ room }: { room: Room }) {
 
 function SkeletonCard() {
   return (
-    <div className="flex items-center gap-3 rounded-card border border-border bg-surface-raised p-4">
+    <div className="flex items-center gap-3 rounded-[12px] border border-border bg-surface-raised p-4">
       <span className="skeleton h-11 w-11 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="skeleton h-4 w-2/3 rounded-pill" />
@@ -122,9 +124,9 @@ function SkeletonCard() {
 }
 
 const CHIP_BASE =
-  'inline-flex items-center gap-1 rounded-pill border px-3.5 py-1.5 text-sm transition-all';
-const CHIP_IDLE = 'border-border bg-surface-raised font-medium text-ink-muted hover:border-border-strong hover:bg-surface-soft hover:text-ink';
-const CHIP_ACTIVE = 'border-[#095E54] bg-gradient-to-b from-[#118B7C] to-[#0B6A5F] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(13,122,109,0.45)]';
+  'inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-sm transition-all cursor-pointer tabular-nums';
+const CHIP_IDLE = 'border-border bg-surface-raised font-medium text-ink-muted hover:border-[#4B9CC2] hover:bg-[#EBF0FA]/50 hover:text-[#2A468E]';
+const CHIP_ACTIVE = 'border-[#2A468E] bg-[#2A468E] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(24,38,78,0.28)]';
 
 export default function TenantList() {
   const repository = useRepository();
@@ -215,7 +217,7 @@ export default function TenantList() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('নাম বা রুম খুঁজুন…', 'Search by name or room…')}
             aria-label={t('রেন্টি খুঁজুন', 'Search tenants')}
-            className="w-full rounded-input border border-border bg-surface-raised py-3 pl-11 pr-4 text-md text-ink shadow-[0_1px_2px_rgba(18,32,42,0.03)] transition-colors hover:border-border-strong placeholder:text-ink-faint focus:border-border-focus"
+            className="w-full rounded-[8px] border border-border-strong bg-surface-raised py-3 pl-11 pr-4 text-sm sm:text-base text-ink shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] placeholder:text-ink-faint focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
           />
         </div>
 

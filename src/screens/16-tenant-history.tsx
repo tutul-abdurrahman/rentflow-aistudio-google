@@ -123,60 +123,60 @@ export default function TenantHistory() {
         }
       />
 
-      <section className="mt-4 rounded-card border border-border bg-surface-raised p-5" aria-label={t('রেন্টি পরিচিতি', 'Tenant identity')}>
+      <section className="mt-4 rounded-[12px] border border-border bg-surface-raised p-5 shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('রেন্টি পরিচিতি', 'Tenant identity')}>
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-tint text-lg font-bold text-ink">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-lg font-bold text-[#2A468E] ring-1 ring-[#2A468E]/15">
             {initials(tenant.name)}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-ink">{tenant.name}</h2>
-            <p className="mt-0.5 text-sm text-ink-muted">
+            <h2 className="font-display truncate text-lg font-bold text-ink">{tenant.name}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted tabular-nums">
               {`${t('রুম', 'Room')} ${currentRoomLabel}`}
             </p>
           </div>
           {isActive ? (
             <StatusChip variant="paid" label={t('সক্রিয়', 'Active')} />
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1 text-xs font-medium text-ink-faint">
               <span className="h-1.5 w-1.5 rounded-full bg-ink-faint" aria-hidden="true" />
               {t('প্রাক্তন', 'Previous')}
             </span>
           )}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-md bg-surface-sunken px-4 py-3">
+        <div className="mt-4 flex items-center justify-between rounded-[8px] bg-[#EBF0FA]/60 px-4 py-3">
           <span className="text-sm text-ink-muted">{t('লিজ শুরু', 'Lease started')}</span>
-          <span className="text-sm font-semibold text-ink">{fmt.date(tenant.moveInDate)}</span>
+          <span className="text-sm font-semibold text-ink tabular-nums">{fmt.date(tenant.moveInDate)}</span>
         </div>
       </section>
 
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
-        <div className="mt-4 space-y-3 lg:mt-0">
-          <section className="rounded-card border border-border bg-surface-raised" aria-label={t('লিজ ও রুম বদল', 'Lease and room changes')}>
+      <div className="mt-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+        <div className="space-y-3">
+          <section className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('লিজ ও রুম বদল', 'Lease and room changes')}>
             <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-              <ShuffleIcon className="shrink-0 text-primary" />
-              <h2 className="text-base font-semibold text-ink">
+              <ShuffleIcon className="shrink-0 text-[#2A468E]" />
+              <h2 className="font-display text-base font-semibold text-ink">
                 {t('লিজ ও রুম বদল', 'Lease and room changes')}
               </h2>
             </div>
             <ol className="relative px-5 py-4 before:absolute before:bottom-5 before:left-[27px] before:top-5 before:w-px before:bg-border">
               {leaseEvents.map((event) => (
                 <li key={event.id} className="relative pb-5 pl-6">
-                  <span className="absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-primary bg-surface-raised">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  <span className="absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[#2A468E] bg-surface-raised">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2A468E]" />
                   </span>
                   <p className="text-sm font-semibold text-ink">{eventLabel(event.label, t)}</p>
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-xs text-ink-muted tabular-nums">
                     {fmt.date(event.date)}
                     {event.detail ? ` · ${fmt.digits(eventDetail(event.detail, event.label, t))}` : ''}
                   </p>
                 </li>
               ))}
               <li className="relative pl-6">
-                <span className="absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary">
-                  <span className="h-1.5 w-1.5 rounded-full bg-surface-raised" />
+                <span className="absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#2A468E]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
                 </span>
                 <p className="text-sm font-semibold text-ink">{t('বর্তমান', 'Current')}</p>
-                <p className="text-xs text-ink-muted">
+                <p className="text-xs text-ink-muted tabular-nums">
                   {isActive
                     ? `${t('রুম', 'Room')} ${currentRoomLabel} · ${fmt.month(activeMonth)}`
                     : `${t('প্রাক্তন', 'Previous')} · ${t('রুম', 'Room')} ${currentRoomLabel}`}
@@ -187,9 +187,9 @@ export default function TenantHistory() {
         </div>
 
         <section className="mt-4 lg:mt-0" aria-label={t('বিল ও পেমেন্ট', 'Bills and payments')}>
-          <h2 className="text-base font-semibold text-ink">{t('বিল ও পেমেন্ট', 'Bills and payments')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('বিল ও পেমেন্ট', 'Bills and payments')}</h2>
           {moneyEvents.length === 0 ? (
-            <p className="mt-2 rounded-card border border-border bg-surface-raised px-5 py-6 text-center text-sm text-ink-muted">
+            <p className="mt-2 rounded-[12px] border border-border bg-surface-raised px-5 py-6 text-center text-sm text-ink-muted">
               {t('এখনও কোনো বিল বা পেমেন্ট নেই।', 'No bills or payments yet.')}
             </p>
           ) : (
@@ -199,21 +199,21 @@ export default function TenantHistory() {
                 return (
                   <div
                     key={event.id}
-                    className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface-raised p-4"
+                    className="flex items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-raised p-4 shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                        <FileTextIcon size={16} className="shrink-0 text-primary" />
+                        <FileTextIcon size={16} className="shrink-0 text-[#2A468E]" />
                         {eventLabel(event.label, t)}
                       </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">
+                      <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                         {fmt.date(event.date)}
                         {event.detail ? ` · ${fmt.digits(eventDetail(event.detail, event.label, t))}` : ''}
                       </p>
                     </div>
                     {typeof event.amount === 'number' ? (
-                      <span className={isPayment ? 'shrink-0 text-sm font-bold text-success' : 'shrink-0 text-sm font-bold text-ink'}>
-                        {fmt.taka(event.amount)}
+                      <span className={isPayment ? 'shrink-0 text-sm font-bold text-[#047857] tabular-nums' : 'shrink-0 text-sm font-bold text-ink tabular-nums'}>
+                        {isPayment ? '+' : ''}{fmt.taka(event.amount)}
                       </span>
                     ) : null}
                   </div>
@@ -226,7 +226,7 @@ export default function TenantHistory() {
 
       <p className="mt-6 text-center text-xs text-ink-faint">{property.name}</p>
       <p className="mt-1 text-center text-xs text-ink-faint">
-        <Link to={`/tenants/${tenant.id}`} className="text-primary">
+        <Link to={`/tenants/${tenant.id}`} className="font-semibold text-[#2A468E] hover:text-[#1E3570]">
           {t('প্রোফাইলে ফিরে যান', 'Back to the profile')}
         </Link>
       </p>

@@ -4,8 +4,9 @@ import { useRepository } from '../app/repository';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
+import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { PropertyRole } from '../lib/types';
+import type { PropertyPlanName, PropertyRole, SubscriptionStatus } from '../lib/types';
 import type { ReactNode } from 'react';
 
 /**
@@ -48,13 +49,13 @@ interface NavRowProps {
 
 function NavRow({ to, icon, title, subtitle, trailing }: NavRowProps) {
   return (
-    <Link to={to} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-soft">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
+    <Link to={to} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#EBF0FA]/40">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EBF0FA] text-[#2A468E]">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="block truncate text-xs text-ink-muted">{subtitle}</span>
+        <span className="block truncate text-xs text-ink-muted tabular-nums">{subtitle}</span>
       </span>
       {trailing ?? <ChevronIcon />}
     </Link>
@@ -69,6 +70,34 @@ const stroke = {
   strokeLinejoin: 'round',
 } as const;
 
+function planLabel(planName: PropertyPlanName, t: (bn: string, en: string) => string): string {
+  switch (planName) {
+    case 'free':
+      return t('ফ্রি প্ল্যান', 'Free Plan');
+    case 'building':
+      return t('বিল্ডিং প্ল্যান', 'Building Plan');
+    case 'starter':
+      return t('স্টার্টার প্ল্যান', 'Starter Plan');
+    case 'pro':
+      return t('প্রো প্ল্যান', 'Pro Plan');
+    case 'enterprise':
+      return t('এন্টারপ্রাইজ প্ল্যান', 'Enterprise Plan');
+  }
+}
+
+function subLabel(status: SubscriptionStatus, t: (bn: string, en: string) => string): string {
+  switch (status) {
+    case 'active':
+      return t('সক্রিয়', 'Active');
+    case 'trial':
+      return t('ট্রায়াল', 'Trial');
+    case 'expired':
+      return t('মেয়াদ শেষ', 'Expired');
+    case 'suspended':
+      return t('স্থগিত', 'Suspended');
+  }
+}
+
 export default function SettingsHub() {
   const repo = useRepository();
   const navigate = useNavigate();
@@ -82,6 +111,12 @@ export default function SettingsHub() {
   const [rates, setRates] = useState<{
     electricityRate: number;
     wasteFee: number;
+  } | null>(null);
+  const [planInfo, setPlanInfo] = useState<{
+    propertyName: string;
+    planName: PropertyPlanName;
+    subscriptionStatus: SubscriptionStatus;
+    roomLimit: number;
   } | null>(null);
   const [role, setRole] = useState<PropertyRole | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -98,13 +133,27 @@ export default function SettingsHub() {
           electricityRate: property.electricityRate,
           wasteFee: property.wasteFee,
         });
+        setPlanInfo({
+          propertyName: property.name,
+          planName: property.planName,
+          subscriptionStatus: property.subscriptionStatus,
+          roomLimit: property.roomLimit,
+        });
       } catch {
-        if (alive) setRates(null);
+        if (alive) {
+          setRates(null);
+          setPlanInfo(null);
+        }
       }
     })();
     (async () => {
       try {
-        const rooms = await repo.listRooms();
+        const rooms = (await repo.listRooms()).slice().sort((a, b) =>
+          asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          }),
+        );
         if (!alive) return;
         if (rooms.length === 0) {
           setRoomsSummary({ count: 0, first: '', last: '' });
@@ -170,17 +219,35 @@ export default function SettingsHub() {
 
   const isCaretaker = role === 'caretaker';
 
+  const planBadgeClass =
+    planInfo?.subscriptionStatus === 'active'
+      ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+      : planInfo?.subscriptionStatus === 'trial'
+        ? 'border-[#8CC3DD] bg-[#EDF7FC] text-[#0B6992]'
+        : 'border-[#FCA5A5] bg-[#FEF2F2] text-[#C92A2A]';
+
   return (
     <>
       <PageHeader
         title={t('সেটিংস', 'Settings')}
-        subtitle={t('বাড়ি, রুম, টিম ও অ্যাকাউন্ট', 'Property, rooms, team & account')}
+        subtitle={
+          planInfo
+            ? `${planInfo.propertyName} · ${planLabel(planInfo.planName, t)} (${subLabel(planInfo.subscriptionStatus, t)})`
+            : t('বাড়ি, রুম, টিম ও অ্যাকাউন্ট', 'Property, rooms, team & account')
+        }
+        action={
+          planInfo ? (
+            <span className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-semibold tabular-nums ${planBadgeClass}`}>
+              {planLabel(planInfo.planName, t)} · {subLabel(planInfo.subscriptionStatus, t)}
+            </span>
+          ) : undefined
+        }
       />
 
       <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:items-start">
         {/* বাড়ি ও রুম */}
         <section
-          className="rounded-card border border-border bg-surface-raised"
+          className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
           aria-label={t('বাড়ি ও রুম', 'Property and rooms')}
         >
           <h2 className={GROUP_HEADING}>{t('বাড়ি ও রুম', 'Property and rooms')}</h2>
@@ -202,6 +269,13 @@ export default function SettingsHub() {
               to="/settings/rooms"
               title={t('রুম ব্যবস্থাপনা', 'Room management')}
               subtitle={roomsCaption}
+              trailing={
+                planInfo && roomsSummary ? (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D7DD7E] bg-[#F6F8D4] px-2.5 py-0.5 text-xs font-semibold text-[#18264E] tabular-nums">
+                    {`${fmt.digits(roomsSummary.count)} / ${fmt.digits(planInfo.roomLimit)}`}
+                  </span>
+                ) : undefined
+              }
               icon={
                 <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                   <path d="M4 21h16" />
@@ -229,7 +303,7 @@ export default function SettingsHub() {
         {/* টিম ও অডিট */}
         {!isCaretaker ? (
           <section
-            className="rounded-card border border-border bg-surface-raised"
+            className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
             aria-label={t('টিম ও নিরাপত্তা', 'Team and audit')}
           >
             <h2 className={GROUP_HEADING}>{t('টিম ও লগ', 'Team & logs')}</h2>
@@ -271,7 +345,7 @@ export default function SettingsHub() {
         {/* টাকা */}
         {!isCaretaker ? (
           <section
-            className="rounded-card border border-border bg-surface-raised"
+            className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
             aria-label={t('টাকা', 'Money')}
           >
             <h2 className={GROUP_HEADING}>{t('টাকা', 'Money')}</h2>
@@ -318,7 +392,7 @@ export default function SettingsHub() {
 
         {/* অ্যাকাউন্ট ও অ্যাপ */}
         <section
-          className="rounded-card border border-border bg-surface-raised"
+          className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
           aria-label={t('অ্যাকাউন্ট ও অ্যাপ', 'Account and app')}
         >
           <h2 className={GROUP_HEADING}>{t('অ্যাকাউন্ট ও অ্যাপ', 'Account and app')}</h2>
@@ -336,7 +410,7 @@ export default function SettingsHub() {
                 </svg>
               }
               trailing={
-                <span className="shrink-0 rounded-pill bg-primary-tint px-2.5 py-1 text-xs font-medium text-primary">
+                <span className="shrink-0 rounded-full border border-[#8CC3DD] bg-[#EDF7FC] px-2.5 py-1 text-xs font-semibold text-[#0B6992]">
                   {lang === 'bn' ? t('বাংলা', 'বাংলা') : 'English'}
                 </span>
               }
@@ -349,6 +423,11 @@ export default function SettingsHub() {
                   'সব প্রপার্টি অনুমোদন ও প্ল্যাটফর্ম নিয়ন্ত্রণ',
                   'Approve properties & manage platform governance',
                 )}
+                trailing={
+                  <span className="shrink-0 rounded-full bg-[#C7CE5B] px-2.5 py-0.5 text-xs font-semibold text-[#18264E]">
+                    /admin
+                  </span>
+                }
                 icon={
                   <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                     <path d="M12 2 3 7v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V7l-9-5z" />
@@ -362,13 +441,13 @@ export default function SettingsHub() {
 
       {/* logout */}
       <section className="mt-4">
-        <div className="rounded-card border border-border bg-surface-raised">
+        <div className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
           <button
             type="button"
             onClick={() => setLogoutOpen(true)}
-            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-danger-tint"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3.5 text-left transition-colors hover:bg-[#FEF2F2]"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
               <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <path d="M16 17l5-5-5-5" />
@@ -376,7 +455,7 @@ export default function SettingsHub() {
               </svg>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-danger">{t('লগআউট', 'Log out')}</span>
+              <span className="block text-sm font-semibold text-[#C92A2A]">{t('লগআউট', 'Log out')}</span>
               <span className="block truncate text-xs text-ink-muted">
                 {t('এই অ্যাকাউন্ট থেকে বের হন', 'Sign out of this account')}
               </span>
@@ -396,7 +475,7 @@ export default function SettingsHub() {
         ariaLabel={t('লগআউট নিশ্চিত করুন', 'Confirm log out')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
             <svg width="22" height="22" viewBox="0 0 24 24" {...stroke}>
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <path d="M16 17l5-5-5-5" />
@@ -404,7 +483,7 @@ export default function SettingsHub() {
             </svg>
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {t('সত্যিই লগআউট করবেন?', 'Do you really want to log out?')}
             </h2>
             <p className="text-sm text-ink-muted">
@@ -420,7 +499,7 @@ export default function SettingsHub() {
           <button
             type="button"
             onClick={() => setLogoutOpen(false)}
-            className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
           >
             {t('বাতিল', 'Cancel')}
           </button>
@@ -428,7 +507,7 @@ export default function SettingsHub() {
             type="button"
             onClick={confirmLogout}
             disabled={signingOut}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#C92A2A] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" {...stroke}>
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

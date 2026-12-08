@@ -44,7 +44,7 @@ const CATEGORIES: Record<Kind, { bn: string; en: string }[]> = {
 };
 
 const SELECT_CLASS =
-  'w-full appearance-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors focus:border-border-focus';
+  'w-full min-h-[44px] appearance-none rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 pr-10 text-sm sm:text-base font-medium text-ink shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]';
 
 export default function AddIncomeExpense() {
   const repo = useRepository();
@@ -120,10 +120,10 @@ export default function AddIncomeExpense() {
       <div className="w-full">
         {/* ধরন */}
         <section
-          className="mt-4 rounded-card border border-border bg-surface-raised px-5 py-4"
+          className="mt-4 rounded-[12px] border border-border bg-surface-raised px-5 py-4 shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
           aria-label={t('এন্ট্রির ধরন', 'Entry type')}
         >
-          <h2 className="text-sm font-semibold text-ink">{t('ধরন', 'Type')}</h2>
+          <h2 className="font-display text-sm font-semibold text-ink">{t('ধরন', 'Type')}</h2>
           <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('এন্ট্রির ধরন', 'Entry type')}>
             <RadioCard
               name="finance-kind"
@@ -131,6 +131,7 @@ export default function AddIncomeExpense() {
               checked={kind === 'income'}
               onChange={chooseKind}
               title={t('আয়', 'Income')}
+              className={kind === 'income' ? 'border-[#047857] bg-[#ECFDF5]' : undefined}
             />
             <RadioCard
               name="finance-kind"
@@ -138,9 +139,10 @@ export default function AddIncomeExpense() {
               checked={kind === 'expense'}
               onChange={chooseKind}
               title={t('ব্যয়', 'Expense')}
+              className={kind === 'expense' ? 'border-[#C92A2A] bg-[#FEF2F2]' : undefined}
             />
           </div>
-          <p className="mt-2 text-xs text-ink-faint">
+          <p className="mt-2 text-xs text-ink-muted">
             {t(
               'আয় = ভাড়া/পার্কিং/পেনাল্টি · ব্যয় = মেরামত/বিল/বেতন',
               'Income = rent/parking/penalty · Expense = repair/bill/salary',
@@ -150,15 +152,15 @@ export default function AddIncomeExpense() {
 
         {/* বিবরণ */}
         <section
-          className="mt-4 rounded-card border border-border bg-surface-raised px-5 py-4"
+          className="mt-4 rounded-[12px] border border-border bg-surface-raised px-5 py-4 shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
           aria-label={t('এন্ট্রির বিবরণ', 'Entry details')}
         >
-          <h2 className="text-sm font-semibold text-ink">{t('বিবরণ', 'Details')}</h2>
+          <h2 className="font-display text-sm font-semibold text-ink">{t('বিবরণ', 'Details')}</h2>
           <div className="mt-3 space-y-4">
             <div>
               <label
                 htmlFor="finance-category"
-                className="mb-1.5 block text-sm font-medium text-ink"
+                className="mb-1.5 block text-sm font-semibold text-ink"
               >
                 {t('খাত', 'Category')}
               </label>
@@ -176,7 +178,7 @@ export default function AddIncomeExpense() {
                   ))}
                 </select>
                 <svg
-                  className="pointer-events-none absolute inset-y-0 right-4 my-auto text-ink-faint"
+                  className="pointer-events-none absolute inset-y-0 right-3.5 my-auto text-ink-muted"
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
@@ -198,6 +200,7 @@ export default function AddIncomeExpense() {
               type="number"
               inputMode="decimal"
               min="0"
+              className="tabular-nums"
               placeholder={fmt.digits(0)}
               value={amount}
               error={error ? t(error.bn, error.en) : undefined}
@@ -210,12 +213,13 @@ export default function AddIncomeExpense() {
             <Input
               label={t('তারিখ', 'Date')}
               type="date"
+              className="tabular-nums"
               value={date}
               onChange={(event) => setDate(event.target.value)}
             />
 
             <div>
-              <label htmlFor="finance-note" className="mb-1.5 block text-sm font-medium text-ink">
+              <label htmlFor="finance-note" className="mb-1.5 block text-sm font-semibold text-ink">
                 {t('নোট', 'Note')}
               </label>
               <textarea
@@ -227,7 +231,7 @@ export default function AddIncomeExpense() {
                 )}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                className="w-full resize-none rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                className="w-full resize-none rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 text-sm sm:text-base text-ink transition-colors hover:border-[#4B9CC2] placeholder:text-ink-faint focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
               />
             </div>
           </div>
@@ -237,7 +241,7 @@ export default function AddIncomeExpense() {
         <div className="mt-4 flex flex-col-reverse gap-3 pb-1 sm:flex-row">
           <Link
             to="/finance"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:w-auto"
+            className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7] sm:w-auto"
           >
             {t('বাতিল', 'Cancel')}
           </Link>
@@ -245,7 +249,7 @@ export default function AddIncomeExpense() {
             type="button"
             onClick={save}
             disabled={saving}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-transparent bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
+            className="inline-flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white shadow-[0_1px_2px_rgba(22,35,71,0.12)] transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] active:bg-[#192B5C] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90 sm:w-auto"
           >
             <svg
               width="18"

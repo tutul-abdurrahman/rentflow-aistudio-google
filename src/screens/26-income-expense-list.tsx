@@ -20,7 +20,7 @@ import type { CashflowRow, FinanceEntry } from '../lib/types'
 type KindFilter = 'all' | 'income' | 'expense'
 
 const BACK_CLASS =
-  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft'
+  'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-all hover:border-[#4B9CC2] hover:bg-[#DFF0F7]'
 
 /**
  * Category labels. `FinanceEntry.category` is stored as the Bangla label (the
@@ -324,7 +324,7 @@ export default function IncomeExpenseList() {
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-ink">{t('আয়-ব্যয়', 'Income & expense')}</h1>
+            <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{t('আয়-ব্যয়', 'Income & expense')}</h1>
             <p className="mt-0.5 text-sm text-ink-muted">
               {propertyName}
               {month ? ` · ${fmt.month(month)}` : ''}
@@ -360,7 +360,7 @@ export default function IncomeExpenseList() {
 
       {/* summary chips */}
       <section
-        className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
+        className="mt-4 overflow-hidden rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]"
         aria-label={
           month
             ? t(
@@ -371,23 +371,29 @@ export default function IncomeExpenseList() {
         }
       >
         <div className="grid grid-cols-3 divide-x divide-border">
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('এই মাসে আয়', 'Income this month')}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-success sm:text-xl">
+          <div className="bg-[#ECFDF5]/60 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#047857]">
+              {t('এই মাসে আয়', 'Income this month')}
+            </p>
+            <p className="font-display mt-1.5 text-lg font-bold leading-none text-[#047857] tabular-nums sm:text-xl">
               {cash ? fmt.taka(income) : '—'}
             </p>
           </div>
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('ব্যয়', 'Expense')}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-ink sm:text-xl">
+          <div className="bg-[#FEF2F2]/60 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#C92A2A]">
+              {t('ব্যয়', 'Expense')}
+            </p>
+            <p className="font-display mt-1.5 text-lg font-bold leading-none text-[#C92A2A] tabular-nums sm:text-xl">
               {cash ? fmt.taka(expense) : '—'}
             </p>
           </div>
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('নিট', 'Net')}</p>
+          <div className="bg-[#EBF0FA]/50 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#2A468E]">
+              {t('নিট', 'Net')}
+            </p>
             <p
-              className={`mt-1 text-lg font-bold leading-none sm:text-xl ${
-                net < 0 ? 'text-danger' : 'text-success'
+              className={`font-display mt-1.5 text-lg font-bold leading-none tabular-nums sm:text-xl ${
+                net < 0 ? 'text-[#C92A2A]' : 'text-[#2A468E]'
               }`}
             >
               {cash ? `${net < 0 ? '−' : '+'}${fmt.taka(Math.abs(net))}` : '—'}
@@ -397,12 +403,12 @@ export default function IncomeExpenseList() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-soft px-4 py-2 text-xs text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-1.5 w-1.5 rounded-full bg-primary"
+              className="h-1.5 w-1.5 rounded-full bg-[#2A468E]"
               aria-hidden="true"
             />
             {t('মোট আয় − মোট ব্যয়', 'Total income − total expense')}
           </span>
-          <Link to="/finance/cashflow" className="font-semibold text-primary">
+          <Link to="/finance/cashflow" className="font-semibold text-[#2A468E] hover:text-[#1E3570]">
             {t('ক্যাশফ্লো দেখুন', 'See cashflow')}
           </Link>
         </div>
@@ -410,7 +416,7 @@ export default function IncomeExpenseList() {
 
       {/* filter tabs */}
       <div
-        className="mt-4 flex gap-1.5 rounded-pill border border-border bg-surface-raised p-1 md:inline-flex"
+        className="mt-4 flex gap-1.5 rounded-full border border-border bg-surface-raised p-1 md:inline-flex"
         role="group"
         aria-label={t('এন্ট্রির ধরন ফিল্টার', 'Entry type filter')}
       >
@@ -422,10 +428,10 @@ export default function IncomeExpenseList() {
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(key)}
-              className={`flex-1 rounded-pill px-4 py-1.5 text-sm transition-colors md:flex-none ${
+              className={`flex-1 cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors md:flex-none ${
                 active
-                  ? 'bg-primary font-semibold text-on-primary'
-                  : 'font-medium text-ink-muted hover:text-ink'
+                  ? 'bg-[#2A468E] font-semibold text-white'
+                  : 'font-medium text-ink-muted hover:text-[#2A468E]'
               }`}
             >
               {label}
@@ -437,10 +443,10 @@ export default function IncomeExpenseList() {
       {/* entries */}
       <section className="mt-4" aria-label={t('এন্ট্রির তালিকা', 'Entry list')}>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">
+          <h2 className="font-display text-base font-semibold text-ink">
             {t('এই মাসের এন্ট্রি', 'This month’s entries')}
           </h2>
-          <span className="text-xs font-medium text-ink-faint">
+          <span className="text-xs font-medium text-ink-faint tabular-nums">
             {t(
               `${fmt.digits(filtered.length)}টি এন্ট্রি`,
               `${fmt.digits(filtered.length)} ${filtered.length === 1 ? 'entry' : 'entries'}`,
@@ -450,7 +456,7 @@ export default function IncomeExpenseList() {
 
         {loading ? (
           <div
-            className="mt-2 divide-y divide-border rounded-card border border-border bg-surface-raised"
+            className="mt-2 divide-y divide-border rounded-[12px] border border-border bg-surface-raised"
             aria-hidden="true"
           >
             <SkeletonRow />
@@ -470,21 +476,11 @@ export default function IncomeExpenseList() {
             actionLabel={t('নতুন এন্ট্রি যোগ করুন', 'Add a new entry')}
             onAction={() => navigate('/finance/add')}
           />
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            className="mt-2"
-            icon={<WalletIcon />}
-            title={t('কোনো এন্ট্রি নেই', 'No entries')}
-            caption={t(
-              'এই ফিল্টারে এই মাসের কোনো এন্ট্রি নেই।',
-              'No entries for this month in this filter.',
-            )}
-          />
         ) : (
-          <div className="mt-2 divide-y divide-border overflow-hidden rounded-card border border-border bg-surface-raised">
+          <div className="mt-2 divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
             {groups.map(([date, rows]) => (
               <div key={date}>
-                <div className="flex items-center bg-surface-soft px-4 py-2 text-xs font-medium text-ink-faint">
+                <div className="flex items-center bg-[#EBF0FA]/50 px-4 py-2 text-xs font-semibold text-ink-muted">
                   <span>{dayMonth(date)}</span>
                 </div>
 
@@ -496,8 +492,8 @@ export default function IncomeExpenseList() {
                       <span
                         className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                           isIncome
-                            ? 'bg-success-tint text-success'
-                            : 'bg-danger-tint text-danger'
+                            ? 'bg-[#ECFDF5] text-[#047857]'
+                            : 'bg-[#FEF2F2] text-[#C92A2A]'
                         }`}
                       >
                         {isIncome ? <ArrowUpIcon /> : <ArrowDownIcon />}
@@ -509,21 +505,21 @@ export default function IncomeExpenseList() {
                         </p>
                         <p className="mt-0.5 text-xs text-ink-muted">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-[11px] font-medium ${
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                               isIncome
-                                ? 'bg-success-tint text-success'
-                                : 'bg-danger-tint text-danger'
+                                ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                                : 'border-[#FCA5A5] bg-[#FEF2F2] text-[#C92A2A]'
                             }`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
-                                isIncome ? 'bg-success' : 'bg-danger'
+                                isIncome ? 'bg-[#047857]' : 'bg-[#C92A2A]'
                               }`}
                               aria-hidden="true"
                             />
                             {isIncome ? t('আয়', 'Income') : t('ব্যয়', 'Expense')}
                           </span>
-                          <span className="ml-1.5">
+                          <span className="ml-1.5 tabular-nums">
                             {categoryLabel(entry.category)} · {dayMonth(entry.date)}
                           </span>
                         </p>
@@ -531,11 +527,11 @@ export default function IncomeExpenseList() {
 
                       <div className="shrink-0 text-right">
                         <p
-                          className={`text-sm font-bold ${
-                            isIncome ? 'text-success' : 'text-ink'
+                          className={`text-sm font-bold tabular-nums ${
+                            isIncome ? 'text-[#047857]' : 'text-[#C92A2A]'
                           }`}
                         >
-                          {isIncome ? '+' : ''}
+                          {isIncome ? '+' : '−'}
                           {fmt.taka(entry.amount)}
                         </p>
                       </div>
@@ -547,7 +543,7 @@ export default function IncomeExpenseList() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(entry)}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-danger-tint hover:text-danger"
+                          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-[#FEF2F2] hover:text-[#C92A2A]"
                           aria-label={t(`${title} মুছুন`, `Delete ${title}`)}
                         >
                           <TrashIcon />
@@ -569,14 +565,14 @@ export default function IncomeExpenseList() {
         ariaLabel={t('এন্ট্রি মুছে ফেলার নিশ্চিতকরণ', 'Confirm deleting the entry')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
             <TrashIcon size={22} />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {t('এই এন্ট্রি মুছবেন?', 'Delete this entry?')}
             </h2>
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted tabular-nums">
               {deleteTarget
                 ? t(
                     `${deleteTarget.note ?? categoryLabel(deleteTarget.category)} · ${fmt.taka(deleteTarget.amount)}। `,
@@ -595,7 +591,7 @@ export default function IncomeExpenseList() {
           <button
             type="button"
             onClick={() => setDeleteTarget(null)}
-            className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
           >
             {t('বাতিল', 'Cancel')}
           </button>
@@ -603,7 +599,7 @@ export default function IncomeExpenseList() {
             type="button"
             onClick={confirmDelete}
             disabled={deleting}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#C92A2A] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60"
           >
             <TrashIcon />
             {t('মুছে ফেলুন', 'Delete')}

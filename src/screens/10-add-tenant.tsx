@@ -49,7 +49,16 @@ export default function AddTenant() {
       repository.listRooms(),
       repository.getActiveMonth(),
     ]);
-    return { property, vacantRooms: rooms.filter((room) => room.status === 'vacant'), activeMonth };
+    const vacantRooms = rooms
+      .filter((room) => room.status === 'vacant')
+      .slice()
+      .sort((a, b) =>
+        asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        }),
+      );
+    return { property, vacantRooms, activeMonth };
   }, [repository]);
 
   const [name, setName] = useState('');
@@ -134,10 +143,10 @@ export default function AddTenant() {
       />
 
       <form className="mt-4" noValidate onSubmit={handleSubmit}>
-        <section className="rounded-card border border-border bg-surface-raised" aria-label={t('ব্যক্তিগত তথ্য', 'Personal details')}>
+        <section className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('ব্যক্তিগত তথ্য', 'Personal details')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-            <UserIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">{t('ব্যক্তিগত তথ্য', 'Personal details')}</h2>
+            <UserIcon className="shrink-0 text-[#2A468E]" />
+            <h2 className="font-display text-base font-semibold text-ink">{t('ব্যক্তিগত তথ্য', 'Personal details')}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <Input
@@ -172,15 +181,15 @@ export default function AddTenant() {
           </div>
         </section>
 
-        <section className="mt-3 rounded-card border border-border bg-surface-raised" aria-label={t('রুম ও তারিখ', 'Room and date')}>
+        <section className="mt-3 rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]" aria-label={t('রুম ও তারিখ', 'Room and date')}>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
-            <HomeIcon className="shrink-0 text-primary" />
-            <h2 className="text-base font-semibold text-ink">{t('রুম ও তারিখ', 'Room and date')}</h2>
+            <HomeIcon className="shrink-0 text-[#2A468E]" />
+            <h2 className="font-display text-base font-semibold text-ink">{t('রুম ও তারিখ', 'Room and date')}</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
             <div>
-              <label htmlFor="tn-room" className="mb-1.5 block text-sm font-medium text-ink">
-                {t('রুম', 'Room')} <span className="text-danger">*</span>
+              <label htmlFor="tn-room" className="mb-1.5 block text-sm font-semibold text-ink">
+                {t('রুম', 'Room')} <span className="text-[#C92A2A]">*</span>
               </label>
               <div className="relative">
                 <select
@@ -188,21 +197,21 @@ export default function AddTenant() {
                   value={roomId}
                   disabled={noVacancy}
                   onChange={(event) => setRoomId(event.target.value)}
-                  className="w-full appearance-none rounded-input border border-border bg-surface-raised px-4 py-3 pr-10 text-md text-ink transition-colors focus:border-border-focus disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-faint"
+                  className="w-full min-h-[44px] appearance-none rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 pr-10 text-sm sm:text-base font-medium text-ink shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE] disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-ink-faint"
                 >
                   <option value="">{t('রুম বেছে নিন', 'Choose a room')}</option>
                   {vacantRooms.map((room) => (
                     <option key={room.id} value={room.id}>
-                      {`${t('রুম', 'Room')} ${fmt.digits(room.number)} — ${t('খালি', 'Vacant')}`}
+                      {`${t('রুম', 'Room')} ${fmt.digits(room.number)} — ${fmt.taka(room.rent)} (${t('খালি', 'Vacant')})`}
                     </option>
                   ))}
                 </select>
-                <ChevronDownIcon size={18} className="pointer-events-none absolute inset-y-0 right-4 my-auto text-ink-faint" />
+                <ChevronDownIcon size={18} className="pointer-events-none absolute inset-y-0 right-3.5 my-auto text-ink-muted" />
               </div>
               {errors.room ? (
-                <p className="mt-1.5 text-xs text-danger">{errors.room}</p>
+                <p className="mt-1.5 text-xs font-semibold text-[#C92A2A]">{errors.room}</p>
               ) : (
-                <p className="mt-1.5 text-xs text-ink-faint">
+                <p className="mt-1.5 text-xs text-ink-muted">
                   {noVacancy
                     ? t('এখন কোনো খালি রুম নেই।', 'No vacant room right now.')
                     : t('শুধু খালি রুম বেছে নেওয়া যায়', 'Only vacant rooms can be chosen')}
@@ -211,8 +220,8 @@ export default function AddTenant() {
             </div>
 
             <div>
-              <label htmlFor="tn-move-in" className="mb-1.5 block text-sm font-medium text-ink">
-                {t('যোগদানের তারিখ', 'Move-in date')} <span className="text-danger">*</span>
+              <label htmlFor="tn-move-in" className="mb-1.5 block text-sm font-semibold text-ink">
+                {t('যোগদানের তারিখ', 'Move-in date')} <span className="text-[#C92A2A]">*</span>
               </label>
               <div className="relative">
                 <input
@@ -220,11 +229,11 @@ export default function AddTenant() {
                   type="date"
                   value={moveInDate}
                   onChange={(event) => setMoveInDate(event.target.value)}
-                  className="w-full rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors focus:border-border-focus"
+                  className="w-full min-h-[44px] rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 text-sm sm:text-base text-ink tabular-nums shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
                 />
-                <CalendarIcon size={18} className="pointer-events-none absolute inset-y-0 right-4 my-auto text-ink-faint" />
+                <CalendarIcon size={18} className="pointer-events-none absolute inset-y-0 right-3.5 my-auto text-ink-faint" />
               </div>
-              {errors.date ? <p className="mt-1.5 text-xs text-danger">{errors.date}</p> : null}
+              {errors.date ? <p className="mt-1.5 text-xs font-semibold text-[#C92A2A]">{errors.date}</p> : null}
             </div>
 
             <div className="md:col-span-2">
@@ -233,6 +242,7 @@ export default function AddTenant() {
                 prefix={t('৳', '৳')}
                 type="text"
                 inputMode="numeric"
+                className="tabular-nums"
                 value={depositAmount}
                 onChange={(event) => setDepositAmount(asciiDigits(event.target.value).replace(/[^\d]/g, ''))}
                 error={errors.deposit}
@@ -243,14 +253,14 @@ export default function AddTenant() {
         </section>
 
         {data ? (
-          <div className="mt-3 flex items-start gap-3 rounded-card bg-surface-sunken p-4">
-            <InfoIcon className="mt-0.5 shrink-0 text-info" />
-            <p className="text-sm leading-relaxed text-ink-muted">{ruleNote(data.property.midMonthRule, t)}</p>
+          <div className="mt-3 flex items-start gap-3 rounded-[12px] border border-[#8CC3DD] bg-[#EDF7FC] p-4">
+            <InfoIcon className="mt-0.5 shrink-0 text-[#0B6992]" />
+            <p className="text-sm leading-relaxed text-ink">{ruleNote(data.property.midMonthRule, t)}</p>
           </div>
         ) : null}
 
         {formError ? (
-          <p role="alert" className="mt-3 rounded-card border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">
+          <p role="alert" className="mt-3 rounded-[12px] border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#C92A2A]">
             {formError}
           </p>
         ) : null}
@@ -258,7 +268,7 @@ export default function AddTenant() {
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
           <Link
             to="/tenants"
-            className="inline-flex w-full items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:flex-1"
+            className="inline-flex w-full min-h-[44px] items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7] sm:flex-1"
           >
             {t('বাতিল', 'Cancel')}
           </Link>

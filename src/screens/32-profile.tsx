@@ -82,7 +82,7 @@ export async function changePasswordForOwner(
   return { ok: true };
 }
 
-const SECTION = 'mt-4 rounded-card border border-border bg-surface-raised p-4';
+const SECTION = 'mt-4 rounded-[12px] border border-border bg-surface-raised p-4 sm:p-5 shadow-[0_2px_6px_rgba(22,35,71,0.04)]';
 
 function PasswordIcon({ size = 20 }: { size?: number }) {
   return (
@@ -381,17 +381,17 @@ export default function Profile() {
       <div className="w-full">
         {/* profile header */}
         <div className="mt-4 flex flex-col items-center text-center md:mt-6">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-tint text-3xl font-bold text-ink">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[#EBF0FA] text-3xl font-bold text-[#2A468E] ring-1 ring-[#2A468E]/15">
             {ownerName ? ownerName.charAt(0) : 'র'}
           </span>
-          <h1 className="mt-3 text-xl font-bold text-ink">{ownerName || '—'}</h1>
+          <h1 className="font-display mt-3 text-xl font-bold text-ink">{ownerName || '—'}</h1>
           <p className="text-sm font-medium text-ink-muted">{t('মালিক', 'Owner')}</p>
-          <p className="text-xs text-ink-faint">{ownerPhone ? fmt.phone(ownerPhone) : '—'}</p>
+          <p className="text-xs text-ink-faint tabular-nums">{ownerPhone ? fmt.phone(ownerPhone) : '—'}</p>
         </div>
 
         {/* প্রোফাইল তথ্য */}
         <section className={SECTION} aria-label={t('প্রোফাইল তথ্য', 'Profile details')}>
-          <h2 className="text-base font-semibold text-ink">{t('প্রোফাইল তথ্য', 'Profile details')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('প্রোফাইল তথ্য', 'Profile details')}</h2>
           <div className="mt-4 space-y-4">
             <Input
               label={t('নাম', 'Name')}
@@ -406,6 +406,7 @@ export default function Profile() {
               label={t('মোবাইল', 'Mobile')}
               type="tel"
               inputMode="numeric"
+              className="tabular-nums"
               value={ownerPhone}
               onChange={(event) => {
                 setInfoSaved(false);
@@ -426,22 +427,22 @@ export default function Profile() {
               type="button"
               onClick={saveInfo}
               disabled={savingInfo}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-button border border-transparent bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
+              className="inline-flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white shadow-[0_1px_2px_rgba(22,35,71,0.12)] transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] active:bg-[#192B5C] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90 sm:w-auto"
             >
               {t('সেভ করুন', 'Save')}
             </button>
-            {infoSaved ? <p className="text-xs text-success">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
-            {infoError ? <p className="text-xs text-danger">{infoError}</p> : null}
+            {infoSaved ? <p className="text-xs font-semibold text-[#047857]">{t('সেভ হয়েছে।', 'Saved.')}</p> : null}
+            {infoError ? <p className="text-xs font-semibold text-[#C92A2A]">{infoError}</p> : null}
           </div>
         </section>
 
         {/* পাসওয়ার্ড পরিবর্তন */}
         <section className={SECTION} aria-label={t('পাসওয়ার্ড পরিবর্তন', 'Change password')}>
-          <h2 className="text-base font-semibold text-ink">{t('পাসওয়ার্ড পরিবর্তন', 'Change password')}</h2>
+          <h2 className="font-display text-base font-semibold text-ink">{t('পাসওয়ার্ড পরিবর্তন', 'Change password')}</h2>
 
           <div className="mt-4 space-y-4">
             <div>
-              <label htmlFor="pw-email" className="mb-1.5 block text-sm font-medium text-ink">
+              <label htmlFor="pw-email" className="mb-1.5 block text-sm font-semibold text-ink">
                 {t('ইমেইল', 'Email')}
               </label>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -451,19 +452,19 @@ export default function Profile() {
                   inputMode="email"
                   value={sessionEmail}
                   readOnly
-                  className="w-full cursor-default select-text rounded-input border border-border bg-surface-raised px-4 py-3 text-md text-ink transition-colors placeholder:text-ink-faint focus:border-border-focus"
+                  className="w-full min-h-[44px] cursor-default select-text rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 text-sm sm:text-base text-ink transition-colors placeholder:text-ink-faint focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
                 />
                 <button
                   type="button"
                   onClick={sendOtp}
                   disabled={busy || !sessionEmail}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] active:bg-[#192B5C] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90"
                 >
                   {t('ওটিপি পাঠান', 'Send OTP')}
                 </button>
               </div>
               {sessionEmail ? null : (
-                <p className="mt-1.5 text-xs text-danger">
+                <p className="mt-1.5 text-xs font-semibold text-[#C92A2A]">
                   {t(
                     'অ্যাকাউন্টের ইমেইল পাওয়া যায়নি। আবার লগ ইন করুন।',
                     'Your account email could not be read. Please sign in again.',
@@ -501,14 +502,14 @@ export default function Profile() {
                       onChange={(event) => handleOtpChange(index, event.target.value)}
                       onKeyDown={(event) => handleOtpKeyDown(index, event.key)}
                       aria-label={`${t('ওটিপি', 'OTP')} ${fmt.digits(String(index + 1))} ${t('নম্বর সংখ্যা', 'digit')}`}
-                      className={`w-full rounded-input border bg-surface-raised py-3 text-center text-md text-ink transition-colors focus:border-border-focus ${
-                        otpError ? 'border-danger' : 'border-border'
+                      className={`w-full min-h-[44px] rounded-[8px] border bg-surface-raised py-2.5 text-center text-sm sm:text-base font-semibold text-ink tabular-nums transition-colors focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE] ${
+                        otpError ? 'border-[#DC2626] bg-[#FEF2F2]' : 'border-border-strong'
                       }`}
                     />
                   ))}
                 </div>
 
-                {otpError ? <p className="mt-2 text-xs text-danger">{otpError}</p> : null}
+                {otpError ? <p className="mt-2 text-xs font-semibold text-[#C92A2A]">{otpError}</p> : null}
 
                 {pwStep === 'verify' ? (
                   <>
@@ -516,7 +517,7 @@ export default function Profile() {
                       type="button"
                       onClick={verifyOtp}
                       disabled={busy}
-                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
+                      className="mt-4 inline-flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] active:bg-[#192B5C] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90 sm:w-auto"
                     >
                       {t('ওটিপি যাচাই করুন', 'Verify OTP')}
                     </button>
@@ -526,7 +527,7 @@ export default function Profile() {
                         type="button"
                         onClick={resendOtp}
                         disabled={busy}
-                        className="font-semibold text-primary transition-colors hover:text-primary-hover"
+                        className="cursor-pointer font-semibold text-[#2A468E] transition-colors hover:text-[#1E3570]"
                       >
                         {t('আবার পাঠান', 'Resend')}
                       </button>
@@ -562,13 +563,13 @@ export default function Profile() {
                           type="button"
                           onClick={changePassword}
                           disabled={busy}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-base font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:text-ink-faint sm:w-auto"
+                          className="inline-flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[#2A468E] bg-[#2A468E] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:border-[#1E3570] hover:bg-[#1E3570] active:bg-[#192B5C] disabled:border-transparent disabled:bg-[#93A3CC] disabled:text-white/90 sm:w-auto"
                         >
                           {t('পাসওয়ার্ড বদলান', 'Change password')}
                         </button>
                       </>
                     ) : (
-                      <p className="flex items-center gap-2 text-sm font-semibold text-success">
+                      <p className="flex items-center gap-2 text-sm font-semibold text-[#047857]">
                         <PasswordIcon size={18} />
                         {t('পাসওয়ার্ড বদলানো হয়েছে।', 'The password has been changed.')}
                       </p>
@@ -577,19 +578,19 @@ export default function Profile() {
                 ) : null}
 
                 {pwMessage ? (
-                  <p className="mt-3 text-center text-sm font-semibold text-success">{pwMessage}</p>
+                  <p className="mt-3 text-center text-sm font-semibold text-[#047857]">{pwMessage}</p>
                 ) : null}
               </div>
             ) : null}
 
-            {pwError ? <p className="text-xs text-danger">{pwError}</p> : null}
+            {pwError ? <p className="text-xs font-semibold text-[#C92A2A]">{pwError}</p> : null}
           </div>
         </section>
 
         {/* ভাষা */}
         <section className={SECTION} aria-label={t('ভাষা', 'Language')}>
-          <h2 className="text-base font-semibold text-ink">{t('ভাষা', 'Language')}</h2>
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded-md bg-surface-soft p-1">
+          <h2 className="font-display text-base font-semibold text-ink">{t('ভাষা', 'Language')}</h2>
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-[8px] border border-border bg-surface-soft p-1">
             <button
               type="button"
               aria-pressed={lang === 'bn'}
@@ -599,8 +600,8 @@ export default function Profile() {
               }}
               className={
                 lang === 'bn'
-                  ? 'rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop'
-                  : 'rounded-md px-4 py-2 text-sm font-medium text-ink-faint'
+                  ? 'cursor-pointer rounded-[6px] bg-[#2A468E] px-4 py-2 text-sm font-semibold text-white shadow-sm'
+                  : 'cursor-pointer rounded-[6px] px-4 py-2 text-sm font-medium text-ink-muted hover:text-[#2A468E]'
               }
             >
               বাংলা
@@ -614,8 +615,8 @@ export default function Profile() {
               }}
               className={
                 lang === 'en'
-                  ? 'rounded-md px-4 py-2 text-sm bg-surface-raised font-semibold text-ink shadow-pop'
-                  : 'rounded-md px-4 py-2 text-sm font-medium text-ink-faint'
+                  ? 'cursor-pointer rounded-[6px] bg-[#2A468E] px-4 py-2 text-sm font-semibold text-white shadow-sm'
+                  : 'cursor-pointer rounded-[6px] px-4 py-2 text-sm font-medium text-ink-muted hover:text-[#2A468E]'
               }
             >
               English
@@ -625,13 +626,13 @@ export default function Profile() {
 
         {/* লগআউট */}
         <section className="mt-4">
-          <div className="rounded-card border border-border bg-surface-raised">
+          <div className="rounded-[12px] border border-border bg-surface-raised shadow-[0_2px_6px_rgba(22,35,71,0.04)]">
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-danger-tint"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3.5 text-left transition-colors hover:bg-[#FEF2F2]"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
                 <svg
                   width="20"
                   height="20"
@@ -649,7 +650,7 @@ export default function Profile() {
                 </svg>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-danger">{t('লগআউট', 'Log out')}</span>
+                <span className="block text-sm font-semibold text-[#C92A2A]">{t('লগআউট', 'Log out')}</span>
                 <span className="block truncate text-xs text-ink-muted">
                   {t('এই অ্যাকাউন্ট থেকে বের হন', 'Sign out of this account')}
                 </span>
@@ -679,7 +680,7 @@ export default function Profile() {
         ariaLabel={t('লগআউট নিশ্চিত করুন', 'Confirm log out')}
       >
         <div className="mt-4 flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger-tint text-danger">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FEF2F2] text-[#C92A2A]">
             <svg
               width="22"
               height="22"
@@ -697,7 +698,7 @@ export default function Profile() {
             </svg>
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold text-ink">
               {t('সত্যিই লগআউট করবেন?', 'Do you really want to log out?')}
             </h2>
             <p className="text-sm text-ink-muted">
@@ -713,7 +714,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => setLogoutOpen(false)}
-            className="inline-flex flex-1 items-center justify-center rounded-button border border-secondary bg-transparent px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-5 py-2.5 text-sm sm:text-base font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
           >
             {t('বাতিল', 'Cancel')}
           </button>
@@ -721,7 +722,7 @@ export default function Profile() {
             type="button"
             onClick={confirmLogout}
             disabled={signingOut}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-button bg-danger px-5 py-3 text-base font-semibold text-surface-raised transition-opacity hover:opacity-90 active:opacity-100 disabled:opacity-60"
+            className="inline-flex flex-1 min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#C92A2A] px-5 py-2.5 text-sm sm:text-base font-semibold text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-60"
           >
             <svg
               width="18"
