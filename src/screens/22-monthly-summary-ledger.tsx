@@ -6,6 +6,7 @@ import ErrorState, { loadErrorCopy } from '../components/ErrorState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import StatusChip from '../components/StatusChip'
+import { asciiDigits } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { resolveScreenMonth } from '../lib/screen-month'
 import { currentMonth } from '../lib/view'
@@ -194,15 +195,28 @@ export default function MonthlySummaryLedger() {
       })
   }
 
-  const roomOptions = useMemo(
-    () => [...new Set(rows.map((row) => row.roomNumber))],
+  const sortedRows = useMemo(
+    () =>
+      [...rows].sort((a, b) =>
+        asciiDigits(a.roomNumber).localeCompare(asciiDigits(b.roomNumber), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        }),
+      ),
     [rows],
+  )
+
+  const roomOptions = useMemo(
+    () => [...new Set(sortedRows.map((row) => row.roomNumber))],
+    [sortedRows],
   )
 
   const visibleRows = useMemo(
     () =>
-      roomFilter ? rows.filter((row) => row.roomNumber === roomFilter) : rows,
-    [rows, roomFilter],
+      roomFilter
+        ? sortedRows.filter((row) => row.roomNumber === roomFilter)
+        : sortedRows,
+    [sortedRows, roomFilter],
   )
 
   const totals = useMemo(
@@ -405,33 +419,37 @@ export default function MonthlySummaryLedger() {
         }
       >
         <div
-          className="h-1 w-full bg-gradient-to-r from-[#149A89] to-[#0B6A5F]"
+          className="h-1 w-full bg-gradient-to-r from-[#2A468E] to-[#4B9CC2]"
           aria-hidden="true"
         />
         <div className="grid grid-cols-3 divide-x divide-border">
           <div className="px-3 py-4 text-center sm:px-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-ink sm:text-xl">
+            <p className="font-display mt-1 text-lg font-bold leading-none tabular-nums text-ink sm:text-xl">
               {loading ? '—' : fmt.taka(totals.total)}
             </p>
           </div>
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('আদায়', 'Collected')}</p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-success sm:text-xl">
+          <div className="bg-[#ECFDF5]/40 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#047857]">{t('আদায়', 'Collected')}</p>
+            <p className="font-display mt-1 text-lg font-bold leading-none tabular-nums text-[#047857] sm:text-xl">
               {loading ? '—' : fmt.taka(totals.paid)}
             </p>
           </div>
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums text-warning sm:text-xl">
+          <div className="bg-[#FEF2F2]/40 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#C92A2A]">{t('নিট বাকি', 'Net due')}</p>
+            <p
+              className={`font-display mt-1 text-lg font-bold leading-none tabular-nums sm:text-xl ${
+                dueTotal > 0 ? 'text-[#C92A2A]' : 'text-[#047857]'
+              }`}
+            >
               {loading ? '—' : fmt.taka(dueTotal)}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-soft px-4 py-2 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[#EDF7FC]/60 px-4 py-2 text-xs text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-1.5 w-1.5 rounded-full bg-primary"
+              className="h-1.5 w-1.5 rounded-full bg-[#2A468E]"
               aria-hidden="true"
             />
             {`${fmt.digits(occupiedCount)}${t('টি সক্রিয় রুম', ' active rooms')}`}
@@ -540,10 +558,10 @@ export default function MonthlySummaryLedger() {
                 visibleRows.map((row) => (
                   <tr
                     key={row.paperRef || row.roomNumber}
-                    className="transition-colors hover:bg-primary-tint/20"
+                    className="transition-colors hover:bg-[#ECF6FB]/40"
                   >
                     <td className="sticky left-0 z-10 border-b border-border bg-surface-raised px-3 py-2.5 whitespace-nowrap">
-                      <span className="block text-sm font-bold text-ink">
+                      <span className="block text-sm font-bold tabular-nums text-[#2A468E]">
                         {fmt.digits(row.roomNumber)}
                       </span>
                       <span className="block max-w-28 truncate text-xs text-ink-muted">
@@ -568,7 +586,7 @@ export default function MonthlySummaryLedger() {
                       {fmt.taka(row.adjustments)}
                     </td>
                     <td
-                      className={`${TD_CLASS} ${row.prevDue === 0 ? 'text-ink-muted' : 'text-danger'}`}
+                      className={`${TD_CLASS} ${row.prevDue > 0 ? 'font-semibold text-[#C92A2A]' : row.prevDue < 0 ? 'font-semibold text-[#047857]' : 'text-ink-muted'}`}
                     >
                       {fmt.taka(row.prevDue)}
                     </td>
@@ -577,7 +595,7 @@ export default function MonthlySummaryLedger() {
                     </td>
                     <td
                       className={`${TD_CLASS} font-semibold ${
-                        row.paid >= row.total ? 'text-success' : 'text-ink'
+                        row.paid >= row.total ? 'text-[#047857]' : 'text-ink'
                       }`}
                     >
                       {fmt.taka(row.paid)}
@@ -612,10 +630,14 @@ export default function MonthlySummaryLedger() {
                   <td className="border-t-2 border-border-strong px-3 py-3 text-right text-base font-bold whitespace-nowrap text-ink">
                     {fmt.taka(totals.total)}
                   </td>
-                  <td className="border-t-2 border-border-strong px-3 py-3 text-right text-base font-bold whitespace-nowrap text-success">
+                  <td className="border-t-2 border-border-strong px-3 py-3 text-right text-base font-bold tabular-nums whitespace-nowrap text-[#047857]">
                     {fmt.taka(totals.paid)}
                   </td>
-                  <td className="border-t-2 border-border-strong px-3 py-3 text-sm font-bold whitespace-nowrap text-warning">
+                  <td
+                    className={`border-t-2 border-border-strong px-3 py-3 text-sm font-bold tabular-nums whitespace-nowrap ${
+                      dueTotal > 0 ? 'text-[#C92A2A]' : 'text-[#047857]'
+                    }`}
+                  >
                     {`${t('নিট বাকি', 'Net due')} ${fmt.taka(dueTotal)}`}
                   </td>
                 </tr>

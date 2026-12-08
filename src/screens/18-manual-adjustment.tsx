@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
-import Button from '../components/Button';
+import Button, { buttonClass } from '../components/Button';
 import EmptyState from '../components/EmptyState';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
 import { cn } from '../lib/cn';
+import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { ADJUSTMENT_TYPE_LABELS, adjustmentTypeLabel } from '../lib/i18n/common';
 import { resolveScreenMonth } from '../lib/screen-month';
@@ -219,7 +220,12 @@ export default function ManualAdjustment() {
     return rooms
       .filter((room) => withBill.has(room.id))
       .slice()
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.number.localeCompare(b.number));
+      .sort((a, b) =>
+        asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        }),
+      );
   }, [rooms, bills]);
 
   /** roomId → active tenant name, via the month's bills. */
@@ -586,9 +592,9 @@ export default function ManualAdjustment() {
               </p>
             </div>
 
-            <div className="mt-4 flex items-start gap-2.5 rounded-md bg-surface-soft px-4 py-3">
+            <div className="mt-4 flex items-start gap-2.5 rounded-[8px] border border-[#8CC3DD] bg-[#EDF7FC] px-4 py-3">
               <InfoIcon />
-              <p className="text-xs leading-relaxed text-ink-muted">
+              <p className="text-xs leading-relaxed text-[#162347]">
                 {t(
                   'ভুল এন্ট্রি এখানেই ঠিক করুন। লেজারও সেই অনুযায়ী আপডেট হবে। এখান থেকে বিল আবার তৈরি হয় না। খালি রুমে কেউ বিদ্যুৎ নিলে ম্যানুয়ালি যোগ করুন।',
                   'Fix a wrong entry right here. The ledger updates to match. The bill is never regenerated from here. If someone used electricity in a vacant room, add it manually.',
@@ -597,12 +603,15 @@ export default function ManualAdjustment() {
             </div>
           </section>
 
-          {error ? <p className="mt-3 text-sm text-danger">{t(error.bn, error.en)}</p> : null}
+          {error ? <p className="mt-3 text-sm font-medium text-[#C92A2A]">{t(error.bn, error.en)}</p> : null}
 
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Link
               to={previewBackTo}
-              className="inline-flex w-full items-center justify-center rounded-button border border-secondary bg-surface-raised px-5 py-3 text-base font-semibold text-secondary transition-colors hover:bg-secondary-hover active:bg-secondary-active sm:w-auto"
+              className={buttonClass({
+                variant: 'secondary',
+                className: 'w-full sm:w-auto',
+              })}
             >
               {t('বাতিল', 'Cancel')}
             </Link>
@@ -664,7 +673,7 @@ export default function ManualAdjustment() {
                   const isPrevDue = adjustment.label === ADJUSTMENT_TYPE_LABELS.prev_due;
                   return (
                     <div key={adjustment.id} className="flex items-start gap-3 p-4">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD]/60 bg-[#EBF0FA] text-sm font-bold text-[#2A468E]">
                         {initials(tenantNameForRoom(adjustment.roomId))}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -674,18 +683,18 @@ export default function ManualAdjustment() {
                           </p>
                           <span
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-xs font-medium',
+                              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
                               isUnits
-                                ? 'bg-primary-tint text-primary'
+                                ? 'border border-[#8CC3DD] bg-[#EBF0FA] text-[#2A468E]'
                                 : isPrevDue
-                                  ? 'bg-danger-tint text-danger'
-                                  : 'bg-info-tint text-info',
+                                  ? 'border border-[#FCA5A5] bg-[#FEF2F2] text-[#C92A2A]'
+                                  : 'border border-[#8CC3DD] bg-[#EDF7FC] text-[#0B6992]',
                             )}
                           >
                             <span
                               className={cn(
                                 'h-1.5 w-1.5 rounded-full',
-                                isUnits ? 'bg-primary' : isPrevDue ? 'bg-danger' : 'bg-info',
+                                isUnits ? 'bg-[#2A468E]' : isPrevDue ? 'bg-[#C92A2A]' : 'bg-[#0B6992]',
                               )}
                             />
                             {typeLabel(adjustment.label)}

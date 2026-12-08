@@ -13,6 +13,7 @@ import {
   toTenancies,
   type Tenancy,
 } from '../lib/engine'
+import { asciiDigits } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { isMonthKey, monthPickerOptions } from '../lib/screen-month'
 import { addMonths, currentMonth } from '../lib/view'
@@ -221,25 +222,36 @@ export default function MeterEntry() {
   /** Papers exist → the month is a finished preview, never a draft again. */
   const readOnly = hasPapers
 
+  const sortedRooms = useMemo(
+    () =>
+      [...rooms].sort((a, b) =>
+        asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        }),
+      ),
+    [rooms],
+  )
+
   const monthTenants = useMemo(
     () => monthTenantByRoom(tenancies, month),
     [tenancies, month],
   )
   const occupiedRooms = useMemo(
-    () => occupiedRoomsInMonth(rooms, tenancies, month),
-    [rooms, tenancies, month],
+    () => occupiedRoomsInMonth(sortedRooms, tenancies, month),
+    [sortedRooms, tenancies, month],
   )
 
   const vacantNumbers = useMemo(() => {
     const occupied = new Set(occupiedRooms.map((room) => room.id))
-    return rooms
+    return sortedRooms
       .filter((room) => !occupied.has(room.id))
       .map((room) => fmt.digits(room.number))
-  }, [rooms, occupiedRooms, fmt])
+  }, [sortedRooms, occupiedRooms, fmt])
 
   const electricityRows = useMemo(
     () =>
-      rooms.map((room) => {
+      sortedRooms.map((room) => {
         const draft = drafts[room.id] ?? EMPTY_DRAFT
         const previous =
           draft.previous === '' ? Number.NaN : Number(draft.previous)
@@ -284,7 +296,7 @@ export default function MeterEntry() {
           used: valid ? (draft.isReset ? current : current - previous) : null,
         }
       }),
-    [rooms, drafts, monthTenants, t],
+    [sortedRooms, drafts, monthTenants, t],
   )
 
   const waterPreviousNumber =
@@ -339,7 +351,7 @@ export default function MeterEntry() {
   const buildEntry = (): MeterEntry => ({
     month,
     // সব রুমের রিডিং ক্যারি করা হয় — খালি রুমও (চেইন ভাঙবে না), বিল শুধু ভাড়া-থাকা রুমেই হয়।
-    rooms: rooms.map((room) => {
+    rooms: sortedRooms.map((room) => {
       const draft = drafts[room.id]
       const previous = Number(draft?.previous || 0)
       // ফাঁকা বর্তমান → পূর্ববর্তীই বসে (usage ০), চেইন ভাঙে না।
@@ -528,7 +540,7 @@ export default function MeterEntry() {
       />
 
       {readOnly ? (
-        <div className="mt-4 flex flex-col gap-3 rounded-card border border-border bg-surface-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-card border border-[#8CC3DD] bg-[#EDF7FC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-2.5">
             <LockIcon />
             <div className="min-w-0">
@@ -570,10 +582,15 @@ export default function MeterEntry() {
         className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
         aria-label={t('বিদ্যুৎ সাব-মিটার', 'Electricity sub-meters')}
       >
-        <div className="flex items-center justify-between gap-3 px-5 py-4">
-          <h2 className="text-base font-semibold text-ink">
-            {t('বিদ্যুৎ সাব-মিটার', 'Electricity sub-meters')}
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-ink">
+              {t('বিদ্যুৎ সাব-মিটার', 'Electricity sub-meters')}
+            </h2>
+            <span className="rounded-full border border-[#8CC3DD] bg-[#EBF0FA] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#2A468E]">
+              {`${fmt.digits(occupiedRooms.length)}/${fmt.digits(sortedRooms.length)}`}
+            </span>
+          </div>
           <span className="text-right text-xs text-ink-faint">
             {readOnly
               ? t('হিসাব হয়ে যাওয়া মাস', 'A month already calculated')
@@ -614,9 +631,11 @@ export default function MeterEntry() {
                 <div className="grid grid-cols-[minmax(0,1fr)_5.25rem_5.25rem_2.25rem] items-center gap-2 lg:grid-cols-[4.5rem_minmax(0,1fr)_7rem_8rem_5rem] lg:gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">
-                      {fmt.digits(room.number)}
+                      <span className="inline-flex items-center justify-center rounded-md border border-[#8CC3DD]/60 bg-[#EBF0FA] px-2 py-0.5 text-xs font-bold tabular-nums text-[#2A468E]">
+                        {fmt.digits(room.number)}
+                      </span>
                       {!occupied ? (
-                        <span className="ml-1.5 rounded-pill bg-surface-soft px-1.5 py-0.5 text-[10px] font-medium text-ink-faint">
+                        <span className="ml-1.5 rounded-pill border border-border bg-surface-soft px-1.5 py-0.5 text-[10px] font-medium text-ink-faint">
                           {t('খালি', 'Vacant')}
                         </span>
                       ) : null}
@@ -755,12 +774,17 @@ export default function MeterEntry() {
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 md:items-stretch">
         <section
-          className="flex flex-col rounded-card border border-border bg-surface-raised px-5 py-4"
+          className="flex flex-col rounded-card border border-[#8CC3DD] bg-[#EDF7FC]/45 px-5 py-4"
           aria-label={t('পানি মেইন মিটার', 'Water main meter')}
         >
-          <h2 className="text-base font-semibold text-ink">
-            {t('পানি · মেইন মিটার', 'Water · main meter')}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-ink">
+              {t('পানি · মেইন মিটার', 'Water · main meter')}
+            </h2>
+            <span className="rounded-full border border-[#8CC3DD] bg-[#E9F5FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#0B6992]">
+              {t('÷ (ভাড়াটে + ১)', '÷ (occupied + 1)')}
+            </span>
+          </div>
           <p className="mt-0.5 text-xs text-ink-muted">
             {/* The divisor is the rooms OCCUPIED DURING this month + 1 (the
                 engine's rule) — never the total room count. occupiedRooms is

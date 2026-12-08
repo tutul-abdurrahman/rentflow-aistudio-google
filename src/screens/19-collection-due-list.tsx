@@ -211,24 +211,31 @@ export default function CollectionDueList() {
 
   const views = useMemo<DueView[]>(
     () =>
-      bills.map((bill) => {
-        const hasPrevDue = bill.lines.some((line) => line.kind === 'prev_due');
-        const due = Math.max(0, bill.total - bill.paidAmount);
-        const status: BillStatus =
-          due <= 0 ? 'paid' : hasPrevDue ? 'overdue' : bill.paidAmount > 0 ? 'partial' : 'due';
-        const tenant = tenantById.get(bill.tenantId);
-        return {
-          bill,
-          roomNumber: roomNumber(bill.roomId),
-          tenantName: tenant?.name ?? '',
-          tenantPhone: tenant?.phone ?? '',
-          total: bill.total,
-          paid: bill.paidAmount,
-          due,
-          hasPrevDue,
-          status,
-        };
-      }),
+      bills
+        .map((bill) => {
+          const hasPrevDue = bill.lines.some((line) => line.kind === 'prev_due');
+          const due = Math.max(0, bill.total - bill.paidAmount);
+          const status: BillStatus =
+            due <= 0 ? 'paid' : hasPrevDue ? 'overdue' : bill.paidAmount > 0 ? 'partial' : 'due';
+          const tenant = tenantById.get(bill.tenantId);
+          return {
+            bill,
+            roomNumber: roomNumber(bill.roomId),
+            tenantName: tenant?.name ?? '',
+            tenantPhone: tenant?.phone ?? '',
+            total: bill.total,
+            paid: bill.paidAmount,
+            due,
+            hasPrevDue,
+            status,
+          };
+        })
+        .sort((a, b) =>
+          asciiDigits(a.roomNumber).localeCompare(asciiDigits(b.roomNumber), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          }),
+        ),
     [bills, roomNumber, tenantById],
   );
 
@@ -418,27 +425,33 @@ export default function CollectionDueList() {
         className="mt-4 overflow-hidden rounded-card border border-border bg-surface-raised"
         aria-label={t('কালেকশনের সারসংক্ষেপ', 'Collection summary')}
       >
+        <div className="h-1 w-full bg-gradient-to-r from-[#2A468E] to-[#4B9CC2]" aria-hidden="true" />
         <div className="grid grid-cols-3 divide-x divide-border">
           <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
-            <p className="mt-1 text-lg leading-none font-bold text-ink sm:text-xl">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{t('মোট বিল', 'Total billed')}</p>
+            <p className="font-display mt-1 text-lg leading-none font-bold tabular-nums text-ink sm:text-xl">
               {fmt.taka(billed)}
             </p>
           </div>
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('আদায় হয়েছে', 'Collected')}</p>
-            <p className="mt-1 text-lg leading-none font-bold text-success sm:text-xl">
+          <div className="bg-[#ECFDF5]/40 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#047857]">{t('আদায় হয়েছে', 'Collected')}</p>
+            <p className="font-display mt-1 text-lg leading-none font-bold tabular-nums text-[#047857] sm:text-xl">
               {fmt.taka(collected)}
             </p>
           </div>
-          <div className="px-3 py-4 text-center sm:px-4">
-            <p className="text-xs text-ink-faint">{t('নিট বাকি', 'Net due')}</p>
-            <p className="mt-1 text-lg leading-none font-bold text-warning sm:text-xl">
+          <div className="bg-[#FEF2F2]/40 px-3 py-4 text-center sm:px-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#C92A2A]">{t('নিট বাকি', 'Net due')}</p>
+            <p
+              className={cn(
+                'font-display mt-1 text-lg leading-none font-bold tabular-nums sm:text-xl',
+                remaining > 0 ? 'text-[#C92A2A]' : 'text-[#047857]',
+              )}
+            >
               {fmt.taka(remaining)}
             </p>
           </div>
         </div>
-        <div className="flex items-center justify-between border-t border-border bg-surface-soft px-4 py-2 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[#EDF7FC]/60 px-4 py-2 text-xs text-ink-muted">
           <span>
             {`${t('এই মাসের বিলের', 'This month’s bills')} ${fmt.digits(percent)}% ${t('আদায়', 'collected')}`}
           </span>
@@ -459,8 +472,8 @@ export default function CollectionDueList() {
               const isPaid = view.status === 'paid';
               const billPayments = ledgerByBill.get(view.bill.id) ?? [];
               return (
-                <div key={view.bill.id} className="flex flex-wrap items-center gap-3 p-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-ink">
+                <div key={view.bill.id} className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-[#ECF6FB]/35">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD]/60 bg-[#EBF0FA] text-sm font-bold text-[#2A468E]">
                     {initials(view.tenantName)}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -477,8 +490,8 @@ export default function CollectionDueList() {
                   <div className="shrink-0 text-right">
                     <p
                       className={cn(
-                        'text-sm font-bold',
-                        isPaid ? 'text-success' : view.status === 'overdue' ? 'text-danger' : 'text-ink',
+                        'text-sm font-bold tabular-nums',
+                        isPaid ? 'text-[#047857]' : 'text-[#C92A2A]',
                       )}
                     >
                       {fmt.taka(view.due)}
@@ -493,7 +506,7 @@ export default function CollectionDueList() {
                       <button
                         type="button"
                         onClick={() => shareDueReminder(view)}
-                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-button border border-border bg-surface-raised px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft"
+                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-2.5 py-2 text-xs font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
                         aria-label={t(
                           `${view.tenantName}-কে WhatsApp রিমাইন্ডার`,
                           `WhatsApp reminder to ${view.tenantName}`,
@@ -511,7 +524,7 @@ export default function CollectionDueList() {
                       <button
                         type="button"
                         onClick={() => openSheet(view)}
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button border border-secondary bg-transparent px-3 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-secondary-hover"
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#8CC3DD] bg-[#EBF0FA] px-3 py-2 text-xs font-semibold text-[#2A468E] transition-colors hover:border-[#4B9CC2] hover:bg-[#DCE6F7]"
                       >
                         <CheckIcon />
                         {t('লেনদেন', 'Payments')}
@@ -522,10 +535,10 @@ export default function CollectionDueList() {
                         disabled={isPaid}
                         onClick={() => openSheet(view)}
                         className={cn(
-                          'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-button px-3.5 py-2 text-xs font-semibold transition-all',
+                          'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-semibold transition-all',
                           isPaid
                             ? 'bg-surface-soft text-ink-faint'
-                            : 'border border-[#095E54] bg-gradient-to-b from-[#118B7C] to-[#0B6A5F] text-white shadow-[0_2px_0_0_#074C44,0_4px_10px_-3px_rgba(13,122,109,0.35)] hover:-translate-y-px hover:brightness-105 active:translate-y-0 active:shadow-none',
+                            : 'border border-[#2A468E] bg-[#2A468E] text-white shadow-[0_1px_2px_rgba(22,35,71,0.12)] hover:border-[#1E3570] hover:bg-[#1E3570] active:translate-y-px',
                         )}
                       >
                         {isPaid ? <CheckIcon /> : <BanknoteIcon />}

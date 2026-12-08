@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import { buttonClass } from '../components/Button';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
+import { asciiDigits } from '../lib/format';
 import { adjustmentTypeLabel, extraChargeLabel } from '../lib/i18n/common';
 import { pick, useI18n, type Lang } from '../lib/i18n';
 import { resolveScreenMonth } from '../lib/screen-month';
@@ -400,17 +401,28 @@ export default function ReceiptGridPrint() {
     return (tenantId: string): string => map.get(tenantId) ?? '';
   }, [tenants]);
 
+  const sortedBills = useMemo(() => {
+    const numMap = new Map(rooms.map((r) => [r.id, r.number]));
+    return [...bills].sort((a, b) =>
+      asciiDigits(numMap.get(a.roomId) ?? '').localeCompare(
+        asciiDigits(numMap.get(b.roomId) ?? ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' },
+      ),
+    );
+  }, [bills, rooms]);
+
   /** 6 slips per A4 page; vacant room 106 is never billed — its slot stays blank. */
   const pages = useMemo<Array<Array<Bill | null>>>(() => {
     const result: Array<Array<Bill | null>> = [];
-    if (bills.length === 0) return result;
-    for (let index = 0; index < bills.length; index += 6) {
-      const slice: Array<Bill | null> = bills.slice(index, index + 6);
+    if (sortedBills.length === 0) return result;
+    for (let index = 0; index < sortedBills.length; index += 6) {
+      const slice: Array<Bill | null> = sortedBills.slice(index, index + 6);
       while (slice.length < 6) slice.push(null);
       result.push(slice);
     }
     return result;
-  }, [bills]);
+  }, [sortedBills]);
 
   if (loadError) {
     return (
@@ -456,27 +468,27 @@ export default function ReceiptGridPrint() {
   }
 
   // Actual non-blank slips — the padded slot for vacant 106 must not count.
-  const slipCount = bills.length;
+  const slipCount = sortedBills.length;
 
   return (
     <div className="print-04 min-h-dvh bg-surface text-ink">
-      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface px-5 py-3">
+      <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-[#18264E] px-5 py-3 text-[#F8FBE2] shadow-sm">
         <div className="mx-auto flex max-w-[48rem] items-center justify-between gap-3">
           <Link
             to={`/bills/preview?month=${month}`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-button px-2 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-soft"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/10 px-3 py-2 text-sm font-semibold text-[#F8FBE2] transition-colors hover:bg-white/20"
           >
             <BackIcon />
             {t('পেছনে', 'Back')}
           </Link>
           <div className="min-w-0 text-center">
-            <h1 className="truncate text-base font-bold text-ink">
+            <h1 className="font-display truncate text-base font-bold text-[#F8FBE2]">
               {t('মাসিক কাগজ', 'Monthly slips')} — {fmt.month(month)}
               {slipCount > 0
                 ? ` · ${t(`${fmt.digits(slipCount)}টি / A4`, `${fmt.digits(slipCount)} slips / A4`)}`
                 : ''}
             </h1>
-            <p className="text-xs text-ink-muted">
+            <p className="text-xs text-[#C7CE5B]">
               {t('এখন ভাড়াটেদের হাতে দিন · Margin: None', 'Hand them to the tenants now · Margin: None')}
             </p>
           </div>
@@ -485,7 +497,7 @@ export default function ReceiptGridPrint() {
             onClick={() => window.print()}
             className={buttonClass({
               variant: 'primary',
-              className: 'shrink-0 px-4 py-2.5 text-sm',
+              className: 'shrink-0 border-[#C7CE5B] bg-[#C7CE5B] px-4 py-2 text-sm text-[#18264E] hover:border-[#D7DD7E] hover:bg-[#D7DD7E]',
             })}
           >
             <PrintIcon />
@@ -544,7 +556,7 @@ export default function ReceiptGridPrint() {
                         </p>
                       </div>
                       <div className="mt-1.5 flex items-baseline justify-between text-[11.5px]">
-                        <span className="font-bold text-ink">
+                        <span className="font-mono font-bold text-[#2A468E]">
                           {t(`রিসিট নং ${bill.paperRef}`, `Receipt no. ${bill.paperRef}`)}
                         </span>
                         <span className="text-ink-muted">
