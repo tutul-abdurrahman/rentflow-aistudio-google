@@ -312,26 +312,26 @@ export default function PendingApproval() {
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline gap-2.5 text-sm">
                 <span className="text-[#4A5878]">
-                  {t('বিকাশ / নগদ মার্চেন্ট', 'bKash / Nagad Merchant')}
+                  {t('বিকাশ / নগদ পেমেন্ট', 'bKash / Nagad Activation')}
                 </span>
                 <span
                   className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]"
                   aria-hidden="true"
                 />
                 <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-[#162347]">
-                  +880 1711-234567
+                  Ref: {refCode}
                 </span>
               </div>
               <div className="flex items-baseline gap-2.5 text-sm">
                 <span className="text-[#4A5878]">
-                  {t('ঢাকা সাপোর্ট হোয়াটসঅ্যাপ', 'Dhaka Support WhatsApp')}
+                  {t('ঢাকা সাপোর্ট (সকাল ১০টা–রাত ১০টা)', 'Dhaka Support (10am–10pm BST)')}
                 </span>
                 <span
                   className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]"
                   aria-hidden="true"
                 />
                 <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-[#162347]">
-                  +880 1711-234567
+                  hello@rentflow.bd
                 </span>
               </div>
             </div>

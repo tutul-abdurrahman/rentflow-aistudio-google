@@ -638,7 +638,7 @@ export default function ForgotPassword() {
             {t('← সাইন ইনে ফিরুন', '← Back to Sign in')}
           </Link>
           <span className="font-mono">
-            {t('সাপোর্ট: +880 1711-234567', 'Dhaka support: +880 1711-234567')}
+            {t('সাপোর্ট: hello@rentflow.bd', 'Dhaka support: hello@rentflow.bd')}
           </span>
         </div>
       </div>

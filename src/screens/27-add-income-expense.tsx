@@ -5,18 +5,20 @@ import Input from '../components/Input';
 import PageHeader from '../components/PageHeader';
 import RadioCard from '../components/RadioCard';
 import { useI18n } from '../lib/i18n';
+import {
+  EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
+  type FinanceKind,
+} from '../lib/financeCategories';
 
 /**
  * Screen 27 — নতুন এন্ট্রি (design-output/screens/27-add-income-expense.html).
  *
  * Locked fields: kind (আয় / ব্যয়), category, amount (ASCII input), date, note.
- * Save → addFinanceEntry → back to 26. The design's invoice/attachment card is
- * intentionally absent: the repository contract (AddFinanceInput) has no
- * attachment field and a local-only picker would imply a persistence that does
- * not exist.
+ * Save → addFinanceEntry → back to 26.
  */
 
-type Kind = 'income' | 'expense';
+type Kind = FinanceKind;
 
 /** A message kept in both languages, so a language switch keeps it in sync. */
 interface Message {
@@ -24,24 +26,9 @@ interface Message {
   en: string;
 }
 
-/**
- * Category options. `bn` is the stored value — FinanceEntry.category is a
- * Bangla label by contract — so only the displayed name follows the language.
- */
-const CATEGORIES: Record<Kind, { bn: string; en: string }[]> = {
-  income: [
-    { bn: 'ভাড়া', en: 'Rent' },
-    { bn: 'পার্কিং', en: 'Parking' },
-    { bn: 'পেনাল্টি', en: 'Penalty' },
-    { bn: 'সার্ভিস চার্জ', en: 'Service charge' },
-  ],
-  expense: [
-    { bn: 'মেরামত', en: 'Repair' },
-    { bn: 'বিদ্যুৎ বিল', en: 'Electricity bill' },
-    { bn: 'ওয়েস্ট', en: 'Waste' },
-    { bn: 'স্টাফ বেতন', en: 'Staff salary' },
-  ],
-};
+const BUILDING_EXPENSES = EXPENSE_CATEGORIES.filter((c) => c.group === 'building');
+const HOUSEHOLD_EXPENSES = EXPENSE_CATEGORIES.filter((c) => c.group === 'household');
+const OTHER_EXPENSES = EXPENSE_CATEGORIES.filter((c) => c.group === 'other');
 
 const SELECT_CLASS =
   'w-full min-h-[44px] appearance-none rounded-[8px] border border-border-strong bg-surface-raised px-3.5 py-2.5 pr-10 text-sm sm:text-base font-medium text-ink shadow-[0_1px_2px_rgba(22,35,71,0.03)] transition-colors hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]';
@@ -54,7 +41,7 @@ export default function AddIncomeExpense() {
   const [propertyName, setPropertyName] = useState('');
   const [month, setMonth] = useState('');
   const [kind, setKind] = useState<Kind>('income');
-  const [category, setCategory] = useState(CATEGORIES.income[0].bn);
+  const [category, setCategory] = useState(INCOME_CATEGORIES[0].bn);
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
@@ -80,7 +67,7 @@ export default function AddIncomeExpense() {
   const chooseKind = (value: string) => {
     const next = value as Kind;
     setKind(next);
-    setCategory(CATEGORIES[next][0].bn);
+    setCategory(next === 'income' ? INCOME_CATEGORIES[0].bn : EXPENSE_CATEGORIES[0].bn);
   };
 
   const save = async () => {
@@ -144,8 +131,8 @@ export default function AddIncomeExpense() {
           </div>
           <p className="mt-2 text-xs text-ink-muted">
             {t(
-              'আয় = ভাড়া/পার্কিং/পেনাল্টি · ব্যয় = মেরামত/বিল/বেতন',
-              'Income = rent/parking/penalty · Expense = repair/bill/salary',
+              'আয় = ভাড়া, পার্কিং, পেনাল্টি, অন্যান্য · ব্যয় = বাড়ির খরচ, সংসার/ব্যক্তিগত খরচ ও অন্যান্য',
+              'Income = rent, parking, others · Expense = building, household, personal & others',
             )}
           </p>
         </section>
@@ -171,11 +158,37 @@ export default function AddIncomeExpense() {
                   onChange={(event) => setCategory(event.target.value)}
                   className={SELECT_CLASS}
                 >
-                  {CATEGORIES[kind].map((option) => (
-                    <option key={option.bn} value={option.bn}>
-                      {t(option.bn, option.en)}
-                    </option>
-                  ))}
+                  {kind === 'income' ? (
+                    INCOME_CATEGORIES.map((option) => (
+                      <option key={option.bn} value={option.bn}>
+                        {t(option.bn, option.en)}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <optgroup label={t('বাড়ি ও ভবন খরচ', 'Building & Property')}>
+                        {BUILDING_EXPENSES.map((option) => (
+                          <option key={option.bn} value={option.bn}>
+                            {t(option.bn, option.en)}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label={t('সংসার ও ব্যক্তিগত খরচ', 'Household & Personal')}>
+                        {HOUSEHOLD_EXPENSES.map((option) => (
+                          <option key={option.bn} value={option.bn}>
+                            {t(option.bn, option.en)}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label={t('অন্যান্য', 'Others')}>
+                        {OTHER_EXPENSES.map((option) => (
+                          <option key={option.bn} value={option.bn}>
+                            {t(option.bn, option.en)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </>
+                  )}
                 </select>
                 <svg
                   className="pointer-events-none absolute inset-y-0 right-3.5 my-auto text-ink-muted"

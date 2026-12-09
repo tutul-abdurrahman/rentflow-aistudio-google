@@ -1,9 +1,26 @@
+import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AppShell, BareShell } from '../components/AppShell';
-import { I18nProvider } from '../lib/i18n';
+import { I18nProvider, useI18n } from '../lib/i18n';
 import { routes } from './routes';
 import { RepositoryProvider } from './repository';
 import AuthGuard from './AuthGuard';
+
+function RouteFallback() {
+  const { t } = useI18n();
+  return (
+    <div
+      className="flex min-h-dvh items-center justify-center bg-[#F8FBE2]"
+      role="status"
+      aria-label={t('লোড হচ্ছে…', 'Loading…')}
+    >
+      <span
+        className="h-6 w-6 animate-spin rounded-full border-2 border-[#C8CFE0] border-t-[#2A468E]"
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
 
 /**
  * Shell selection: layout routes keep the sidebar / bottom nav mounted across
@@ -62,7 +79,8 @@ export default function App() {
     <I18nProvider>
       <RepositoryProvider>
         <BrowserRouter>
-          <Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
             <Route
               element={
                 <AuthGuard>
@@ -88,7 +106,8 @@ export default function App() {
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </RepositoryProvider>
     </I18nProvider>

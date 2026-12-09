@@ -6,6 +6,7 @@ import EmptyState from '../components/EmptyState'
 import MonthSelect from '../components/MonthSelect'
 import Sheet from '../components/Sheet'
 import { useI18n } from '../lib/i18n'
+import { financeCategoryLabel } from '../lib/financeCategories'
 import { currentMonth } from '../lib/view'
 import type { CashflowRow, FinanceEntry } from '../lib/types'
 
@@ -21,28 +22,6 @@ type KindFilter = 'all' | 'income' | 'expense'
 
 const BACK_CLASS =
   'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-all hover:border-[#4B9CC2] hover:bg-[#DFF0F7]'
-
-/**
- * Category labels. `FinanceEntry.category` is stored as the Bangla label (the
- * repository writes 'লোন' / 'লোন কিস্তি' for the loan auto-rows), so this map
- * only decides what the owner READS. A category nobody recognises — one the
- * owner typed — passes through untouched.
- */
-const CATEGORY_LABELS: Record<string, string> = {
-  'ভাড়া': 'Rent',
-  'ভাড়া আদায়': 'Rent collection',
-  'পার্কিং': 'Parking',
-  'পেনাল্টি': 'Penalty',
-  'সার্ভিস চার্জ': 'Service charge',
-  'মেরামত': 'Repair',
-  'বিদ্যুৎ বিল': 'Electricity bill',
-  'ইউটিলিটি বিল': 'Utility bill',
-  'ওয়েস্ট': 'Waste',
-  'স্টাফ বেতন': 'Staff salary',
-  'অন্যান্য': 'Other',
-  'লোন': 'Loan',
-  'লোন কিস্তি': 'Loan installment',
-}
 
 function PlusIcon() {
   return (
@@ -296,7 +275,7 @@ export default function IncomeExpenseList() {
 
   /** The stored category stays Bangla — only the label the owner reads changes. */
   const categoryLabel = (category: string): string =>
-    t(category, CATEGORY_LABELS[category] ?? category)
+    financeCategoryLabel(category, t)
 
   const filters: { key: KindFilter; label: string }[] = [
     { key: 'all', label: t('সব', 'All') },

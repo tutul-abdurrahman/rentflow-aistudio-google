@@ -1,60 +1,57 @@
-import type { ComponentType } from 'react';
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
-import Dashboard from '../screens/02-dashboard';
-import Landing from '../screens/00-landing';
-import Login from '../screens/01-login';
-import Signup from '../screens/05-signup';
-import ForgotPassword from '../screens/06-forgot-password';
-import Onboarding from '../screens/07-onboarding';
-import OnboardingSuccess from '../screens/08-onboarding-success';
-import MeterEntry from '../screens/03-meter-entry';
-import BillPreview from '../screens/17-bill-preview';
-import ReceiptGridPrint from '../screens/04-receipt-grid-print';
-import SingleReceipt from '../screens/21-single-receipt';
-import ManualAdjustment from '../screens/18-manual-adjustment';
-import CollectionDueList from '../screens/19-collection-due-list';
-import PaymentSuccess from '../screens/20-payment-success';
-import TenantList from '../screens/09-tenant-list';
-import AddTenant from '../screens/10-add-tenant';
-import VacatedArchive from '../screens/15-vacated-archive';
-import TenantProfile from '../screens/11-tenant-profile';
-import EditTenant from '../screens/12-edit-tenant';
-import ShiftRoom from '../screens/13-shift-room';
-import MoveOut from '../screens/14-move-out';
-import TenantHistory from '../screens/16-tenant-history';
-import IncomeExpenseList from '../screens/26-income-expense-list';
-import AddIncomeExpense from '../screens/27-add-income-expense';
-import CashflowSummary from '../screens/28-cashflow-summary';
-import MonthlySummaryLedger from '../screens/22-monthly-summary-ledger';
-import SettingsHub from '../screens/29-settings-hub';
-import RoomsManagement from '../screens/30-rooms-management';
-import PropertyManagement from '../screens/31-property-management';
-import Profile from '../screens/32-profile';
-import PendingApproval from '../screens/34-pending-approval';
-import AdminDashboard from '../screens/35-admin-dashboard';
-import TeamManagement from '../screens/36-team-management';
-import AcceptInvite from '../screens/37-accept-invite';
-import AuditLogs from '../screens/38-audit-logs';
-import AddProperty from '../screens/39-add-property';
+const Landing = lazy(() => import('../screens/00-landing'));
+const Dashboard = lazy(() => import('../screens/02-dashboard'));
+const Login = lazy(() => import('../screens/01-login'));
+const Signup = lazy(() => import('../screens/05-signup'));
+const ForgotPassword = lazy(() => import('../screens/06-forgot-password'));
+const Onboarding = lazy(() => import('../screens/07-onboarding'));
+const OnboardingSuccess = lazy(() => import('../screens/08-onboarding-success'));
+const MeterEntry = lazy(() => import('../screens/03-meter-entry'));
+const BillPreview = lazy(() => import('../screens/17-bill-preview'));
+const ReceiptGridPrint = lazy(() => import('../screens/04-receipt-grid-print'));
+const SingleReceipt = lazy(() => import('../screens/21-single-receipt'));
+const ManualAdjustment = lazy(() => import('../screens/18-manual-adjustment'));
+const CollectionDueList = lazy(() => import('../screens/19-collection-due-list'));
+const PaymentSuccess = lazy(() => import('../screens/20-payment-success'));
+const TenantList = lazy(() => import('../screens/09-tenant-list'));
+const AddTenant = lazy(() => import('../screens/10-add-tenant'));
+const VacatedArchive = lazy(() => import('../screens/15-vacated-archive'));
+const TenantProfile = lazy(() => import('../screens/11-tenant-profile'));
+const EditTenant = lazy(() => import('../screens/12-edit-tenant'));
+const ShiftRoom = lazy(() => import('../screens/13-shift-room'));
+const MoveOut = lazy(() => import('../screens/14-move-out'));
+const TenantHistory = lazy(() => import('../screens/16-tenant-history'));
+const IncomeExpenseList = lazy(() => import('../screens/26-income-expense-list'));
+const AddIncomeExpense = lazy(() => import('../screens/27-add-income-expense'));
+const CashflowSummary = lazy(() => import('../screens/28-cashflow-summary'));
+const MonthlySummaryLedger = lazy(() => import('../screens/22-monthly-summary-ledger'));
+const SettingsHub = lazy(() => import('../screens/29-settings-hub'));
+const RoomsManagement = lazy(() => import('../screens/30-rooms-management'));
+const PropertyManagement = lazy(() => import('../screens/31-property-management'));
+const Profile = lazy(() => import('../screens/32-profile'));
+const PendingApproval = lazy(() => import('../screens/34-pending-approval'));
+const AdminDashboard = lazy(() => import('../screens/35-admin-dashboard'));
+const TeamManagement = lazy(() => import('../screens/36-team-management'));
+const AcceptInvite = lazy(() => import('../screens/37-accept-invite'));
+const AuditLogs = lazy(() => import('../screens/38-audit-logs'));
+const AddProperty = lazy(() => import('../screens/39-add-property'));
 
 /** Which chrome a route renders. */
 export type ShellKind = 'app' | 'bare';
 
 export interface AppRoute {
   path: string;
-  Component: ComponentType;
+  Component: LazyExoticComponent<ComponentType>;
   shell: ShellKind;
 }
 
 /**
- * Route table — handoff §15 screen index + Brief 31 enterprise routes.
- * `bare` = no nav (auth / onboarding / print / success / admin / approval / invite / new property);
- * everything else uses the sidebar + bottom-nav shell. Unknown paths redirect to '/'.
+ * Route table — lazy-loaded per screen so /welcome and /login stay fast on
+ * mobile networks while /admin, app, and print routes load on demand.
  */
 export const routes: AppRoute[] = [
   { path: '/', Component: Dashboard, shell: 'app' },
-
-  // public marketing & pricing
   { path: '/welcome', Component: Landing, shell: 'bare' },
 
   // auth / onboarding / governance

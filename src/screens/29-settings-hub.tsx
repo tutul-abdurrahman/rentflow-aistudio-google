@@ -6,6 +6,7 @@ import Sheet from '../components/Sheet';
 import { signOut } from '../lib/auth';
 import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { planShortLabel } from '../lib/plans';
 import type { PropertyPlanName, PropertyRole, SubscriptionStatus } from '../lib/types';
 import type { ReactNode } from 'react';
 
@@ -69,21 +70,6 @@ const stroke = {
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 } as const;
-
-function planLabel(planName: PropertyPlanName, t: (bn: string, en: string) => string): string {
-  switch (planName) {
-    case 'free':
-      return t('ফ্রি প্ল্যান', 'Free Plan');
-    case 'building':
-      return t('বিল্ডিং প্ল্যান', 'Building Plan');
-    case 'starter':
-      return t('স্টার্টার প্ল্যান', 'Starter Plan');
-    case 'pro':
-      return t('প্রো প্ল্যান', 'Pro Plan');
-    case 'enterprise':
-      return t('এন্টারপ্রাইজ প্ল্যান', 'Enterprise Plan');
-  }
-}
 
 function subLabel(status: SubscriptionStatus, t: (bn: string, en: string) => string): string {
   switch (status) {
@@ -232,13 +218,13 @@ export default function SettingsHub() {
         title={t('সেটিংস', 'Settings')}
         subtitle={
           planInfo
-            ? `${planInfo.propertyName} · ${planLabel(planInfo.planName, t)} (${subLabel(planInfo.subscriptionStatus, t)})`
+            ? `${planInfo.propertyName} · ${planShortLabel(planInfo.planName, t)} (${subLabel(planInfo.subscriptionStatus, t)})`
             : t('বাড়ি, রুম, টিম ও অ্যাকাউন্ট', 'Property, rooms, team & account')
         }
         action={
           planInfo ? (
             <span className={`inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs font-semibold tabular-nums ${planBadgeClass}`}>
-              {planLabel(planInfo.planName, t)} · {subLabel(planInfo.subscriptionStatus, t)}
+              {planShortLabel(planInfo.planName, t)} · {subLabel(planInfo.subscriptionStatus, t)}
             </span>
           ) : undefined
         }

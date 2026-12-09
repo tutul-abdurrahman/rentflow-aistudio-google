@@ -349,12 +349,12 @@ export default function Signup() {
           <section className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.025em] text-[#162347]">
-                {t('৩টি রুম আজীবন ফ্রি দিয়ে শুরু করুন', 'Start with 3 rooms free')}
+                {t('১–৩ রুম ৬ মাস ফ্রি দিয়ে শুরু করুন', 'Start with 3 rooms free for 6 months')}
               </h1>
               <p className="text-xs leading-relaxed text-[#4A5878]">
                 {t(
-                  '৪+ রুম যোগ করলে ১৪ দিনের সম্পূর্ণ ফ্রি ট্রায়াল—কোনো কার্ড লাগবে না। ইমেইলে ৬ সংখ্যার ওটিপি যাবে।',
-                  '14-day full Building trial included when you add 4+ rooms. No card required. We will send a 6-digit OTP to your email.',
+                  '৪–৫০০ রুমের বাড়ির জন্য ১৪ দিনের সম্পূর্ণ ফ্রি ট্রায়াল—কোনো কার্ড লাগবে না। ইমেইলে ৬ সংখ্যার ওটিপি যাবে।',
+                  'Building Per-Room (4–500 rooms) includes a 14-day full trial. No card required. We will send a 6-digit OTP to your email.',
                 )}
               </p>
             </div>

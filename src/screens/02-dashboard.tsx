@@ -64,6 +64,31 @@ const SunIcon = () => (
   </StrokeIcon>
 )
 
+const MoonIcon = () => (
+  <StrokeIcon size={24}>
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </StrokeIcon>
+)
+
+function timeGreeting(hour: number, t: (bn: string, en: string) => string): {
+  text: string
+  isNight: boolean
+} {
+  if (hour >= 5 && hour < 12) {
+    return { text: t('শুভ সকাল,', 'Good morning,'), isNight: false }
+  }
+  if (hour >= 12 && hour < 17) {
+    return { text: t('শুভ দুপুর,', 'Good afternoon,'), isNight: false }
+  }
+  if (hour >= 17 && hour < 21) {
+    return { text: t('শুভ সন্ধ্যা,', 'Good evening,'), isNight: true }
+  }
+  return {
+    text: hour >= 21 ? t('শুভ সন্ধ্যা,', 'Good evening,') : t('স্বাগতম,', 'Welcome back,'),
+    isNight: true,
+  }
+}
+
 const BellIcon = () => (
   <StrokeIcon size={22}>
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -133,18 +158,19 @@ function DashboardHeader({
   onOpenNotifications: () => void
 }) {
   const { t } = useI18n()
+  const greeting = timeGreeting(new Date().getHours(), t)
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 pt-4 lg:pt-6">
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8CC3DD] bg-[#ECF6FB] text-[#2A468E]">
-          <SunIcon />
+          {greeting.isNight ? <MoonIcon /> : <SunIcon />}
         </span>
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F8D4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#565E0E]">
             {property.name}
           </span>
           <h1 className="font-display mt-0.5 text-base font-bold leading-tight text-ink sm:text-xl">
-            {t('শুভ সকাল,', 'Good morning,')} {property.ownerName}
+            {greeting.text} {property.ownerName}
           </h1>
           {property.address ? (
             <p className="text-xs text-ink-muted">{property.address}</p>

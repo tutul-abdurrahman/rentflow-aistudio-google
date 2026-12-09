@@ -226,8 +226,8 @@ export default function OnboardingSuccess() {
           </div>
           <p className="text-xs leading-relaxed text-[#4A5878]">
             {t(
-              `১৪ দিনের ট্রায়াল শেষে বিকাশ/নগদ মার্চেন্ট (+৮৮০ ১৭১১-২৩৪৫৬৭) নম্বরে রেফারেন্স ${refCode} দিয়ে পেমেন্ট করুন অথবা সকাল ১০টা–রাত ১০টার মধ্যে হোয়াটসঅ্যাপ করুন।`,
-              `Send your monthly or annual fee via bKash / Nagad Merchant (+880 1711-234567) with reference ${refCode} after your 14-day trial, or WhatsApp us for instant Dhaka activation (10am–10pm BST).`,
+              `১৪ দিনের ট্রায়াল বা স্টার্টার ৬ মাস শেষে প্রপার্টি রেফারেন্স ${refCode} দিয়ে বিকাশ/নগদে পেমেন্ট করুন অথবা সকাল ১০টা–রাত ১০টার মধ্যে hello@rentflow.bd-এ যোগাযোগ করুন।`,
+              `After your 14-day trial or 6-month Starter period, send payment via bKash / Nagad with reference ${refCode}, or reach Dhaka support at hello@rentflow.bd (10am–10pm BST) for instant activation.`,
             )}
           </p>
         </div>

@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { buttonClass } from '../components/Button';
 import { useI18n, type Lang } from '../lib/i18n';
+import {
+  BUILDING_PLAN,
+  STARTER_PLAN,
+  calculatePlanPricing,
+} from '../lib/plans';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 
 function BrandMark({ dark = false }: { dark?: boolean }) {
@@ -142,9 +147,9 @@ export default function Landing() {
   const { lang, setLang, t, fmt } = useI18n();
 
   const [hasSession, setHasSession] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roomInput, setRoomInput] = useState('15');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [avgRentInput, setAvgRentInput] = useState('9000');
 
   useEffect(() => {
     let active = true;
@@ -168,6 +173,15 @@ export default function Landing() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   const parsedRooms = Number.parseInt(roomInput, 10);
   const roomInvalid =
     Number.isNaN(parsedRooms) || parsedRooms < 1 || parsedRooms > 500;
@@ -175,19 +189,12 @@ export default function Landing() {
     ? Math.max(1, Math.min(500, Number.isNaN(parsedRooms) ? 1 : parsedRooms))
     : parsedRooms;
 
-  const parsedRent = Number.parseInt(avgRentInput, 10);
-  const avgRent = Math.max(1000, Number.isNaN(parsedRent) ? 9000 : parsedRent);
-
-  const isFree = rooms <= 3;
-  const isFloor = rooms >= 4 && rooms <= 5;
-  const monthlyCost = isFree ? 0 : isFloor ? 199 : rooms * 35;
-  const annualCost = monthlyCost * 10;
-  const annualSavings = monthlyCost * 2;
-  const displayedCost = billingCycle === 'annual' ? annualCost : monthlyCost;
-
-  const effectiveMonthly = billingCycle === 'annual' ? annualCost / 12 : monthlyCost;
-  const perRoomCost = rooms > 0 ? effectiveMonthly / rooms : 0;
-  const pct = ((perRoomCost / avgRent) * 100).toFixed(2);
+  const pricing = calculatePlanPricing(rooms);
+  const isFree = pricing.plan === 'free';
+  const isFloor = pricing.isFloor;
+  const annualSavings = pricing.annualSavings;
+  const displayedCost =
+    billingCycle === 'annual' ? pricing.annual : pricing.monthly;
 
   function setRoomsClamped(next: number) {
     const clamped = Math.max(1, Math.min(500, next));
@@ -196,12 +203,12 @@ export default function Landing() {
 
   return (
     <div id="top" className="min-h-dvh overflow-x-clip bg-[#FAFCEE] text-[#162347]">
-      {/* 0. Sticky 64px Header */}
-      <header className="sticky top-0 z-40 h-14 border-b border-[rgba(22,35,71,0.11)] bg-[#F8FBE2]/90 backdrop-blur-md md:h-16">
-        <div className="mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6 xl:px-7">
+      {/* 0. Sticky 64px Header + Responsive Mobile/Tablet Menu */}
+      <header className="sticky top-0 z-40 border-b border-[rgba(22,35,71,0.11)] bg-[#F8FBE2]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-2 px-4 md:h-16 md:px-6 xl:px-7">
           <a
             href="#top"
-            className="inline-flex items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-[-0.025em] text-[#162347]"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-lg font-bold tracking-[-0.025em] text-[#162347]"
           >
             <BrandMark />
             <span>RentFlow</span>
@@ -237,7 +244,7 @@ export default function Landing() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-1.5 md:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
             <LangToggle
               lang={lang}
               setLang={setLang}
@@ -249,31 +256,122 @@ export default function Landing() {
                 to="/"
                 className={buttonClass({ variant: 'primary', size: 'sm' })}
               >
-                {t('ড্যাশবোর্ড খুলুন →', 'Open Dashboard →')}
+                {t('ড্যাশবোর্ড →', 'Dashboard →')}
               </Link>
             ) : (
               <>
-                <span className="hidden md:inline-flex">
+                <Link
+                  to="/login"
+                  className={buttonClass({
+                    variant: 'secondary',
+                    size: 'sm',
+                    className: 'px-2.5 sm:px-3',
+                  })}
+                >
+                  {t('লগ ইন', 'Log in')}
+                </Link>
+                <span className="hidden sm:inline-flex">
                   <Link
-                    to="/login"
-                    className={buttonClass({
-                      variant: 'ghost',
-                      size: 'sm',
-                    })}
+                    to="/signup"
+                    className={buttonClass({ variant: 'primary', size: 'sm' })}
                   >
-                    {t('লগ ইন', 'Log in')}
+                    {t('ফ্রি শুরু', 'Start free')}
                   </Link>
                 </span>
-                <Link
-                  to="/signup"
-                  className={buttonClass({ variant: 'primary', size: 'sm' })}
-                >
-                  {t('ফ্রি শুরু', 'Start free')}
-                </Link>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-mobile-menu"
+              aria-label={
+                mobileMenuOpen
+                  ? t('মেনু বন্ধ করুন', 'Close menu')
+                  : t('মেনু খুলুন', 'Open menu')
+              }
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-[#8CC3DD] bg-white text-[#2A468E] transition-colors hover:bg-[#ECF6FB] lg:hidden"
+            >
+              {mobileMenuOpen ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen ? (
+          <nav
+            id="landing-mobile-menu"
+            aria-label={t('মোবাইল মেনু', 'Mobile navigation')}
+            className="border-t border-[rgba(22,35,71,0.11)] bg-[#FAFCEE] px-4 py-4 shadow-[0_12px_28px_-12px_rgba(24,38,78,0.2)] lg:hidden"
+          >
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-1">
+              <a
+                href="#how-it-works"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-semibold text-[#162347] hover:bg-[#EBF0FA]"
+              >
+                {t('কীভাবে কাজ করে', 'How it works')}
+              </a>
+              <a
+                href="#cycle"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-semibold text-[#162347] hover:bg-[#EBF0FA]"
+              >
+                {t('মাসিক ধাপ', 'Billing cycle')}
+              </a>
+              <a
+                href="#pricing"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-semibold text-[#162347] hover:bg-[#EBF0FA]"
+              >
+                {t('মূল্য তালিকা', 'Pricing')}
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-semibold text-[#162347] hover:bg-[#EBF0FA]"
+              >
+                {t('প্রশ্নোত্তর', 'FAQ')}
+              </a>
+              <div className="mt-2 grid grid-cols-1 gap-2 border-t border-[rgba(22,35,71,0.11)] pt-3 sm:grid-cols-2">
+                {hasSession ? (
+                  <Link
+                    to="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={buttonClass({ variant: 'primary', fullWidth: true })}
+                  >
+                    {t('ড্যাশবোর্ড খুলুন →', 'Open Dashboard →')}
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={buttonClass({ variant: 'secondary', fullWidth: true })}
+                    >
+                      {t('লগ ইন', 'Log in')}
+                    </Link>
+                    <Link
+                      to="/signup"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={buttonClass({ variant: 'primary', fullWidth: true })}
+                    >
+                      {t('৩ রুম ফ্রি শুরু (৬ মাস) →', 'Start 3 Rooms Free →')}
+                    </Link>
+                  </>
+                )}
+              </div>
+            </div>
+          </nav>
+        ) : null}
       </header>
 
       <main>
@@ -353,10 +451,10 @@ export default function Landing() {
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-full border border-[#D7DD7E] bg-[#F6F8D8] px-2.5 py-0.5 text-xs font-semibold text-[#565E0E]">
-                  {t('১৪ দিনের ফ্রি ট্রায়াল', '14-day full trial')}
+                  {t('৩ রুম ৬ মাস ফ্রি', '3 rooms free · 6 months')}
                 </span>
                 <span className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#E9F5FA] px-2.5 py-0.5 text-xs font-semibold text-[#1A6588]">
-                  {t('মালিকের নির্ধারিত ইউটিলিটি রেট', 'Owner-entered utility rates')}
+                  {t('১৪ দিনের বিল্ডিং ট্রায়াল', '14-day Building trial')}
                 </span>
                 <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">
                   {t('বাংলা ও ইংরেজি', 'Bangla & English')}
@@ -894,8 +992,8 @@ export default function Landing() {
               </h2>
               <p className="text-[0.9375rem] leading-[1.6] text-[#4A5878]">
                 {t(
-                  '৩টি রুম পর্যন্ত আজীবন ফ্রি। বড় বাড়ির জন্য প্রতি রুম মাসিক ৳৩৫ (সর্বনিম্ন ৳১৯৯/মাস), সাথে ১৪ দিনের সম্পূর্ণ ফ্রি ট্রায়াল ও বিকাশ/নগদ পেমেন্ট।',
-                  'Start free up to 3 rooms. Larger buildings pay ৳35 per room per month (৳199/mo minimum floor), with a 14-day full trial and manual bKash or Nagad activation.',
+                  'মাত্র ২টি স্পষ্ট প্ল্যান—কোনো লুকানো ক্যাটাগরি নেই। ১–৩ রুমের জন্য স্টার্টার ৬ মাস ফ্রি, আর ৪–৫০০ রুমের জন্য প্রতি রুম মাসিক ৳৩৫ (সর্বনিম্ন ৳১৯৯/মাস)।',
+                  'Just 2 clear plans with explicit room limits—no confusing tiers. Starter is free for 6 months (1–3 rooms), and Building Per-Room is ৳35/room/mo (৳199/mo floor for 4–5 rooms).',
                 )}
               </p>
             </div>
@@ -1006,58 +1104,34 @@ export default function Landing() {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(22,35,71,0.11)] pt-4">
-                  <div
-                    className="inline-flex flex-wrap items-center gap-1 rounded-[8px] border border-[#8CC3DD] bg-[#ECF6FB] p-1"
-                    role="group"
-                    aria-label={t('বিলিং সময়কাল', 'Billing interval')}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={billingCycle === 'monthly'}
-                      onClick={() => setBillingCycle('monthly')}
-                      className={
-                        billingCycle === 'monthly'
-                          ? 'inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[4px] bg-white px-3 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-colors'
-                          : 'inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[4px] px-3 text-xs font-semibold text-[#4A5878] transition-colors'
-                      }
-                    >
-                      {t('মাসিক', 'Monthly')}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={billingCycle === 'annual'}
-                      onClick={() => setBillingCycle('annual')}
-                      className={
-                        billingCycle === 'annual'
-                          ? 'inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[4px] bg-white px-3 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-colors'
-                          : 'inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[4px] px-3 text-xs font-semibold text-[#4A5878] transition-colors'
-                      }
-                    >
-                      <span>{t('বার্ষিক', 'Annual')}</span>
-                      <span className="rounded-full border border-[#D7DD7E] bg-[#C7CE5B] px-2.5 py-0.5 text-[11px] font-semibold text-[#162347]">
-                        {t('২ মাস ফ্রি', '2 months free')}
-                      </span>
-                    </button>
+                <div className="grid grid-cols-1 gap-3 border-t border-[rgba(22,35,71,0.11)] pt-4 sm:grid-cols-2">
+                  <div className="rounded-[8px] border border-[rgba(22,35,71,0.11)] bg-[#FAFCEE] p-3">
+                    <p className="text-xs font-bold text-[#162347]">
+                      {t(
+                        `স্টার্টার (${fmt.digits(STARTER_PLAN.minRooms)}–${fmt.digits(STARTER_PLAN.maxRooms)} রুম)`,
+                        `Starter (${STARTER_PLAN.minRooms}–${STARTER_PLAN.maxRooms} rooms)`,
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#4A5878]">
+                      {t(
+                        '৬ মাসের জন্য ৳০ (১টি প্রপার্টি, শুধু মালিক)।',
+                        '৳0 for 6 months (1 property, Owner account).',
+                      )}
+                    </p>
                   </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label
-                      className="text-xs text-[#4A5878]"
-                      htmlFor="avg-rent-input"
-                    >
-                      {t('গড় রুম ভাড়া (৳)', 'Avg. room rent (৳)')}
-                    </label>
-                    <input
-                      id="avg-rent-input"
-                      type="number"
-                      min={1000}
-                      max={100000}
-                      step={500}
-                      value={avgRentInput}
-                      onChange={(e) => setAvgRentInput(e.target.value)}
-                      className="min-h-[44px] w-full rounded-[8px] border border-[rgba(22,35,71,0.24)] bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#162347] transition-colors hover:border-[#4B9CC2] focus:border-[#2A468E] focus:outline-none focus:ring-3 focus:ring-[#C2D1EE]"
-                    />
+                  <div className="rounded-[8px] border border-[#8CC3DD] bg-[#F3FAFD] p-3">
+                    <p className="text-xs font-bold text-[#162347]">
+                      {t(
+                        `বিল্ডিং পার-রুম (${fmt.digits(BUILDING_PLAN.minRooms)}–${fmt.digits(BUILDING_PLAN.maxRooms)} রুম)`,
+                        `Building Per-Room (${BUILDING_PLAN.minRooms}–${BUILDING_PLAN.maxRooms} rooms)`,
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#4A5878]">
+                      {t(
+                        '৪–৫ রুম ৳১৯৯/মাস ফ্লোর · ৬+ রুম প্রতিটিতে ৳৩৫/মাস।',
+                        '4–5 rooms ৳199/mo floor · 6+ rooms ৳35/room/mo.',
+                      )}
+                    </p>
                   </div>
                 </div>
 
@@ -1074,7 +1148,7 @@ export default function Landing() {
                 </div>
               </div>
 
-              {/* Live Wise-Style Pricing Summary Card (5fr) */}
+              {/* Live Price Card (5fr) — Monthly / Yearly switch directly on the card */}
               <aside
                 className="flex h-full flex-col justify-between gap-4 rounded-[12px] border border-[#2A468E] bg-white p-6 shadow-[0_6px_16px_-4px_rgba(22,35,71,0.09),0_24px_48px_-18px_rgba(24,38,78,0.20)] md:p-7"
                 aria-live="polite"
@@ -1082,31 +1156,81 @@ export default function Landing() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center rounded-[4px] border border-[#8CC3DD] bg-[#E9F5FA] px-2 py-0.5 text-xs font-semibold text-[#1A6588]">
                     {isFree
-                      ? t('স্টার্টার ফ্রি', 'Starter Free')
-                      : isFloor
-                        ? t('বিল্ডিং ফ্লোর (৪–৫ রুম)', 'Building Floor (4–5)')
-                        : t('বিল্ডিং পার-রুম', 'Building Per-Room')}
+                      ? t('স্টার্টার (১–৩ রুম)', 'Starter (1–3 rooms)')
+                      : t('বিল্ডিং পার-রুম (৪–৫০০ রুম)', 'Building Per-Room (4–500)')}
                   </span>
                   <span className="inline-flex items-center rounded-[4px] border border-[#D7DD7E] bg-[#F6F8D8] px-2 py-0.5 text-xs font-semibold text-[#565E0E]">
-                    {t('১৪ দিনের ফ্রি ট্রায়াল', '14-day full trial')}
+                    {isFree
+                      ? t('৬ মাস ফ্রি', 'Free for 6 months')
+                      : t('১৪ দিনের ট্রায়াল', '14-day full trial')}
                   </span>
                 </div>
+
+                {/* Monthly / Yearly Toggle directly on the Price Card */}
+                {!isFree ? (
+                  <div
+                    className="inline-flex w-full items-center gap-1 rounded-[8px] border border-[#8CC3DD] bg-[#ECF6FB] p-1"
+                    role="group"
+                    aria-label={t('বিলিং সময়কাল', 'Billing interval')}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={billingCycle === 'monthly'}
+                      onClick={() => setBillingCycle('monthly')}
+                      className={
+                        billingCycle === 'monthly'
+                          ? 'inline-flex min-h-[36px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-colors'
+                          : 'inline-flex min-h-[36px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-xs font-semibold text-[#4A5878] transition-colors'
+                      }
+                    >
+                      {t('মাসিক', 'Monthly')}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={billingCycle === 'annual'}
+                      onClick={() => setBillingCycle('annual')}
+                      className={
+                        billingCycle === 'annual'
+                          ? 'inline-flex min-h-[36px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] bg-white px-2.5 text-xs font-semibold text-[#2A468E] shadow-[0_1px_2px_rgba(22,35,71,0.05)] transition-colors'
+                          : 'inline-flex min-h-[36px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-xs font-semibold text-[#4A5878] transition-colors'
+                      }
+                    >
+                      <span>{t('বার্ষিক', 'Yearly')}</span>
+                      <span className="rounded-full border border-[#D7DD7E] bg-[#C7CE5B] px-2 py-0.5 text-[10px] font-bold text-[#162347]">
+                        {t('২ মাস ফ্রি', '2 mo free')}
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
 
                 <div className="flex flex-wrap items-baseline gap-2">
                   <span className="font-display text-[clamp(1.625rem,2.3vw,2.25rem)] font-bold leading-[1.05] tracking-[-0.025em] tabular-nums text-[#162347]">
                     {fmt.taka(displayedCost)}
                   </span>
                   <span className="text-[0.9375rem] font-medium text-[#4A5878]">
-                    {billingCycle === 'annual'
-                      ? t('/ বছর', '/ year')
-                      : t('/ মাস', '/ month')}
+                    {isFree
+                      ? t('/ ৬ মাস', '/ 6 months')
+                      : billingCycle === 'annual'
+                        ? t('/ বছর', '/ year')
+                        : t('/ মাস', '/ month')}
                   </span>
                 </div>
 
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-baseline gap-2.5 text-sm">
                     <span className="text-[#4A5878]">
-                      {t('আওতাভুক্ত রুম', 'Rooms covered')}
+                      {t('রুম লিমিট (হতে–পর্যন্ত)', 'Allowed room limit')}
+                    </span>
+                    <span className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]" aria-hidden="true" />
+                    <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[#162347]">
+                      {isFree
+                        ? t('১ থেকে ৩ রুম', '1 to 3 rooms')
+                        : t('৪ থেকে ৫০০ রুম', '4 to 500 rooms')}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2.5 text-sm">
+                    <span className="text-[#4A5878]">
+                      {t('নির্বাচিত রুম', 'Rooms selected')}
                     </span>
                     <span className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]" aria-hidden="true" />
                     <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[#162347]">
@@ -1123,40 +1247,28 @@ export default function Landing() {
                     <span className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]" aria-hidden="true" />
                     <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[#162347]">
                       {isFree
-                        ? t('৩টি পর্যন্ত ফ্রি', 'Up to 3 rooms free')
+                        ? t('৬ মাস পর্যন্ত ফ্রি', '৳0 for 6 months')
                         : isFloor
                           ? billingCycle === 'annual'
-                            ? t('৳১,৯৯০/বছর সর্বনিম্ন ফ্লোর', '৳1,990/yr minimum floor')
-                            : t('৳১৯৯/মাস সর্বনিম্ন ফ্লোর', '৳199/mo minimum floor')
+                            ? t('৳১,৯৯০/বছর ফ্লোর', '৳1,990/yr floor')
+                            : t('৳১৯৯/মাস ফ্লোর', '৳199/mo floor')
                           : billingCycle === 'annual'
                             ? t(`${fmt.digits(rooms)} × ৳৩৫০/বছর`, `${rooms} × ৳350/yr`)
                             : t(`${fmt.digits(rooms)} × ৳৩৫/মাস`, `${rooms} × ৳35/mo`)}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-2.5 text-sm">
-                    <span className="text-[#4A5878]">
-                      {t('বার্ষিক সাশ্রয় (২ মাস ফ্রি)', 'Annual savings (2 mo free)')}
-                    </span>
-                    <span className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]" aria-hidden="true" />
-                    <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[#047857]">
-                      {billingCycle === 'annual' && !isFree
-                        ? `-${fmt.taka(annualSavings)}${t('/বছর', '/yr')}`
-                        : fmt.taka(0)}
-                    </span>
-                  </div>
+                  {!isFree && billingCycle === 'annual' ? (
+                    <div className="flex items-baseline gap-2.5 text-sm">
+                      <span className="text-[#4A5878]">
+                        {t('বার্ষিক সাশ্রয় (২ মাস ফ্রি)', 'Annual savings (2 mo free)')}
+                      </span>
+                      <span className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]" aria-hidden="true" />
+                      <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[#047857]">
+                        -{fmt.taka(annualSavings)}{t('/বছর', '/yr')}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
-
-                <p className="text-xs text-[#4A5878]">
-                  {isFree
-                    ? t(
-                        'প্রথম ৩টি রুমে আজীবন কোনো মাসিক ফি নেই।',
-                        'Free forever for up to 3 rooms — 0% of your monthly rent.',
-                      )
-                    : t(
-                        `গড় রুম ভাড়া ${fmt.taka(avgRent)}-এর মাত্র ${fmt.digits(pct)}%।`,
-                        `Equals ${pct}% of ${fmt.taka(avgRent)} average room rent.`,
-                      )}
-                </p>
 
                 <Link
                   to={hasSession ? '/' : '/signup'}
@@ -1165,7 +1277,7 @@ export default function Landing() {
                   {hasSession
                     ? t('ড্যাশবোর্ড খুলুন →', 'Open Dashboard →')
                     : isFree
-                      ? t('৩ রুম ফ্রি শুরু করুন', 'Start free with 3 rooms')
+                      ? t('৩ রুম ফ্রি শুরু করুন (৬ মাস)', 'Start 3 rooms free (6 mo)')
                       : t('১৪ দিনের ফ্রি ট্রায়াল শুরু করুন', 'Start 14-day free trial')}
                 </Link>
 
@@ -1180,30 +1292,40 @@ export default function Landing() {
                     alignRight
                     ariaLabel={t('বিকাশ অ্যাক্টিভেশন ব্যাখ্যা', 'Explain bKash activation')}
                     body={t(
-                      '১৪ দিনের ট্রায়ালের পর আপনার বাড়ির কোড দিয়ে বিকাশ বা নগদে পেমেন্ট করুন। সুপার অ্যাডমিন টিম কয়েক মিনিটের মধ্যেই (সকাল ১০টা–রাত ১০টা) অ্যাকাউন্ট সক্রিয় করে দেবে।',
-                      'Send your building reference via bKash or Nagad after your 14-day trial. Our Dhaka operator verifies and extends your room limit in the Super Admin desk within minutes (10am–10pm BST).',
+                      '১৪ দিনের ট্রায়াল বা স্টার্টার ৬ মাস শেষে আপনার প্রপার্টি কোড দিয়ে বিকাশ/নগদে পেমেন্ট করুন। সুপার অ্যাডমিন টিম দ্রুত অ্যাকাউন্ট সক্রিয় করে দেবে (সকাল ১০টা–রাত ১০টা)।',
+                      'Send your property reference via bKash or Nagad after your 14-day trial or 6-month Starter period. Our Dhaka team verifies and activates your room limit in Super Admin within minutes (10am–10pm BST).',
                     )}
                   />
                 </div>
               </aside>
             </div>
 
-            {/* Two Clear Plan Cards (5fr : 7fr) */}
+            {/* Two Unified Plan Cards (matching Super Admin 1-to-1, Monthly/Yearly toggle on Building card) */}
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[5fr_7fr]">
               <article className="flex flex-col justify-between gap-4 rounded-[12px] border border-[rgba(22,35,71,0.11)] bg-white p-6 shadow-[0_2px_6px_rgba(22,35,71,0.04),0_10px_26px_-12px_rgba(24,38,78,0.11)]">
                 <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-bold text-[#162347]">
-                        {t('স্টার্টার ফ্রি', 'Starter Free')}
-                      </h3>
-                      <p className="text-xs text-[#4A5878]">
-                        {t('ছোট ১–৩ রুমের বাড়ির জন্য', 'For small 1–3 room houses')}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-bold text-[#162347]">
+                          {t('স্টার্টার', 'Starter')}
+                        </h3>
+                        <span className="rounded-[4px] border border-[#D7DD7E] bg-[#F6F8D8] px-2 py-0.5 font-mono text-[11px] font-bold text-[#565E0E]">
+                          {t('১ – ৩ রুম', '1 – 3 rooms')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#4A5878]">
+                        {t('ছোট বাড়ির জন্য ৬ মাস সম্পূর্ণ ফ্রি', 'Free for 6 months for small houses')}
                       </p>
                     </div>
-                    <span className="font-mono text-lg font-bold tabular-nums text-[#162347]">
-                      {t('৳০ / মাস', '৳0 / mo')}
-                    </span>
+                    <div className="text-right">
+                      <span className="font-mono text-xl font-bold tabular-nums text-[#162347]">
+                        {t('৳০', '৳0')}
+                      </span>
+                      <span className="block text-[11px] font-medium text-[#4A5878]">
+                        {t('৬ মাসের জন্য', 'for 6 months')}
+                      </span>
+                    </div>
                   </div>
 
                   <ul className="flex flex-col gap-2.5 text-sm text-[#4A5878]">
@@ -1211,8 +1333,8 @@ export default function Landing() {
                       <CheckMark />
                       <span>
                         {t(
-                          '১টি বাড়িতে সর্বোচ্চ ৩টি রুম (শুধু মালিক অ্যাকাউন্ট)',
-                          'Up to 3 rooms on 1 property (Owner account only)',
+                          'রুম লিমিট: ১ থেকে ৩টি রুম · ১টি প্রপার্টি (মালিক অ্যাকাউন্ট)',
+                          'Room limit: 1 to 3 rooms · 1 property (Owner account)',
                         )}
                       </span>
                     </li>
@@ -1241,27 +1363,67 @@ export default function Landing() {
                   to={hasSession ? '/' : '/signup'}
                   className={buttonClass({ variant: 'secondary', fullWidth: true })}
                 >
-                  {t('৩ রুম ফ্রি শুরু করুন', 'Start free with 3 rooms')}
+                  {t('৬ মাস ফ্রি শুরু করুন', 'Start 6 months free')}
                 </Link>
               </article>
 
               <article className="flex flex-col justify-between gap-4 rounded-[12px] border border-[#2A468E] bg-white p-6 shadow-[0_6px_16px_-4px_rgba(22,35,71,0.09),0_24px_48px_-18px_rgba(24,38,78,0.20)]">
                 <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-bold text-[#162347]">
-                        {t('বিল্ডিং পার-রুম', 'Building Per-Room')}
-                      </h3>
-                      <p className="text-xs text-[#4A5878]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-bold text-[#162347]">
+                          {t('বিল্ডিং পার-রুম', 'Building Per-Room')}
+                        </h3>
+                        <span className="rounded-[4px] border border-[#8CC3DD] bg-[#E9F5FA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A6588]">
+                          {t('৪ – ৫০০ রুম', '4 – 500 rooms')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#4A5878]">
                         {t(
-                          '৪–৫০০ রুম, একাধিক বাড়ি ও কেয়ারটেকারের জন্য',
-                          'For 4–500 rooms, multi-building owners & caretakers',
+                          'রুম অনুযায়ী সহজ মাসিক বা বাৎসরিক বিলিং · ১৪ দিনের ফ্রি ট্রায়াল',
+                          'Simple per-room monthly or yearly billing · 14-day full trial',
                         )}
                       </p>
                     </div>
-                    <span className="font-mono text-lg font-bold tabular-nums text-[#162347]">
-                      {t('৳৩৫ / রুম', '৳35 / room')}
-                    </span>
+
+                    <div className="flex flex-col items-end gap-1.5">
+                      <div
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[#8CC3DD] bg-[#ECF6FB] p-0.5"
+                        role="group"
+                        aria-label={t('বিল্ডিং প্ল্যান সময়কাল', 'Building plan billing toggle')}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={billingCycle === 'monthly'}
+                          onClick={() => setBillingCycle('monthly')}
+                          className={
+                            billingCycle === 'monthly'
+                              ? 'cursor-pointer rounded-[6px] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2A468E] shadow-xs'
+                              : 'cursor-pointer rounded-[6px] px-2.5 py-1 text-[11px] font-semibold text-[#4A5878]'
+                          }
+                        >
+                          {t('মাসিক', 'Monthly')}
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={billingCycle === 'annual'}
+                          onClick={() => setBillingCycle('annual')}
+                          className={
+                            billingCycle === 'annual'
+                              ? 'cursor-pointer rounded-[6px] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2A468E] shadow-xs'
+                              : 'cursor-pointer rounded-[6px] px-2.5 py-1 text-[11px] font-semibold text-[#4A5878]'
+                          }
+                        >
+                          {t('বার্ষিক (২ মাস ফ্রি)', 'Yearly (2 mo free)')}
+                        </button>
+                      </div>
+                      <span className="font-mono text-xl font-bold tabular-nums text-[#162347]">
+                        {billingCycle === 'annual'
+                          ? t('৳৩৫০ / রুম / বছর', '৳350 / room / yr')
+                          : t('৳৩৫ / রুম / মাস', '৳35 / room / mo')}
+                      </span>
+                    </div>
                   </div>
 
                   <ul className="flex flex-col gap-2.5 text-sm text-[#4A5878]">
@@ -1269,8 +1431,12 @@ export default function Landing() {
                       <CheckMark />
                       <span>
                         {t(
-                          '৪–৫ রুমের জন্য ৳১৯৯/মাস ফ্লোর · ৬+ রুম প্রতিটিতে ৳৩৫/মাস · বার্ষিক পেমেন্টে ২ মাস ফ্রি',
-                          '৳199/mo floor for 4–5 rooms · ৳35/room from 6 rooms up · 2 months free annually',
+                          billingCycle === 'annual'
+                            ? 'রুম লিমিট: ৪ থেকে ৫০০ রুম · ৪–৫ রুমের জন্য সর্বনিম্ন ৳১,৯৯০/বছর'
+                            : 'রুম লিমিট: ৪ থেকে ৫০০ রুম · ৪–৫ রুমের জন্য সর্বনিম্ন ৳১৯৯/মাস',
+                          billingCycle === 'annual'
+                            ? 'Room limit: 4 to 500 rooms · ৳1,990/yr floor for 4–5 rooms'
+                            : 'Room limit: 4 to 500 rooms · ৳199/mo floor for 4–5 rooms',
                         )}
                       </span>
                     </li>
@@ -1279,7 +1445,7 @@ export default function Landing() {
                       <span>
                         {t(
                           'একাধিক বাড়ি ও ম্যানেজার/কেয়ারটেকার রোল (কেয়ারটেকার আয়-ব্যয় দেখতে পারবেন না)',
-                          'Multiple properties + Manager & Caretaker role permissions (hides Finance from caretakers)',
+                          'Multiple properties + Manager & Caretaker roles (hides Finance from caretakers)',
                         )}
                       </span>
                     </li>
@@ -1287,8 +1453,8 @@ export default function Landing() {
                       <CheckMark />
                       <span>
                         {t(
-                          'আয়-ব্যয় হিসাব, ল্যান্ডস্কেপ মাসিক লেজার ও ঢাকা হোয়াটসঅ্যাপ সাপোর্ট',
-                          'Income & expense tracking, A4 landscape monthly ledger, and Dhaka WhatsApp support',
+                          'আয়-ব্যয় (বাড়ি ও সংসার খরচ), ল্যান্ডস্কেপ লেজার ও ঢাকা সাপোর্ট',
+                          'Building & household expense ledger, A4 landscape summary, and Dhaka support',
                         )}
                       </span>
                     </li>
@@ -1387,7 +1553,7 @@ export default function Landing() {
                   </p>
                 </div>
                 <span className="font-mono text-xs text-[#4A5878]">
-                  +880 1711-234567
+                  hello@rentflow.bd · WhatsApp
                 </span>
               </article>
             </div>
@@ -1462,8 +1628,8 @@ export default function Landing() {
                     'How do bKash / Nagad payment and activation work?',
                   ),
                   a: t(
-                    'প্রথম ৩টি রুম আজীবন ফ্রি, আর বড় বাড়ির জন্য ১৪ দিনের পূর্ণ ট্রায়াল রয়েছে। পরে আপনার প্রপার্টি কোডসহ বিকাশ বা নগদে পেমেন্ট করলে ঢাকার টিম সাথে সাথেই রুম লিমিট চালু করে দেবে।',
-                    'Your first 3 rooms are free forever, and larger buildings start with a 14-day full trial. When ready, pay via bKash or Nagad using your property code—our Dhaka team verifies and activates your room limit and billing period immediately.',
+                    '১–৩টি রুমের জন্য স্টার্টার প্ল্যান ৬ মাস সম্পূর্ণ ফ্রি, আর ৪+ রুমের বাড়ির জন্য ১৪ দিনের পূর্ণ ট্রায়াল রয়েছে। পরে আপনার প্রপার্টি কোডসহ বিকাশ বা নগদে পেমেন্ট করলে ঢাকার টিম সাথে সাথেই রুম লিমিট চালু করে দেবে।',
+                    'Starter (1–3 rooms) is free for 6 months, and Building Per-Room (4–500 rooms) starts with a 14-day full trial. When ready, pay via bKash or Nagad using your property code—our Dhaka team verifies and activates your room limit and billing period immediately.',
                   ),
                 },
               ].map((item, idx) => (
@@ -1589,7 +1755,7 @@ export default function Landing() {
               <ul className="flex flex-col gap-2.5 text-sm text-[#F8FBE2]">
                 <li>{t('সকাল ১০:০০ – রাত ১০:০০ (BST)', '10:00 AM – 10:00 PM BST')}</li>
                 <li>{t('৪৪/২ শাহ আলী বাগ, মিরপুর-১০, ঢাকা', '44/2 Shah Ali Bag, Mirpur-10, Dhaka')}</li>
-                <li className="font-mono">+880 1711-234567</li>
+                <li className="font-mono">hello@rentflow.bd</li>
                 <li>{t('বিকাশ ও নগদ ম্যানুয়াল অ্যাক্টিভেশন', 'bKash & Nagad manual activation')}</li>
               </ul>
             </div>

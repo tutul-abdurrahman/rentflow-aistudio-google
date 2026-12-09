@@ -8,7 +8,8 @@ import Sheet from '../components/Sheet';
 import { TrashIcon } from '../components/Icons';
 import { asciiDigits } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { Property, PropertyPlanName, Room, Tenant } from '../lib/types';
+import { planShortLabel } from '../lib/plans';
+import type { Property, Room, Tenant } from '../lib/types';
 
 /**
  * Screen 30 — রুম ব্যবস্থাপনা (design-output/screens/30-rooms-management.html).
@@ -26,23 +27,6 @@ const CHIP_VACANT =
 
 const EDIT_BUTTON =
   'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#2A468E] transition-colors hover:bg-[#EBF0FA]';
-
-function planLabel(planName: PropertyPlanName | undefined, t: (bn: string, en: string) => string): string {
-  switch (planName) {
-    case 'free':
-      return t('ফ্রি প্ল্যান', 'Free Plan');
-    case 'building':
-      return t('বিল্ডিং প্ল্যান', 'Building Plan');
-    case 'starter':
-      return t('স্টার্টার প্ল্যান', 'Starter Plan');
-    case 'pro':
-      return t('প্রো প্ল্যান', 'Pro Plan');
-    case 'enterprise':
-      return t('এন্টারপ্রাইজ প্ল্যান', 'Enterprise Plan');
-    default:
-      return t('রুম প্ল্যান', 'Room Plan');
-  }
-}
 
 function compareRooms(a: Room, b: Room): number {
   return asciiDigits(a.number).localeCompare(asciiDigits(b.number), undefined, {
@@ -315,7 +299,7 @@ export default function RoomsManagement() {
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-0">
           <span className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#EDF7FC] px-3 py-1.5 text-xs font-semibold text-[#0B6992] tabular-nums">
-            {`${fmt.digits(rooms.length)} / ${fmt.digits(roomLimit)} ${t('রুম', 'rooms')} · ${planLabel(property?.planName, t)}`}
+            {`${fmt.digits(rooms.length)} / ${fmt.digits(roomLimit)} ${t('রুম', 'rooms')} · ${planShortLabel(property?.planName, t)}`}
           </span>
           <button
             type="button"
@@ -349,8 +333,8 @@ export default function RoomsManagement() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-ink tabular-nums">
               {t(
-                `${fmt.digits(roomLimit)}টির মধ্যে ${fmt.digits(rooms.length)}টি রুম ব্যবহৃত · ${planLabel(property.planName, t)}`,
-                `${fmt.digits(rooms.length)} of ${fmt.digits(roomLimit)} rooms used · ${planLabel(property.planName, t)}`,
+                `${fmt.digits(roomLimit)}টির মধ্যে ${fmt.digits(rooms.length)}টি রুম ব্যবহৃত · ${planShortLabel(property.planName, t)}`,
+                `${fmt.digits(rooms.length)} of ${fmt.digits(roomLimit)} rooms used · ${planShortLabel(property.planName, t)}`,
               )}
             </p>
             <span className="inline-flex items-center rounded-full border border-[#8CC3DD] bg-[#EDF7FC] px-2.5 py-0.5 text-xs font-semibold text-[#0B6992] tabular-nums">

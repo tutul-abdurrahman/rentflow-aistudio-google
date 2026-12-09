@@ -21,13 +21,23 @@ import { signOut } from '../lib/auth';
 import { cn } from '../lib/cn';
 import type { AdminCreateOrInviteUserInput } from '../lib/repository/types';
 import { useI18n, type I18n, type Lang } from '../lib/i18n';
+import {
+  BUILDING_PLAN,
+  CANONICAL_PLANS,
+  STARTER_PLAN,
+  calculatePlanPricing,
+  getPlanDefinition,
+  normalizePlanKey,
+  planOptionLabel,
+  planShortLabel,
+  type CanonicalPlanKey,
+} from '../lib/plans';
 import type {
   AdminUserMembership,
   AdminUserSummary,
   AuditLogEntry,
   Property,
   PropertyApprovalStatus,
-  PropertyPlanName,
   PropertyRole,
   SubscriptionStatus,
 } from '../lib/types';
@@ -41,42 +51,64 @@ type PropTargetMode = 'none' | 'existing' | 'new';
 
 type AdminProperty = Property & { ownerEmail?: string; roomCount?: number };
 
-const PLAN_VALUES: PropertyPlanName[] = [
-  'free',
-  'building',
-  'starter',
-  'pro',
-  'enterprise',
-];
-
-function planLabel(plan: PropertyPlanName, t: I18n['t']): string {
-  switch (plan) {
-    case 'free':
-      return t('ফ্রি (৩ রুম)', 'Free (up to 3 rooms)');
-    case 'building':
-      return t('বিল্ডিং (৳৩৫/রুম · ৳১৯৯ ফ্লোর)', 'Building (৳35/room · ৳199 floor)');
-    case 'starter':
-      return t('স্টার্টার', 'Starter');
-    case 'pro':
-      return t('প্রো', 'Pro');
-    case 'enterprise':
-      return t('এন্টারপ্রাইজ', 'Enterprise');
-  }
+function addMonthsIsoDate(months: number): string {
+  const d = new Date();
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
 }
 
-function planShortLabel(plan: PropertyPlanName, t: I18n['t']): string {
-  switch (plan) {
-    case 'free':
-      return t('ফ্রি', 'Free');
-    case 'building':
-      return t('বিল্ডিং · ৳৩৫/রুম', 'Building · ৳35/room');
-    case 'starter':
-      return t('স্টার্টার', 'Starter');
-    case 'pro':
-      return t('প্রো', 'Pro');
-    case 'enterprise':
-      return t('এন্টারপ্রাইজ', 'Enterprise');
+function addDaysIsoDate(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function validatePlanRoomLimit(
+  plan: CanonicalPlanKey,
+  rawLimit: string,
+  t: I18n['t'],
+): { ok: true; limit: number } | { ok: false; error: string } {
+  const def = getPlanDefinition(plan);
+  const limit = Number.parseInt(rawLimit, 10);
+  if (!Number.isFinite(limit) || limit < def.minRooms || limit > def.maxRooms) {
+    return {
+      ok: false,
+      error:
+        plan === 'free'
+          ? t(
+              `স্টার্টার প্ল্যানের রুম লিমিট ${def.minRooms} থেকে ${def.maxRooms}-এর মধ্যে হতে হবে। ৪+ রুম হলে বিল্ডিং প্ল্যান নিন।`,
+              `Starter room limit must be between ${def.minRooms} and ${def.maxRooms}. Switch to Building Per-Room for 4+ rooms.`,
+            )
+          : t(
+              `বিল্ডিং প্ল্যানের রুম লিমিট ${def.minRooms} থেকে ${def.maxRooms}-এর মধ্যে হতে হবে।`,
+              `Building Per-Room limit must be between ${def.minRooms} and ${def.maxRooms}.`,
+            ),
+    };
   }
+  return { ok: true, limit };
+}
+
+function planFeeHint(
+  plan: CanonicalPlanKey,
+  rawLimit: string,
+  t: I18n['t'],
+  fmt: I18n['fmt'],
+): string {
+  if (plan === 'free') {
+    return t(
+      `অনুমোদিত সীমা: ${fmt.digits(STARTER_PLAN.minRooms)}–${fmt.digits(STARTER_PLAN.maxRooms)} রুম · ৬ মাস ৳০ ফ্রি`,
+      `Allowed limit: ${STARTER_PLAN.minRooms}–${STARTER_PLAN.maxRooms} rooms · ৳0 for 6 months`,
+    );
+  }
+  const parsed = Number.parseInt(rawLimit, 10);
+  const rooms = Number.isFinite(parsed)
+    ? Math.max(BUILDING_PLAN.minRooms, Math.min(BUILDING_PLAN.maxRooms, parsed))
+    : BUILDING_PLAN.defaultRoomLimit;
+  const pricing = calculatePlanPricing(rooms, 'building');
+  return t(
+    `সীমা: ${fmt.digits(BUILDING_PLAN.minRooms)}–${fmt.digits(BUILDING_PLAN.maxRooms)} রুম · ${fmt.digits(rooms)} রুম = ${fmt.taka(pricing.monthly)}/মাস বা ${fmt.taka(pricing.annual)}/বছর (২ মাস ফ্রি)`,
+    `Range: ${BUILDING_PLAN.minRooms}–${BUILDING_PLAN.maxRooms} rooms · ${rooms} rooms = ${fmt.taka(pricing.monthly)}/mo or ${fmt.taka(pricing.annual)}/yr (2 mo free)`,
+  );
 }
 
 function approvalBadge(
@@ -278,8 +310,8 @@ export default function AdminDashboard() {
   const [editing, setEditing] = useState<AdminProperty | null>(null);
   const [formApproval, setFormApproval] =
     useState<PropertyApprovalStatus>('approved');
-  const [formPlan, setFormPlan] = useState<PropertyPlanName>('building');
-  const [formRoomLimit, setFormRoomLimit] = useState('25');
+  const [formPlan, setFormPlan] = useState<CanonicalPlanKey>('building');
+  const [formRoomLimit, setFormRoomLimit] = useState('20');
   const [formSubStatus, setFormSubStatus] =
     useState<SubscriptionStatus>('active');
   const [formSubEnds, setFormSubEnds] = useState('');
@@ -293,8 +325,8 @@ export default function AdminDashboard() {
 
   // Sheet: Quick Approve
   const [approving, setApproving] = useState<AdminProperty | null>(null);
-  const [quickPlan, setQuickPlan] = useState<PropertyPlanName>('building');
-  const [quickRoomLimit, setQuickRoomLimit] = useState('25');
+  const [quickPlan, setQuickPlan] = useState<CanonicalPlanKey>('building');
+  const [quickRoomLimit, setQuickRoomLimit] = useState('20');
   const [quickSubStatus, setQuickSubStatus] =
     useState<SubscriptionStatus>('active');
   const [quickSubEnds, setQuickSubEnds] = useState('');
@@ -326,7 +358,7 @@ export default function AdminDashboard() {
   const [auExistingPropId, setAuExistingPropId] = useState('');
   const [auNewPropName, setAuNewPropName] = useState('');
   const [auNewPropAddr, setAuNewPropAddr] = useState('');
-  const [auNewPropPlan, setAuNewPropPlan] = useState<PropertyPlanName>('building');
+  const [auNewPropPlan, setAuNewPropPlan] = useState<CanonicalPlanKey>('building');
   const [auNewPropLimit, setAuNewPropLimit] = useState('20');
   const [auNewPropApproval, setAuNewPropApproval] =
     useState<PropertyApprovalStatus>('approved');
@@ -515,11 +547,18 @@ export default function AdminDashboard() {
   }, [editingUser, availableAssignProperties, euAssignPropId]);
 
   function openGovernanceSheet(prop: AdminProperty) {
+    const normalized = normalizePlanKey(prop.planName);
     setActionError(null);
     setEditing(prop);
     setFormApproval(prop.approvalStatus);
-    setFormPlan(prop.planName);
-    setFormRoomLimit(String(prop.roomLimit));
+    setFormPlan(normalized);
+    setFormRoomLimit(
+      String(
+        normalized === 'free'
+          ? Math.min(STARTER_PLAN.maxRooms, Math.max(STARTER_PLAN.minRooms, prop.roomLimit))
+          : Math.max(BUILDING_PLAN.minRooms, prop.roomLimit),
+      ),
+    );
     setFormSubStatus(prop.subscriptionStatus);
     setFormSubEnds(
       prop.subscriptionEndsAt ? prop.subscriptionEndsAt.slice(0, 10) : '',
@@ -527,15 +566,59 @@ export default function AdminDashboard() {
     setFormRejection(prop.rejectionReason ?? '');
   }
 
+  function handleFormPlanChange(nextPlan: CanonicalPlanKey) {
+    setFormPlan(nextPlan);
+    const current = Number.parseInt(formRoomLimit, 10);
+    if (nextPlan === 'free') {
+      if (!Number.isFinite(current) || current < 1 || current > STARTER_PLAN.maxRooms) {
+        setFormRoomLimit(String(STARTER_PLAN.defaultRoomLimit));
+      }
+      if (!formSubEnds) {
+        setFormSubEnds(addMonthsIsoDate(STARTER_PLAN.freeMonths ?? 6));
+      }
+    } else if (!Number.isFinite(current) || current < BUILDING_PLAN.minRooms) {
+      setFormRoomLimit(String(BUILDING_PLAN.defaultRoomLimit));
+    }
+  }
+
   function openQuickApprove(prop: AdminProperty) {
+    const normalized = normalizePlanKey(prop.planName);
     setActionError(null);
     setApproving(prop);
-    setQuickPlan(prop.planName === 'free' ? 'building' : prop.planName);
-    setQuickRoomLimit(String(Math.max(prop.roomLimit, 20)));
-    setQuickSubStatus('active');
-    setQuickSubEnds(
-      prop.subscriptionEndsAt ? prop.subscriptionEndsAt.slice(0, 10) : '',
-    );
+    setQuickPlan(normalized);
+    if (normalized === 'free') {
+      setQuickRoomLimit(String(STARTER_PLAN.defaultRoomLimit));
+      setQuickSubStatus('active');
+      setQuickSubEnds(
+        prop.subscriptionEndsAt
+          ? prop.subscriptionEndsAt.slice(0, 10)
+          : addMonthsIsoDate(STARTER_PLAN.freeMonths ?? 6),
+      );
+    } else {
+      setQuickRoomLimit(String(Math.max(prop.roomLimit, BUILDING_PLAN.minRooms)));
+      setQuickSubStatus('active');
+      setQuickSubEnds(
+        prop.subscriptionEndsAt
+          ? prop.subscriptionEndsAt.slice(0, 10)
+          : addDaysIsoDate(14),
+      );
+    }
+  }
+
+  function handleQuickPlanChange(nextPlan: CanonicalPlanKey) {
+    setQuickPlan(nextPlan);
+    const current = Number.parseInt(quickRoomLimit, 10);
+    if (nextPlan === 'free') {
+      if (!Number.isFinite(current) || current < 1 || current > STARTER_PLAN.maxRooms) {
+        setQuickRoomLimit(String(STARTER_PLAN.defaultRoomLimit));
+      }
+      setQuickSubEnds(addMonthsIsoDate(STARTER_PLAN.freeMonths ?? 6));
+    } else {
+      if (!Number.isFinite(current) || current < BUILDING_PLAN.minRooms) {
+        setQuickRoomLimit(String(BUILDING_PLAN.defaultRoomLimit));
+      }
+      setQuickSubEnds(addDaysIsoDate(14));
+    }
   }
 
   function openQuickReject(prop: AdminProperty) {
@@ -582,13 +665,12 @@ export default function AdminDashboard() {
 
   async function submitGovernance() {
     if (!editing || saving) return;
-    const limit = Number.parseInt(formRoomLimit, 10);
-    if (!Number.isFinite(limit) || limit < 1) {
-      setActionError(
-        t('রুম লিমিট অন্তত ১ হতে হবে।', 'Room limit must be at least 1.'),
-      );
+    const check = validatePlanRoomLimit(formPlan, formRoomLimit, t);
+    if (!check.ok) {
+      setActionError(check.error);
       return;
     }
+    const limit = check.limit;
     setSaving(true);
     setActionError(null);
     try {
@@ -616,13 +698,12 @@ export default function AdminDashboard() {
 
   async function submitQuickApprove() {
     if (!approving || saving) return;
-    const limit = Number.parseInt(quickRoomLimit, 10);
-    if (!Number.isFinite(limit) || limit < 1) {
-      setActionError(
-        t('রুম লিমিট অন্তত ১ হতে হবে।', 'Room limit must be at least 1.'),
-      );
+    const check = validatePlanRoomLimit(quickPlan, quickRoomLimit, t);
+    if (!check.ok) {
+      setActionError(check.error);
       return;
     }
+    const limit = check.limit;
     setSaving(true);
     setActionError(null);
     try {
@@ -828,13 +909,12 @@ export default function AdminDashboard() {
         );
         return;
       }
-      parsedNewLimit = Number.parseInt(auNewPropLimit, 10);
-      if (!Number.isFinite(parsedNewLimit) || parsedNewLimit < 1) {
-        setAuError(
-          t('রুম লিমিট অন্তত ১ হতে হবে।', 'Room limit must be at least 1.'),
-        );
+      const check = validatePlanRoomLimit(auNewPropPlan, auNewPropLimit, t);
+      if (!check.ok) {
+        setAuError(check.error);
         return;
       }
+      parsedNewLimit = check.limit;
     }
 
     const payload: AdminCreateOrInviteUserInput = {
@@ -2089,13 +2169,13 @@ export default function AdminDashboard() {
 
           <Select
             id="quick-plan"
-            label={t('প্ল্যান', 'Plan Name')}
+            label={t('প্ল্যান (হতে–পর্যন্ত সীমা)', 'Plan (With Room Limit Range)')}
             value={quickPlan}
-            onChange={(e) => setQuickPlan(e.target.value as PropertyPlanName)}
+            onChange={(e) => handleQuickPlanChange(e.target.value as CanonicalPlanKey)}
           >
-            {PLAN_VALUES.map((plan) => (
-              <option key={plan} value={plan}>
-                {planLabel(plan, t)}
+            {CANONICAL_PLANS.map((plan) => (
+              <option key={plan.key} value={plan.key}>
+                {planOptionLabel(plan.key, t)}
               </option>
             ))}
           </Select>
@@ -2105,7 +2185,8 @@ export default function AdminDashboard() {
               label={t('রুম লিমিট', 'Room Limit')}
               type="number"
               inputMode="numeric"
-              min={1}
+              min={getPlanDefinition(quickPlan).minRooms}
+              max={getPlanDefinition(quickPlan).maxRooms}
               value={quickRoomLimit}
               onChange={(e) => setQuickRoomLimit(e.target.value)}
               className="font-mono tabular-nums"
@@ -2122,6 +2203,10 @@ export default function AdminDashboard() {
               <option value="trial">{t('ট্রায়াল', 'Trial')}</option>
             </Select>
           </div>
+
+          <p className="rounded-[8px] border border-[#D7DD7E] bg-[#FAFCEE] px-3 py-2 font-mono text-xs text-[#565E0E]">
+            {planFeeHint(quickPlan, quickRoomLimit, t, fmt)}
+          </p>
 
           <Input
             label={t('মেয়াদ শেষ (ঐচ্ছিক)', 'Subscription Ends At (optional)')}
@@ -2254,13 +2339,13 @@ export default function AdminDashboard() {
             </Select>
             <Select
               id="gov-plan"
-              label={t('প্ল্যান', 'Plan Name')}
+              label={t('প্ল্যান (হতে–পর্যন্ত সীমা)', 'Plan (Room Range)')}
               value={formPlan}
-              onChange={(e) => setFormPlan(e.target.value as PropertyPlanName)}
+              onChange={(e) => handleFormPlanChange(e.target.value as CanonicalPlanKey)}
             >
-              {PLAN_VALUES.map((plan) => (
-                <option key={plan} value={plan}>
-                  {planLabel(plan, t)}
+              {CANONICAL_PLANS.map((plan) => (
+                <option key={plan.key} value={plan.key}>
+                  {planOptionLabel(plan.key, t)}
                 </option>
               ))}
             </Select>
@@ -2271,7 +2356,8 @@ export default function AdminDashboard() {
               label={t('রুম লিমিট', 'Room Limit')}
               type="number"
               inputMode="numeric"
-              min={1}
+              min={getPlanDefinition(formPlan).minRooms}
+              max={getPlanDefinition(formPlan).maxRooms}
               value={formRoomLimit}
               onChange={(e) => setFormRoomLimit(e.target.value)}
               className="font-mono tabular-nums"
@@ -2290,6 +2376,10 @@ export default function AdminDashboard() {
               <option value="suspended">{t('স্থগিত', 'Suspended')}</option>
             </Select>
           </div>
+
+          <p className="rounded-[8px] border border-[#D7DD7E] bg-[#FAFCEE] px-3 py-2 font-mono text-xs text-[#565E0E]">
+            {planFeeHint(formPlan, formRoomLimit, t, fmt)}
+          </p>
 
           <Input
             label={t('মেয়াদ শেষ (ঐচ্ছিক)', 'Subscription Ends At (optional)')}
@@ -2825,15 +2915,22 @@ export default function AdminDashboard() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Select
                     id="au-new-prop-plan"
-                    label={t('প্ল্যান', 'Plan')}
+                    label={t('প্ল্যান (হতে–পর্যন্ত সীমা)', 'Plan (Room Range)')}
                     value={auNewPropPlan}
-                    onChange={(e) =>
-                      setAuNewPropPlan(e.target.value as PropertyPlanName)
-                    }
+                    onChange={(e) => {
+                      const next = e.target.value as CanonicalPlanKey;
+                      setAuNewPropPlan(next);
+                      const cur = Number.parseInt(auNewPropLimit, 10);
+                      if (next === 'free' && (!Number.isFinite(cur) || cur > STARTER_PLAN.maxRooms)) {
+                        setAuNewPropLimit(String(STARTER_PLAN.defaultRoomLimit));
+                      } else if (next === 'building' && (!Number.isFinite(cur) || cur < BUILDING_PLAN.minRooms)) {
+                        setAuNewPropLimit(String(BUILDING_PLAN.defaultRoomLimit));
+                      }
+                    }}
                   >
-                    {PLAN_VALUES.map((plan) => (
-                      <option key={plan} value={plan}>
-                        {planLabel(plan, t)}
+                    {CANONICAL_PLANS.map((plan) => (
+                      <option key={plan.key} value={plan.key}>
+                        {planOptionLabel(plan.key, t)}
                       </option>
                     ))}
                   </Select>
@@ -2841,12 +2938,16 @@ export default function AdminDashboard() {
                     label={t('রুম লিমিট', 'Room Limit')}
                     type="number"
                     inputMode="numeric"
-                    min={1}
+                    min={getPlanDefinition(auNewPropPlan).minRooms}
+                    max={getPlanDefinition(auNewPropPlan).maxRooms}
                     value={auNewPropLimit}
                     onChange={(e) => setAuNewPropLimit(e.target.value)}
                     className="font-mono tabular-nums"
                   />
                 </div>
+                <p className="rounded-[8px] border border-[#D7DD7E] bg-white px-3 py-1.5 font-mono text-[11px] text-[#565E0E]">
+                  {planFeeHint(auNewPropPlan, auNewPropLimit, t, fmt)}
+                </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Select
                     id="au-new-prop-approval"

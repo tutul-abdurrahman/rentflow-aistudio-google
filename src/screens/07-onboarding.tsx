@@ -440,12 +440,12 @@ export default function Onboarding() {
   const planHint =
     roomCount <= 3
       ? t(
-          'স্টার্টার ফ্রি · ৳০/মাস (আজীবন ফ্রি)',
-          'Starter Free · ৳0/mo (Free forever)',
+          'স্টার্টার (১–৩ রুম) · ৬ মাসের জন্য ৳০ ফ্রি',
+          'Starter (1–3 rooms) · ৳0 for 6 months',
         )
       : t(
-          `বিল্ডিং প্ল্যান · ${fmt.taka(roomCount <= 5 ? 199 : roomCount * 35)}/মাস (১৪ দিনের ফ্রি ট্রায়াল)`,
-          `Building Plan · ${fmt.taka(roomCount <= 5 ? 199 : roomCount * 35)}/mo (14-day full trial)`,
+          `বিল্ডিং পার-রুম (৪–৫০০) · ${fmt.taka(roomCount <= 5 ? 199 : roomCount * 35)}/মাস (১৪ দিনের ট্রায়াল)`,
+          `Building Per-Room (4–500) · ${fmt.taka(roomCount <= 5 ? 199 : roomCount * 35)}/mo (14-day full trial)`,
         );
 
   return (

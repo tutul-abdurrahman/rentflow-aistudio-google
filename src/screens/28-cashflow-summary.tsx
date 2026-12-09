@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRepository } from '../app/repository'
 import { useI18n } from '../lib/i18n'
+import { financeCategoryLabel } from '../lib/financeCategories'
 import type { CashflowRow, MonthlyLedgerRow } from '../lib/types'
 
 /**
@@ -20,25 +21,6 @@ const CHART_TOP = 8
 const CHART_HEIGHT = CHART_BASELINE - CHART_TOP // 198
 const BAR_WIDTH = 24
 const GROUP_STEP = 84
-
-/**
- * Category labels. `FinanceEntry.category` is stored as the Bangla label, so
- * this map only decides what the owner READS. A category nobody recognises —
- * one the owner typed — passes through untouched.
- */
-const CATEGORY_LABELS: Record<string, string> = {
-  'ভাড়া': 'Rent',
-  'ভাড়া আদায়': 'Rent collection',
-  'পার্কিং': 'Parking',
-  'পেনাল্টি': 'Penalty',
-  'সার্ভিস চার্জ': 'Service charge',
-  'মেরামত': 'Repair',
-  'বিদ্যুৎ বিল': 'Electricity bill',
-  'ইউটিলিটি বিল': 'Utility bill',
-  'ওয়েস্ট': 'Waste',
-  'স্টাফ বেতন': 'Staff salary',
-  'অন্যান্য': 'Other',
-}
 
 function lastMonths(month: string, count: number): string[] {
   const [year, monthNumber] = month.split('-').map(Number)
@@ -274,7 +256,7 @@ export default function CashflowSummary() {
 
   /** The stored category stays Bangla — only the label the owner reads changes. */
   const categoryLabel = (category: string): string =>
-    t(category, CATEGORY_LABELS[category] ?? category)
+    financeCategoryLabel(category, t)
 
   const secondaryBn = `বিদ্যুৎ+পানি ${fmt.taka(utilitiesTotal)} · ওয়েস্ট ${fmt.taka(wasteTotal)} · আগের বাকি ${fmt.taka(prevDueTotal)}${
     adjustmentTotal !== 0 ? ` · সমন্বয় ${fmt.taka(adjustmentTotal)}` : ''
