@@ -1060,14 +1060,20 @@ export default function Landing() {
                     id="room-range"
                     type="range"
                     min={1}
-                    max={150}
-                    value={Math.min(150, rooms)}
+                    max={500}
+                    value={rooms}
                     onChange={(e) => setRoomInput(e.target.value)}
                     aria-label={t('রুম সংখ্যা স্লাইডার', 'Room count slider')}
                     className="h-6 w-full cursor-pointer accent-[#2A468E]"
                   />
+                  <div className="mt-1 flex justify-between font-mono text-[11px] text-[#4A5878]">
+                    <span>{fmt.digits(1)}</span>
+                    <span>{fmt.digits(100)}</span>
+                    <span>{fmt.digits(250)}</span>
+                    <span>{fmt.digits(500)}</span>
+                  </div>
                   {roomInvalid ? (
-                    <p className="mt-1 text-xs font-semibold text-[#C92A2A]">
+                    <p className="mt-1.5 text-xs font-semibold text-[#C92A2A]">
                       {t(
                         '১ থেকে ৫০০-এর মধ্যে রুম সংখ্যা লিখুন।',
                         'Enter a room count between 1 and 500.',
@@ -1076,76 +1082,67 @@ export default function Landing() {
                   ) : null}
                 </div>
 
-                <div
-                  className="flex flex-wrap gap-2"
-                  role="group"
-                  aria-label={t('নমুনা বাড়ির আকার', 'Sample building sizes')}
-                >
-                  {[
-                    { count: 3, label: t('৩ রুম (স্টার্টার)', '3 rooms (Starter)') },
-                    { count: 15, label: t('১৫ রুম (জান্নাত ভিলা)', '15 rooms (Jannat Villa)') },
-                    { count: 24, label: t('২৪ রুম (গ্রিন ভিউ)', '24 rooms (Green View)') },
-                    { count: 40, label: t('৪০ রুম', '40 rooms') },
-                  ].map((preset) => {
-                    const active = rooms === preset.count;
-                    return (
-                      <button
-                        key={preset.count}
-                        type="button"
-                        onClick={() => setRoomsClamped(preset.count)}
-                        className={
-                          active
-                            ? 'min-h-[36px] cursor-pointer rounded-full border border-[#2A468E] bg-[#2A468E] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#213875]'
-                            : 'min-h-[36px] cursor-pointer rounded-full border border-[#8CC3DD] bg-white px-3 text-xs font-semibold text-[#4A5878] transition-colors hover:border-[#4B9CC2] hover:bg-[#ECF6FB] hover:text-[#2A468E]'
-                        }
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Transparent Rate Tiers — highlights whichever tier matches the chosen room count */}
+                <div className="border-t border-[rgba(22,35,71,0.11)] pt-4">
+                  <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.05em] text-[#4A5878]">
+                    {t('হিসাবের নিয়ম', 'How your price is calculated')}
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-[8px] border px-3.5 py-2.5 text-xs transition-colors ${
+                        isFree
+                          ? 'border-[#2A468E] bg-[#EEF3FC] font-semibold text-[#162347]'
+                          : 'border-[rgba(22,35,71,0.11)] bg-[#FAFCEE] text-[#4A5878]'
+                      }`}
+                    >
+                      <span className="font-mono">
+                        {t(
+                          `${fmt.digits(STARTER_PLAN.minRooms)}–${fmt.digits(STARTER_PLAN.maxRooms)} রুম (স্টার্টার)`,
+                          `${STARTER_PLAN.minRooms}–${STARTER_PLAN.maxRooms} rooms (Starter)`,
+                        )}
+                      </span>
+                      <span className="font-mono font-semibold text-[#162347]">
+                        {t('৬ মাস ফ্রি (৳০)', 'Free for 6 months (৳0)')}
+                      </span>
+                    </div>
 
-                <div className="grid grid-cols-1 gap-3 border-t border-[rgba(22,35,71,0.11)] pt-4 sm:grid-cols-2">
-                  <div className="rounded-[8px] border border-[rgba(22,35,71,0.11)] bg-[#FAFCEE] p-3">
-                    <p className="text-xs font-bold text-[#162347]">
-                      {t(
-                        `স্টার্টার (${fmt.digits(STARTER_PLAN.minRooms)}–${fmt.digits(STARTER_PLAN.maxRooms)} রুম)`,
-                        `Starter (${STARTER_PLAN.minRooms}–${STARTER_PLAN.maxRooms} rooms)`,
-                      )}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#4A5878]">
-                      {t(
-                        '৬ মাসের জন্য ৳০ (১টি প্রপার্টি, শুধু মালিক)।',
-                        '৳0 for 6 months (1 property, Owner account).',
-                      )}
-                    </p>
-                  </div>
-                  <div className="rounded-[8px] border border-[#8CC3DD] bg-[#F3FAFD] p-3">
-                    <p className="text-xs font-bold text-[#162347]">
-                      {t(
-                        `বিল্ডিং পার-রুম (${fmt.digits(BUILDING_PLAN.minRooms)}–${fmt.digits(BUILDING_PLAN.maxRooms)} রুম)`,
-                        `Building Per-Room (${BUILDING_PLAN.minRooms}–${BUILDING_PLAN.maxRooms} rooms)`,
-                      )}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#4A5878]">
-                      {t(
-                        '৪–৫ রুম ৳১৯৯/মাস ফ্লোর · ৬+ রুম প্রতিটিতে ৳৩৫/মাস।',
-                        '4–5 rooms ৳199/mo floor · 6+ rooms ৳35/room/mo.',
-                      )}
-                    </p>
-                  </div>
-                </div>
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-[8px] border px-3.5 py-2.5 text-xs transition-colors ${
+                        !isFree && isFloor
+                          ? 'border-[#2A468E] bg-[#EEF3FC] font-semibold text-[#162347]'
+                          : 'border-[rgba(22,35,71,0.11)] bg-[#FAFCEE] text-[#4A5878]'
+                      }`}
+                    >
+                      <span className="font-mono">
+                        {t('৪–৫ রুম (মিনিমাম ফ্লোর)', '4–5 rooms (Minimum floor)')}
+                      </span>
+                      <span className="font-mono font-semibold text-[#162347]">
+                        {billingCycle === 'annual'
+                          ? t('৳১,৯৯০ / বছর', '৳1,990 / year')
+                          : t('৳১৯৯ / মাস', '৳199 / month')}
+                      </span>
+                    </div>
 
-                <div className="flex flex-wrap items-center gap-2 border-t border-[rgba(22,35,71,0.11)] pt-4">
-                  <span className="inline-flex items-center rounded-[4px] border border-[#8CC3DD] bg-[#E9F5FA] px-2 py-0.5 text-xs font-semibold text-[#1A6588]">
-                    {t('আনলিমিটেড টিম রোল', 'Unlimited team roles')}
-                  </span>
-                  <span className="inline-flex items-center rounded-[4px] border border-[#D7DD7E] bg-[#F6F8D8] px-2 py-0.5 text-xs font-semibold text-[#565E0E]">
-                    {t('মাল্টি-প্রপার্টি সাপোর্ট', 'Multi-property ready')}
-                  </span>
-                  <span className="inline-flex items-center rounded-[4px] border border-[rgba(22,35,71,0.11)] bg-[#F6F8EC] px-2 py-0.5 text-xs font-semibold text-[#4A5878]">
-                    {t('৬-আপ A4 ও লেজার প্রিন্ট', '6-up A4 & Ledger print')}
-                  </span>
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-[8px] border px-3.5 py-2.5 text-xs transition-colors ${
+                        !isFree && !isFloor
+                          ? 'border-[#2A468E] bg-[#EEF3FC] font-semibold text-[#162347]'
+                          : 'border-[rgba(22,35,71,0.11)] bg-[#FAFCEE] text-[#4A5878]'
+                      }`}
+                    >
+                      <span className="font-mono">
+                        {t(
+                          `৬–${fmt.digits(BUILDING_PLAN.maxRooms)} রুম (বিল্ডিং পার-রুম)`,
+                          `6–${BUILDING_PLAN.maxRooms} rooms (Building Per-Room)`,
+                        )}
+                      </span>
+                      <span className="font-mono font-semibold text-[#162347]">
+                        {billingCycle === 'annual'
+                          ? t('৳৩৫০ / রুম / বছর', '৳350 / room / yr')
+                          : t('৳৩৫ / রুম / মাস', '৳35 / room / mo')}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
