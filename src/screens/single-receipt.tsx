@@ -7,7 +7,7 @@ import { useI18n } from '../lib/i18n';
 import { asciiDigits } from '../lib/format';
 import { isMonthKey, resolveScreenMonth } from '../lib/screen-month';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
-import { slipLines, takaInWords } from './04-receipt-grid-print';
+import { slipLines, takaInWords } from './receipt-grid-print';
 
 /**
  * 21 — হারানো কাগজ. Reprint ONE tenant's monthly paper (a lost slip).

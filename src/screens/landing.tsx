@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { buttonClass } from '../components/Button';
+import { SUPPORT_EMAIL_HREF, SUPPORT_WHATSAPP_HREF } from '../lib/contact';
 import { useI18n, type Lang } from '../lib/i18n';
 import {
   BUILDING_PLAN,
@@ -476,7 +477,7 @@ export default function Landing() {
                         {t('জান্নাত ভিলা', 'Jannat Villa')}
                       </div>
                       <div className="mt-0.5 text-[11px] text-[#B8D4E6]">
-                        {t('মিরপুর-১০ · ১৫ রুম', 'Mirpur-10 · 15 rooms')}
+                        {t('ঢাকা · ১৫ রুম', 'Dhaka · 15 rooms')}
                       </div>
                     </div>
                     <div className="mt-2 flex flex-row flex-wrap gap-1 md:flex-col">
@@ -1541,20 +1542,33 @@ export default function Landing() {
                   </span>
                   <h3 className="text-lg font-bold text-[#162347]">
                     {t(
-                      'মিরপুর-১০ টিম, সকাল ১০টা–রাত ১০টা',
-                      'Real team in Mirpur-10, 10am–10pm BST',
+                      'ঢাকা সাপোর্ট টিম, সকাল ১০টা–রাত ১০টা',
+                      'Dhaka Support Team, 10am–10pm BST',
                     )}
                   </h3>
                   <p className="text-[0.9375rem] leading-[1.6] text-[#4A5878]">
                     {t(
                       'সাব-মিটার সেটআপ, কেয়ারটেকার যোগ করা বা বিকাশ অ্যাক্টিভেশনের জন্য সরাসরি বাংলায় বা ইংরেজিতে কথা বলুন।',
-                      'Call or WhatsApp in Bangla or English when setting up sub-meters, inviting a caretaker, or confirming bKash activation.',
+                      'Reach us via WhatsApp or Email in Bangla or English when setting up sub-meters, inviting a caretaker, or confirming bKash activation.',
                     )}
                   </p>
                 </div>
-                <span className="font-mono text-xs text-[#4A5878]">
-                  hello@rentflow.bd · WhatsApp
-                </span>
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                  <a
+                    href={SUPPORT_WHATSAPP_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#8CC3DD] bg-white px-3 py-1.5 text-[#2A468E] transition-colors hover:bg-[#ECF6FB]"
+                  >
+                    {t('হোয়াটসঅ্যাপ সাপোর্ট ↗', 'WhatsApp Support ↗')}
+                  </a>
+                  <a
+                    href={SUPPORT_EMAIL_HREF}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-[rgba(22,35,71,0.16)] bg-white px-3 py-1.5 text-[#162347] transition-colors hover:border-[#4B9CC2] hover:text-[#2A468E]"
+                  >
+                    {t('ইমেইল সাপোর্ট ↗', 'Email Support ↗')}
+                  </a>
+                </div>
               </article>
             </div>
           </div>
@@ -1754,8 +1768,24 @@ export default function Landing() {
               </h3>
               <ul className="flex flex-col gap-2.5 text-sm text-[#F8FBE2]">
                 <li>{t('সকাল ১০:০০ – রাত ১০:০০ (BST)', '10:00 AM – 10:00 PM BST')}</li>
-                <li>{t('৪৪/২ শাহ আলী বাগ, মিরপুর-১০, ঢাকা', '44/2 Shah Ali Bag, Mirpur-10, Dhaka')}</li>
-                <li className="font-mono">hello@rentflow.bd</li>
+                <li>{t('ঢাকা, বাংলাদেশ', 'Dhaka, Bangladesh')}</li>
+                <li className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={SUPPORT_WHATSAPP_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#B8D4E6] underline-offset-4 transition-colors hover:text-[#F8FBE2] hover:underline"
+                  >
+                    {t('হোয়াটসঅ্যাপ সাপোর্ট', 'WhatsApp Support')}
+                  </a>
+                  <span className="text-[#B8D4E6]/50" aria-hidden="true">·</span>
+                  <a
+                    href={SUPPORT_EMAIL_HREF}
+                    className="text-[#B8D4E6] underline-offset-4 transition-colors hover:text-[#F8FBE2] hover:underline"
+                  >
+                    {t('ইমেইল সাপোর্ট', 'Email Support')}
+                  </a>
+                </li>
                 <li>{t('বিকাশ ও নগদ ম্যানুয়াল অ্যাক্টিভেশন', 'bKash & Nagad manual activation')}</li>
               </ul>
             </div>

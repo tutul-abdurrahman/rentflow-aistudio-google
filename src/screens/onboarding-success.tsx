@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRepository } from '../app/repository';
 import { buttonClass } from '../components/Button';
+import { SUPPORT_EMAIL_HREF, SUPPORT_WHATSAPP_HREF } from '../lib/contact';
 import { useI18n } from '../lib/i18n';
 import type { Property, Room } from '../lib/types';
 
@@ -226,10 +227,26 @@ export default function OnboardingSuccess() {
           </div>
           <p className="text-xs leading-relaxed text-[#4A5878]">
             {t(
-              `১৪ দিনের ট্রায়াল বা স্টার্টার ৬ মাস শেষে প্রপার্টি রেফারেন্স ${refCode} দিয়ে বিকাশ/নগদে পেমেন্ট করুন অথবা সকাল ১০টা–রাত ১০টার মধ্যে hello@rentflow.bd-এ যোগাযোগ করুন।`,
-              `After your 14-day trial or 6-month Starter period, send payment via bKash / Nagad with reference ${refCode}, or reach Dhaka support at hello@rentflow.bd (10am–10pm BST) for instant activation.`,
+              `১৪ দিনের ট্রায়াল বা স্টার্টার ৬ মাস শেষে প্রপার্টি রেফারেন্স ${refCode} দিয়ে বিকাশ/নগদে পেমেন্ট করুন অথবা সকাল ১০টা–রাত ১০টার মধ্যে সাপোর্টে যোগাযোগ করুন।`,
+              `After your 14-day trial or 6-month Starter period, send payment via bKash / Nagad with reference ${refCode}, or contact support (10am–10pm BST) for instant activation.`,
             )}
           </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-semibold">
+            <a
+              href={SUPPORT_WHATSAPP_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-[6px] border border-[#8CC3DD] bg-[#ECF6FB] px-2.5 py-1 text-[#2A468E] transition-colors hover:bg-[#DFF0F7]"
+            >
+              {t('হোয়াটসঅ্যাপ সাপোর্ট ↗', 'WhatsApp Support ↗')}
+            </a>
+            <a
+              href={SUPPORT_EMAIL_HREF}
+              className="inline-flex items-center gap-1 rounded-[6px] border border-[rgba(22,35,71,0.16)] bg-white px-2.5 py-1 text-[#162347] transition-colors hover:border-[#4B9CC2] hover:text-[#2A468E]"
+            >
+              {t('ইমেইল সাপোর্ট ↗', 'Email Support ↗')}
+            </a>
+          </div>
         </div>
 
         <div className="flex flex-col gap-2.5">

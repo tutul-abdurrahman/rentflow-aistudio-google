@@ -29,7 +29,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createMemoryRepository } from '../lib/repository/memory';
 import type { Bill } from '../lib/types';
-import * as adjustmentScreen from './18-manual-adjustment';
+import * as adjustmentScreen from './manual-adjustment';
 
 const MONTH = '2026-08';
 /** The rate the August bill is calculated with. */

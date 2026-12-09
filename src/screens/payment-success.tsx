@@ -6,7 +6,7 @@ import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { useI18n } from '../lib/i18n';
 import { isMonthKey } from '../lib/screen-month';
 import type { Bill, Property, Room, Tenant } from '../lib/types';
-import { takaInWords } from './04-receipt-grid-print';
+import { takaInWords } from './receipt-grid-print';
 
 /**
  * 20 — আদায় সফল. Confirms the ledger entry that 19 just wrote. It must NOT

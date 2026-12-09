@@ -5,6 +5,7 @@ import Button, { buttonClass } from '../components/Button';
 import ErrorState, { loadErrorCopy } from '../components/ErrorState';
 import { signOut } from '../lib/auth';
 import { cn } from '../lib/cn';
+import { SUPPORT_EMAIL_HREF, SUPPORT_WHATSAPP_HREF } from '../lib/contact';
 import { useI18n } from '../lib/i18n';
 import type { Property, PropertyRole } from '../lib/types';
 
@@ -330,8 +331,22 @@ export default function PendingApproval() {
                   className="min-w-[10px] flex-1 -translate-y-[3px] border-b border-dashed border-[rgba(22,35,71,0.24)]"
                   aria-hidden="true"
                 />
-                <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-[#162347]">
-                  hello@rentflow.bd
+                <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-semibold">
+                  <a
+                    href={SUPPORT_WHATSAPP_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2A468E] underline-offset-4 hover:underline"
+                  >
+                    {t('হোয়াটসঅ্যাপ', 'WhatsApp')}
+                  </a>
+                  <span className="text-[#4A5878]" aria-hidden="true">·</span>
+                  <a
+                    href={SUPPORT_EMAIL_HREF}
+                    className="text-[#2A468E] underline-offset-4 hover:underline"
+                  >
+                    {t('ইমেইল', 'Email')}
+                  </a>
                 </span>
               </div>
             </div>

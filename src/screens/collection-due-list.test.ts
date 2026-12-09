@@ -29,7 +29,7 @@ import { describe, expect, it } from 'vitest';
 import { cycleTotal } from '../lib/engine';
 import { createMemoryRepository } from '../lib/repository/memory';
 import type { Bill } from '../lib/types';
-import * as collectionScreen from './19-collection-due-list';
+import * as collectionScreen from './collection-due-list';
 
 /** The bill month — the papers live here. */
 const MONTH = '2026-08';
@@ -48,7 +48,7 @@ const rawSources = import.meta.glob('./*.tsx', {
   eager: true,
 }) as Record<string, string>;
 
-const SCREEN_SOURCE = rawSources['./19-collection-due-list.tsx'] ?? '';
+const SCREEN_SOURCE = rawSources['./collection-due-list.tsx'] ?? '';
 
 interface CollectionTotals {
   billed: number;

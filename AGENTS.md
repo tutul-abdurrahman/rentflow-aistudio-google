@@ -30,7 +30,7 @@ src/
 │   ├── seed/       §9 canonical demo dataset
 │   ├── format.ts   display formatting (Bangla numerals, month names, ৳)
 │   └── types.ts    domain types
-├── screens/        one component per screen (01…33, design numbering)
+├── screens/        one component per screen
 └── theme/          tokens.css (@theme port) + print CSS
 supabase/schema.sql scripts/  apply-schema, create-owner, seed-demo, smoke-live
 ```
@@ -76,7 +76,7 @@ Read `PRODUCTION.md` §4.1 before touching money logic. The locked rules:
   they never re-derive money math.
 - Money stays ASCII in the data layer. Bangla conversion happens at render time
   in `src/lib/format.ts`.
-- One component per screen, numbered by the design. Shared components live in
+- One component per screen. Shared components live in
   `src/components`.
 - English is supported alongside Bangla via `src/lib/i18n` — see
   `LANGUAGE.md` for the pattern and the key list.

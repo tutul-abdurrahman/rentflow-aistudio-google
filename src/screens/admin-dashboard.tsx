@@ -2767,7 +2767,7 @@ export default function AdminDashboard() {
             <Input
               label={t('মোবাইল নম্বর', 'Phone')}
               type="tel"
-              placeholder="01711-000000"
+              placeholder="01XXX-XXXXXX"
               value={auPhone}
               onChange={(e) => setAuPhone(e.target.value)}
               className="font-mono"

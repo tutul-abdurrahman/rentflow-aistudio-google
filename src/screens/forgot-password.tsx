@@ -9,6 +9,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import Button, { buttonClass } from '../components/Button';
 import Input from '../components/Input';
+import { SUPPORT_EMAIL_HREF, SUPPORT_WHATSAPP_HREF } from '../lib/contact';
 import { useI18n, type I18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
 
@@ -637,9 +638,24 @@ export default function ForgotPassword() {
           <Link to="/login" className={buttonClass({ variant: 'ghost', size: 'sm' })}>
             {t('← সাইন ইনে ফিরুন', '← Back to Sign in')}
           </Link>
-          <span className="font-mono">
-            {t('সাপোর্ট: hello@rentflow.bd', 'Dhaka support: hello@rentflow.bd')}
-          </span>
+          <div className="flex items-center gap-2 font-medium">
+            <span>{t('সাপোর্ট:', 'Support:')}</span>
+            <a
+              href={SUPPORT_WHATSAPP_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#2A468E] underline-offset-4 hover:underline"
+            >
+              {t('হোয়াটসঅ্যাপ', 'WhatsApp')}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={SUPPORT_EMAIL_HREF}
+              className="text-[#2A468E] underline-offset-4 hover:underline"
+            >
+              {t('ইমেইল', 'Email')}
+            </a>
+          </div>
         </div>
       </div>
     </main>

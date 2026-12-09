@@ -566,7 +566,7 @@ export default function Onboarding() {
                 label={t('মালিকের মোবাইল নম্বর', 'Owner phone')}
                 type="tel"
                 inputMode="numeric"
-                placeholder="01711-234567"
+                placeholder="01XXX-XXXXXX"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
               />

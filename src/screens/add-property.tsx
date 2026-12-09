@@ -191,7 +191,7 @@ export default function AddProperty() {
               label={t('মালিকের মোবাইল নম্বর', 'Owner Contact Phone')}
               type="tel"
               inputMode="numeric"
-              placeholder="01711-234567"
+              placeholder="01XXX-XXXXXX"
               value={ownerPhone}
               onChange={(e) => setOwnerPhone(e.target.value)}
             />
